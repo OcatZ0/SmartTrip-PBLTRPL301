@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import '../core/config/app_config.dart';
 
 // Laravel's `decimal:7` casts arrive as strings, plain numbers as num.
@@ -120,15 +118,15 @@ class PreferenceDefaults {
   /// or null when the profile has none yet.
   final List<double>? weights;
 
-  /// [weights] scaled back to the 0-10 sliders, the strongest criterion at 10.
+  /// [weights] scaled back to the 0-10 sliders around an average of 5, so the
+  /// equal weights of the onboarding defaults read 5/10 ("Sedang") again
+  /// instead of all 10 ("Sangat Prioritas"); the server keeps only the
+  /// normalized weights, so this is the closest to what was picked.
   List<double> get ratings {
     final values = weights;
-    if (values == null) return [5, 5, 5, 5];
+    if (values == null || values.every((weight) => weight <= 0)) return [5, 5, 5, 5];
 
-    final strongest = values.reduce(math.max);
-    if (strongest <= 0) return [5, 5, 5, 5];
-
-    return [for (final weight in values) (weight / strongest * 10).roundToDouble()];
+    return [for (final weight in values) (weight * values.length * 5).clamp(0, 10).roundToDouble()];
   }
 }
 

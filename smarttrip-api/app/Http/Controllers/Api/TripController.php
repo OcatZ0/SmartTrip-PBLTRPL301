@@ -182,8 +182,9 @@ class TripController extends Controller
      */
     private function withDays(Trip $trip): Trip
     {
-        // opening_hours: the PDF replays the generator's clock, which waits for a place to open.
-        $placeColumns = 'places_id,name,type,lat,lng,address,kecamatan,photo_url,estimated_visit_minutes,is_outdoor,opening_hours';
+        // opening_hours: the PDF replays the generator's clock, which waits for a place to open;
+        // estimated_cost_idr: the PDF adds up the place costs against the budget.
+        $placeColumns = 'places_id,name,type,lat,lng,address,kecamatan,photo_url,estimated_visit_minutes,is_outdoor,opening_hours,estimated_cost_idr';
 
         $trip->load([
             'days' => fn ($dayQuery) => $dayQuery->orderBy('day_number'),

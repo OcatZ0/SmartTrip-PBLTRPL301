@@ -412,7 +412,7 @@ class ItineraryGenerationTest extends TestCase
     {
         $user = User::factory()->create();
         $trip = $this->readyTrip($user, 1);
-        $wishlist = $this->makePlace(['name' => 'Wishlist', 'lat' => 1.1301, 'lng' => 104.0301, 'external_place_id' => 'gp-w']);
+        $wishlist = $this->makePlace(['name' => 'Wishlist', 'lat' => 1.1301, 'lng' => 104.0301, 'external_place_id' => 'gp-w', 'estimated_cost_idr' => 25000]);
         $trip->wishlistPlaces()->create(['places_id' => $wishlist->places_id]);
         $this->fakeRoutes();
 
@@ -425,6 +425,9 @@ class ItineraryGenerationTest extends TestCase
         $this->assertCount(1, $response->json('days'));
         $this->assertNotEmpty($response->json('days.0.items'));
         $this->assertNotNull($response->json('days.0.items.0.polyline_to_here'));
+        // The PDF adds these up against the budget.
+        $stop = collect($response->json('days.0.items'))->firstWhere('places_id', $wishlist->places_id);
+        $this->assertSame(25000, $stop['place']['estimated_cost_idr']);
     }
 
     // --- opening hours (tingkat 1) ---

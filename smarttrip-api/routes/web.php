@@ -33,6 +33,8 @@ Route::view('/undangan/{token}', 'auth.invite')->name('trip.invite');
 // Admin web panel (Blade + Bootstrap, session auth) - docs/prd Section 8.
 // Entirely separate from routes/api.php, which the Flutter app consumes.
 Route::prefix('admin')->name('admin.')->group(function () {
+    // The bare /admin address people type; the dashboard sends guests on to the login page.
+    Route::redirect('/', '/admin/dashboard');
     Route::get('/login', [AdminAuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AdminAuthController::class, 'login'])
         ->middleware('throttle:login')

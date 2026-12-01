@@ -1235,7 +1235,7 @@ abstract class AppLocalizations {
   /// No description provided for @tripHotelRecommendedBadge.
   ///
   /// In id, this message translates to:
-  /// **'AI Matched'**
+  /// **'Paling Cocok'**
   String get tripHotelRecommendedBadge;
 
   /// No description provided for @tripHotelRecommendedHint.
@@ -2965,6 +2965,24 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Nilai awal 5 berarti semua faktor sama penting. Bisa diubah kapan saja di Profil.'**
   String get onboardingPriorityHint;
+
+  /// No description provided for @detailWishlistSaved.
+  ///
+  /// In id, this message translates to:
+  /// **'Tersimpan di wishlist'**
+  String get detailWishlistSaved;
+
+  /// No description provided for @detailWishlistRemoved.
+  ///
+  /// In id, this message translates to:
+  /// **'Dihapus dari wishlist'**
+  String get detailWishlistRemoved;
+
+  /// No description provided for @detailWishlistView.
+  ///
+  /// In id, this message translates to:
+  /// **'Lihat'**
+  String get detailWishlistView;
 }
 
 class _AppLocalizationsDelegate

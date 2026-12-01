@@ -286,7 +286,7 @@
       }
     }
   },
-  "tripHotelRecommendedBadge": "AI Matched",
+  "tripHotelRecommendedBadge": "Paling Cocok",
   "tripHotelRecommendedHint": "Disesuaikan dengan minat dan anggaran trip-mu",
   "tripHotelRank": "Rekomendasi #{rank}",
   "@tripHotelRank": {
@@ -779,5 +779,8 @@
   "onboardingPriorityTitle": "Atur prioritasmu",
   "onboardingPrioritySubtitle": "Geser 0 (tidak penting) sampai 10 (paling penting). Sistem memakai nilai ini untuk menghitung rekomendasi tempat dan rute itinerary-mu.",
   "onboardingPriorityHint": "Nilai awal 5 berarti semua faktor sama penting. Bisa diubah kapan saja di Profil.",
-  "@onboardingStep": {"placeholders": {"step": {"type": "int"}}}
+  "@onboardingStep": {"placeholders": {"step": {"type": "int"}}},
+  "detailWishlistSaved": "Tersimpan di wishlist",
+  "detailWishlistRemoved": "Dihapus dari wishlist",
+  "detailWishlistView": "Lihat"
 }

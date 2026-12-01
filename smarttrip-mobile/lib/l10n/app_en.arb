@@ -199,7 +199,7 @@
   "tripHotelTabRecommended": "Smart Picks",
   "tripHotelTabSearch": "Search All Hotels",
   "tripHotelRecommendedTitle": "{count, plural, =1{1 Recommended Hotel} other{{count} Recommended Hotels}}",
-  "tripHotelRecommendedBadge": "AI Matched",
+  "tripHotelRecommendedBadge": "Best Match",
   "tripHotelRecommendedHint": "Matched to your interests and budget",
   "tripHotelRank": "Pick #{rank}",
   "tripHotelSelect": "Choose Hotel",
@@ -490,5 +490,8 @@
   "onboardingPriorityTitle": "Set your priorities",
   "onboardingPrioritySubtitle": "Slide from 0 (not important) to 10 (most important). The system uses these values to rank places and plan your itinerary routes.",
   "onboardingPriorityHint": "The starting value 5 weighs every factor equally. You can change them anytime in Profile.",
-  "@onboardingStep": {"placeholders": {"step": {"type": "int"}}}
+  "@onboardingStep": {"placeholders": {"step": {"type": "int"}}},
+  "detailWishlistSaved": "Saved to your wishlist",
+  "detailWishlistRemoved": "Removed from your wishlist",
+  "detailWishlistView": "View"
 }

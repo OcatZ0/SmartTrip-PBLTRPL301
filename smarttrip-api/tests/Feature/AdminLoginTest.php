@@ -19,6 +19,13 @@ class AdminLoginTest extends TestCase
         $this->admin = User::factory()->create(['role' => 'admin', 'password' => 'rahasia-123']);
     }
 
+    public function test_the_bare_admin_address_leads_to_the_panel(): void
+    {
+        $this->get('/admin')->assertRedirect('/admin/dashboard');
+        $this->get('/admin/dashboard')->assertRedirect(route('admin.login'));
+        $this->actingAs($this->admin)->get('/admin')->assertRedirect('/admin/dashboard');
+    }
+
     public function test_the_login_page_plays_the_opening_on_a_fresh_visit(): void
     {
         $this->get(route('admin.login'))

@@ -70,14 +70,14 @@ void main() {
     expect(find.text('budi@example.com'), findsOneWidget);
     expect(find.text('B'), findsOneWidget);
     expect(find.text('Simpan preferensi'), findsNothing);
-    // 0.4 / 0.3 / 0.15 / 0.15 back on 0-10 sliders, the strongest at 10.
-    expect([for (final slider in tester.widgetList<Slider>(find.byType(Slider))) slider.value], [10, 7, 4, 4]);
+    // 0.4 / 0.3 / 0.15 / 0.15 back on 0-10 sliders around an average of 5.
+    expect([for (final slider in tester.widgetList<Slider>(find.byType(Slider))) slider.value], [8, 6, 3, 3]);
 
     await tester.tap(find.text('Kuliner Seafood'));
     await tester.pump(const Duration(milliseconds: 700));
 
     expect(trips.saved.single.categoryIds, {1, 2});
-    expect(trips.saved.single.ratings, [10, 7, 4, 4]);
+    expect(trips.saved.single.ratings, [8, 6, 3, 3]);
   });
 
   testWidgets('the last interest cannot be unpicked', (tester) async {

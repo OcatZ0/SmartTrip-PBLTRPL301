@@ -647,7 +647,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get tripHotelRecommendedBadge => 'AI Matched';
+  String get tripHotelRecommendedBadge => 'Best Match';
 
   @override
   String get tripHotelRecommendedHint => 'Matched to your interests and budget';
@@ -1685,4 +1685,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get onboardingPriorityHint =>
       'The starting value 5 weighs every factor equally. You can change them anytime in Profile.';
+
+  @override
+  String get detailWishlistSaved => 'Saved to your wishlist';
+
+  @override
+  String get detailWishlistRemoved => 'Removed from your wishlist';
+
+  @override
+  String get detailWishlistView => 'View';
 }

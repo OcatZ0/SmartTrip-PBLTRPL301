@@ -188,10 +188,11 @@ class _LiveMapScreenState extends ConsumerState<LiveMapScreen> {
       _mapController.move(points.first, 14);
       return;
     }
-    _mapController.fitCamera(
-      CameraFit.coordinates(coordinates: points, padding: const EdgeInsets.all(48), maxZoom: 15),
-    );
+    _mapController.fitCamera(_dayFit(points));
   }
+
+  CameraFit _dayFit(List<LatLng> points) =>
+      CameraFit.coordinates(coordinates: points, padding: const EdgeInsets.all(48), maxZoom: 15);
 
   List<LatLng> _dayPoints(ItineraryDay day, TripHotel? hotel) {
     final end = day.end;
@@ -355,7 +356,7 @@ class _LiveMapScreenState extends ConsumerState<LiveMapScreen> {
 
     unawaited(_resumeIfActive(trip, day, l10n));
 
-    final firstPoint = _dayPoints(day, hotel).firstOrNull ?? batamCenter;
+    final points = _dayPoints(day, hotel);
 
     return Column(
       children: [
@@ -365,10 +366,12 @@ class _LiveMapScreenState extends ConsumerState<LiveMapScreen> {
             children: [
               FlutterMap(
                 mapController: _mapController,
+                // The day is framed by the initial camera: fitting it in onMapReady
+                // moved the camera before the tiles loaded, and the map stayed grey.
                 options: MapOptions(
-                  initialCenter: firstPoint,
-                  initialZoom: 12,
-                  onMapReady: () => _fitDay(day, hotel),
+                  initialCenter: points.firstOrNull ?? batamCenter,
+                  initialZoom: points.length == 1 ? 14 : 12,
+                  initialCameraFit: points.length > 1 ? _dayFit(points) : null,
                 ),
                 children: [
                   osmTileLayer(),

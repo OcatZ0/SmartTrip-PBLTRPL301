@@ -112,5 +112,22 @@ void main() {
 
     expect(defaults.categoryIds, {1, 4});
     expect(defaults.weights, isNull);
+    expect(defaults.ratings, [5, 5, 5, 5]);
+  });
+
+  test('profile weights go back to the sliders around an average of 5', () {
+    PreferenceDefaults weights(List<String> values) => PreferenceDefaults.fromJson({
+          'default_weight_kategori': values[0],
+          'default_weight_jarak': values[1],
+          'default_weight_anggaran': values[2],
+          'default_weight_rating': values[3],
+        });
+
+    // The onboarding default: four equal sliders at 5 stay "Sedang".
+    expect(weights(['0.250', '0.250', '0.250', '0.250']).ratings, [5, 5, 5, 5]);
+    // 8, 4, 4, 4 normalized comes back as it was picked.
+    expect(weights(['0.400', '0.200', '0.200', '0.200']).ratings, [8, 4, 4, 4]);
+    // One criterion only: capped at 10.
+    expect(weights(['1.000', '0.000', '0.000', '0.000']).ratings, [10, 0, 0, 0]);
   });
 }

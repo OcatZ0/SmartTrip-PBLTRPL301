@@ -740,11 +740,24 @@ class _ActionBar extends ConsumerWidget {
   Future<void> _toggleSaved(BuildContext context, WidgetRef ref) async {
     if (_requireLogin(context, ref)) return;
 
+    final l10n = AppLocalizations.of(context);
+    final placesId = detail.summary.placesId;
+    final wasSaved = (ref.read(userWishlistControllerProvider).valueOrNull ?? const {}).contains(placesId);
     try {
-      await ref.read(userWishlistControllerProvider.notifier).toggle(detail.summary.placesId);
+      await ref.read(userWishlistControllerProvider.notifier).toggle(placesId);
+      if (!context.mounted) return;
+      if (wasSaved) {
+        _showSnackBar(context, l10n.detailWishlistRemoved);
+      } else {
+        _showSnackBar(
+          context,
+          l10n.detailWishlistSaved,
+          action: SnackBarAction(label: l10n.detailWishlistView, onPressed: () => context.go(AppRoutes.wishlist)),
+        );
+      }
     } catch (_) {
       if (!context.mounted) return;
-      _showSnackBar(context, AppLocalizations.of(context).catalogWishlistFailed);
+      _showSnackBar(context, l10n.catalogWishlistFailed);
     }
   }
 
@@ -772,13 +785,14 @@ class _ActionBar extends ConsumerWidget {
     }
   }
 
-  static void _showSnackBar(BuildContext context, String message) {
+  static void _showSnackBar(BuildContext context, String message, {SnackBarAction? action}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       // Floats above the fixed action bar instead of covering it.
       ..showSnackBar(
         SnackBar(
           content: Text(message),
+          action: action,
           behavior: SnackBarBehavior.floating,
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 88),
         ),

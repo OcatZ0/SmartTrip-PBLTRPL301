@@ -2,7 +2,11 @@
 
 namespace App\Providers;
 
+use App\Models\Activity;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +33,25 @@ class AppServiceProvider extends ServiceProvider
         Route::pattern('place', '[0-9]+');
 
         $this->configureAuthRateLimits();
+        $this->auditLogins();
+    }
+
+    /**
+     * Email+password logins of the app and the admin panel both go through
+     * Auth::attempt, which fires these events. The submitted password is
+     * never logged; a failed email is stored masked.
+     */
+    private function auditLogins(): void
+    {
+        Event::listen(Login::class, function (Login $event) {
+            Activity::recordSecurityEvent('LOGIN_SUCCESS', $event->user, 'SUCCESS', 200);
+        });
+
+        Event::listen(Failed::class, function (Failed $event) {
+            Activity::recordSecurityEvent('LOGIN_FAILED', null, 'FAILURE', 422, [
+                'email' => Activity::maskEmail($event->credentials['email'] ?? null),
+            ]);
+        });
     }
 
     /**

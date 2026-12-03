@@ -91,6 +91,9 @@ class ItineraryItemController extends Controller
                 $itineraryItem->update([
                     'places_id' => $data['places_id'],
                     'topsis_score' => $topsisScore,
+                    // The replacement comes from the recommendations, so it is
+                    // no longer the user's own must-visit pick.
+                    'source' => 'recommended',
                     'visited_at' => null,
                     'custom_name' => null,
                     'custom_lat' => null,

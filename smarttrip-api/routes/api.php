@@ -37,10 +37,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/trips/{trip}', [TripController::class, 'destroy']);
     Route::patch('/trips/{trip}', [TripController::class, 'update']);
     Route::post('/trips/{trip}/weights', [TripController::class, 'weights']);
-    Route::post('/trips/{trip}/hotel', [TripController::class, 'hotel']);
-    Route::put('/trips/{trip}/days/{dayNumber}/points', [TripController::class, 'dayPoints'])->whereNumber('dayNumber');
+    Route::post('/trips/{trip}/hotel', [TripController::class, 'hotel'])->middleware('throttle:routes');
+    Route::put('/trips/{trip}/days/{dayNumber}/points', [TripController::class, 'dayPoints'])->whereNumber('dayNumber')->middleware('throttle:routes');
     Route::get('/trips/{trip}/hotel-options', [TripController::class, 'hotelOptions']);
-    Route::post('/trips/{trip}/generate', [TripController::class, 'generate']);
+    Route::post('/trips/{trip}/generate', [TripController::class, 'generate'])->middleware('throttle:routes');
 
     Route::get('/trips/{trip}/viewers', [TripViewerController::class, 'index']);
     Route::post('/trips/{trip}/viewers', [TripViewerController::class, 'store']);
@@ -53,7 +53,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/trips/{trip}/wishlist/{wishlist}', [WishlistController::class, 'destroy']);
 
     Route::get('/itinerary-items/{itineraryItem}/swap-candidates', [ItineraryItemController::class, 'swapCandidates']);
-    Route::patch('/itinerary-items/{itineraryItem}', [ItineraryItemController::class, 'update']);
+    Route::patch('/itinerary-items/{itineraryItem}', [ItineraryItemController::class, 'update'])->middleware('throttle:routes');
     Route::post('/itinerary-items/{itineraryItem}/visit', [ItineraryItemController::class, 'visit']);
 
     Route::post('/places/{place}/reviews', [ReviewController::class, 'store']);

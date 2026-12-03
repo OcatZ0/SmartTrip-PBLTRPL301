@@ -5,6 +5,7 @@ namespace App\Services\Itinerary;
 use App\Services\ApiUsage;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 /**
@@ -49,7 +50,9 @@ class OpenRouteServiceClient
                     'coordinates' => array_map(fn (array $point) => [$point['lng'], $point['lat']], $waypoints),
                 ]);
         } catch (ConnectionException $exception) {
-            throw new RuntimeException('OpenRouteService tidak bisa dihubungi: '.$exception->getMessage(), 0, $exception);
+            Log::error('OpenRouteService unreachable', ['error' => $exception->getMessage()]);
+
+            throw new RuntimeException('Layanan rute tidak bisa dihubungi, coba lagi sebentar lagi.', 0, $exception);
         }
 
         // Counted for the dashboard's API quota; a 429 was refused, not used.
@@ -57,8 +60,19 @@ class OpenRouteServiceClient
             ApiUsage::record(ApiUsage::OPENROUTESERVICE);
         }
 
+        // 404: a point is too far from any road (an island, a pin in the sea)
+        // or there is no road between two points. The day is kept without
+        // road routes, which the app draws as straight lines.
+        if ($response->status() === 404) {
+            Log::warning('OpenRouteService found no route', ['body' => $response->body()]);
+
+            return [];
+        }
+
         if ($response->failed()) {
-            throw new RuntimeException('OpenRouteService gagal: '.$response->body());
+            Log::error('OpenRouteService failed', ['status' => $response->status(), 'body' => $response->body()]);
+
+            throw new RuntimeException('Layanan rute sedang bermasalah, coba lagi sebentar lagi.');
         }
 
         $route = $response->json('features.0');

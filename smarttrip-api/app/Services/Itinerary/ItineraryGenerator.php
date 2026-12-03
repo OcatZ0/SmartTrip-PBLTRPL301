@@ -62,20 +62,17 @@ class ItineraryGenerator
             throw new RuntimeException('Trip belum punya hotel/titik awal - panggil /hotel dulu.');
         }
 
-        // Candidates are scored against where the trip starts; each day then
-        // fills its slots near its own start and end.
+        // Candidates are scored against the middle of the days' start points
+        // (the hotel, or several on a trip that moves); each day then fills
+        // its slots near its own start and end.
         $start = $starts[0];
-        [$startMinute, $endMinute] = $this->dayMinutes($trip);
+        $reference = KMeans::centroid($starts);
+        [$startMinute, $endMinute] = DaySchedule::dayWindow($trip);
         $tripCategoryIds = $trip->interestCategories()->pluck('categories.categories_id')->all();
 
         $wishlistStops = $this->normalizedWishlist($trip);
 
-        [$candidatePool, $wishlistCost] = $this->scoredCandidatePool($trip, $wishlistStops, $tripCategoryIds, $start);
-
-        // budget_total caps the entry costs of the stops. Wishlist places are
-        // the user's own picks and always stay; recommendations only use what
-        // is left.
-        $remainingBudget = (int) $trip->budget_total - $wishlistCost;
+        [$candidatePool, $wishlistCosts] = $this->scoredCandidatePool($trip, $wishlistStops, $tripCategoryIds, $reference);
 
         $dayBuckets = $this->assignBucketsToDays($this->clusterIntoDays($trip->num_days, $wishlistStops), $starts, $ends);
 
@@ -93,27 +90,24 @@ class ItineraryGenerator
 
         $days = [];
         $dayCount = count($dayBuckets);
+        $leftOver = [];
 
-        // Indexed loop, not foreach: overflow cascading mutates
-        // $dayBuckets[$dayNumber + 1] below, and foreach's by-value
-        // iteration isn't guaranteed to see writes to not-yet-visited
-        // elements of the same array it's iterating.
+        // Pass 1, the wishlist only: every must-visit place gets a day before
+        // any recommendation takes up time. Indexed loop, not foreach: the
+        // overflow below writes to later days of $dayBuckets.
         for ($dayNumber = 0; $dayNumber < $dayCount; $dayNumber++) {
             $bucket = $dayBuckets[$dayNumber];
-            $stops = $bucket['stops'];
-            $dayStart = $starts[$dayNumber];
-            $dayEnd = $ends[$dayNumber];
-            $centroid = $bucket['centroid'] ?? $this->midpoint($dayStart, $dayEnd);
+            $days[$dayNumber] = [
+                'clock' => [$weekdays[$dayNumber], $startMinute, $endMinute],
+                'centroid' => $bucket['centroid'] ?? $this->midpoint($starts[$dayNumber], $ends[$dayNumber]),
+                'tidak_muat' => false,
+            ];
 
-            $clock = [$weekdays[$dayNumber], $startMinute, $endMinute];
-            [$stops, $overflow] = $this->fitWithinBudget($stops, $dayStart, $dayEnd, $clock, $centroid);
+            [$stops, $overflow] = $this->fitWithinBudget($bucket['stops'], $starts[$dayNumber], $ends[$dayNumber], $days[$dayNumber]['clock'], $days[$dayNumber]['centroid']);
+            $days[$dayNumber]['stops'] = $stops;
 
-            // Overflow cascades to the next day; the last day has nowhere
-            // to push to, so those items are dropped and the day is
-            // flagged "tidak muat" (docs/prd design spec Section 7 langkah
-            // 6b: "kalau tetap tidak muat sampai hari terakhir").
-            // An overflowing stop goes to the next day it is open on.
-            $tidakMuat = false;
+            // An overflowing stop goes to the next day it is open on; from the
+            // last day it gets one more try below on any day with time left.
             foreach ($overflow as $item) {
                 $nextOpenDay = null;
                 for ($laterDay = $dayNumber + 1; $laterDay < $dayCount; $laterDay++) {
@@ -126,37 +120,68 @@ class ItineraryGenerator
                 if ($nextOpenDay !== null) {
                     $dayBuckets[$nextOpenDay]['stops'][] = $item;
                 } else {
-                    $tidakMuat = true;
-                    $droppedLabels[] = $item['label'];
+                    $leftOver[] = [$item, $dayNumber];
+                }
+            }
+        }
+
+        // A stop still without a day goes to any earlier day where it fits,
+        // nearest day centre first. Only when none fits is it dropped and its
+        // day flagged "tidak muat" (docs/prd design spec Section 7 langkah 6b).
+        foreach ($leftOver as [$item, $fromDay]) {
+            $placed = false;
+            $byDistance = collect(array_keys($days))
+                ->sortBy(fn ($dayNumber) => Haversine::km($days[$dayNumber]['centroid']['lat'], $days[$dayNumber]['centroid']['lng'], $item['lat'], $item['lng']));
+            foreach ($byDistance as $dayNumber) {
+                if (in_array($weekdays[$dayNumber], $item['closed_weekdays'], true)) {
+                    continue;
+                }
+                $projected = [...$days[$dayNumber]['stops'], $item];
+                if ($this->plan($projected, $starts[$dayNumber], $ends[$dayNumber], $days[$dayNumber]['clock'])['feasible']) {
+                    $days[$dayNumber]['stops'] = $projected;
+                    $placed = true;
+                    break;
                 }
             }
 
-            $openCandidates = $candidatePool->reject(fn ($candidate) => in_array($weekdays[$dayNumber], $candidate['closed_weekdays'], true));
-            $stops = $this->fillEmptySlots($stops, $centroid, $dayStart, $dayEnd, $clock, $openCandidates, $usedPlaceIds, $remainingBudget);
+            if (! $placed) {
+                $days[$fromDay]['tidak_muat'] = true;
+                $droppedLabels[] = $item['label'];
+            }
+        }
 
-            foreach ($stops as $stop) {
+        // budget_total caps the entry costs of the stops. Wishlist places are
+        // the user's own picks and always stay; recommendations only use what
+        // is left after the wishlist places that made it into a day.
+        $remainingBudget = (int) $trip->budget_total;
+        foreach ($days as $day) {
+            foreach ($day['stops'] as $stop) {
                 if ($stop['places_id'] !== null) {
-                    $usedPlaceIds[$stop['places_id']] = true;
+                    $remainingBudget -= $wishlistCosts[$stop['places_id']] ?? 0;
                 }
             }
+        }
+
+        // Pass 2: recommendations fill the time the wishlist left.
+        foreach ($days as $dayNumber => $day) {
+            $openCandidates = $candidatePool->reject(fn ($candidate) => in_array($weekdays[$dayNumber], $candidate['closed_weekdays'], true));
+            $stops = $this->fillEmptySlots($day['stops'], $day['centroid'], $starts[$dayNumber], $ends[$dayNumber], $day['clock'], $openCandidates, $usedPlaceIds, $remainingBudget);
+            $days[$dayNumber]['stops'] = $stops;
 
             // US4 acceptance criteria: pool kandidat tidak cukup (hari
             // berakhir kosong sama sekali) juga diperlakukan sebagai
             // "tidak muat", bukan cuma kasus overflow di atas.
             if ($stops === []) {
-                $tidakMuat = true;
+                $days[$dayNumber]['tidak_muat'] = true;
             }
-
-            $days[$dayNumber] = [
-                'stops' => $stops,
-                'clock' => $clock,
-                'centroid' => $centroid,
-                'tidak_muat' => $tidakMuat,
-            ];
         }
 
         // The day rows stay: they hold where each day starts and ends.
         return DB::transaction(function () use ($trip, $days, $dayRows, $starts, $ends, $droppedLabels, $closedLabels) {
+            // Two generates of one trip at once would both delete the old
+            // stops and both write new ones; the second waits for the first.
+            Trip::whereKey($trip->trips_id)->lockForUpdate()->first();
+
             $result = [];
 
             foreach ($days as $dayNumber => $day) {
@@ -165,17 +190,6 @@ class ItineraryGenerator
 
             return ['days' => $result, 'dropped_wishlist_places' => $droppedLabels, 'closed_wishlist_places' => $closedLabels];
         });
-    }
-
-    /**
-     * @return array{0: int, 1: int} the daily start and end time in minutes after midnight
-     */
-    private function dayMinutes(Trip $trip): array
-    {
-        $start = Carbon::parse($trip->daily_start_time);
-        $end = Carbon::parse($trip->daily_end_time);
-
-        return [$start->hour * 60 + $start->minute, $end->hour * 60 + $end->minute];
     }
 
     private function windowMinutes(Trip $trip): int
@@ -236,9 +250,9 @@ class ItineraryGenerator
      * Langkah 5: matriks TOPSIS buat kandidat attraction/culinary di luar
      * wishlist (wishlist sudah pasti masuk, tidak perlu direkomendasikan).
      *
-     * @return array{0: Collection<int, array{places_id: int, lat: float, lng: float, visit_minutes: int, cost: int, topsis_score: float}>, 1: int} the pool and the wishlist's estimated cost
+     * @return array{0: Collection<int, array{places_id: int, lat: float, lng: float, visit_minutes: int, cost: int, topsis_score: float}>, 1: array<int, int>} the pool and each wishlist place's estimated cost
      */
-    private function scoredCandidatePool(Trip $trip, Collection $wishlistStops, array $tripCategoryIds, array $start): array
+    private function scoredCandidatePool(Trip $trip, Collection $wishlistStops, array $tripCategoryIds, array $reference): array
     {
         $excludedIds = $wishlistStops->pluck('places_id')->filter()->all();
 
@@ -251,12 +265,13 @@ class ItineraryGenerator
             ->get();
 
         $costEstimator = new PlaceCostEstimator($places);
-        $wishlistCost = $excludedIds === []
-            ? 0
-            : (int) Place::whereIn('places_id', $excludedIds)->get()->sum(fn (Place $place) => $costEstimator->estimate($place));
+        $wishlistCosts = $excludedIds === []
+            ? []
+            : Place::whereIn('places_id', $excludedIds)->get()
+                ->mapWithKeys(fn (Place $place) => [$place->places_id => $costEstimator->estimate($place)])->all();
 
         if ($places->isEmpty()) {
-            return [collect(), $wishlistCost];
+            return [collect(), $wishlistCosts];
         }
         $ratingEstimator = new PlaceRatingEstimator($places);
 
@@ -264,7 +279,7 @@ class ItineraryGenerator
         foreach ($places as $place) {
             $matrix[$place->places_id] = [
                 'kategori' => JaccardSimilarity::of($tripCategoryIds, $place->categories->pluck('categories_id')->all()),
-                'jarak' => Haversine::km($start['lat'], $start['lng'], (float) $place->lat, (float) $place->lng),
+                'jarak' => Haversine::km($reference['lat'], $reference['lng'], (float) $place->lat, (float) $place->lng),
                 'anggaran' => $costEstimator->estimate($place),
                 'rating' => $ratingEstimator->estimate($place),
             ];
@@ -293,7 +308,7 @@ class ItineraryGenerator
             'type' => $place->type,
         ])->sortByDesc('topsis_score')->values();
 
-        return [$pool, $wishlistCost];
+        return [$pool, $wishlistCosts];
     }
 
     /**
@@ -580,8 +595,8 @@ class ItineraryGenerator
     }
 
     /**
-     * F0010 (Swap, docs/prd design spec Section 7 langkah 7): urutan NN
-     * dihitung ulang untuk SATU hari itu saja, polyline_to_here di-refresh
+     * F0010 (Swap, docs/prd design spec Section 7 langkah 7): urutan
+     * (DaySchedule) dihitung ulang untuk SATU hari itu saja, polyline_to_here di-refresh
      * buat stop yang urutannya berubah - hari lain sama sekali tidak
      * disentuh. Tidak membuat/menghapus baris itinerary_items - places_id/
      * topsis_score/source item yang di-swap sudah diset oleh caller
@@ -606,10 +621,12 @@ class ItineraryGenerator
         ])->all();
 
         $order = [];
+        $waitMinutes = 0;
         if ($keyed !== [] && $start !== null) {
-            [$startMinute, $endMinute] = $this->dayMinutes($trip);
+            [$startMinute, $endMinute] = DaySchedule::dayWindow($trip);
             $clock = [Carbon::parse($trip->start_date)->addDays($day->day_number - 1)->dayOfWeekIso, $startMinute, $endMinute];
-            $order = $this->plan($this->withLunch($keyed, $start, $end, $clock), $start, $end, $clock)['order'];
+            $plan = $this->plan($this->withLunch($keyed, $start, $end, $clock), $start, $end, $clock);
+            [$order, $waitMinutes] = [$plan['order'], $plan['wait_minutes']];
         }
 
         $waypoints = $order === [] ? [] : array_merge([$start], array_map(fn ($key) => $keyed[$key], $order), [$end]);
@@ -625,21 +642,15 @@ class ItineraryGenerator
             ]);
         }
 
-        $padat = false;
-        if ($legs !== []) {
-            $visitMinutes = $items->sum(fn (ItineraryItem $item) => $item->visitMinutes());
-            $realMinutes = array_sum(array_column($legs, 'duration_seconds')) / 60 + $visitMinutes;
-            $padat = $realMinutes > $this->windowMinutes($trip) * self::OVERBUDGET_THRESHOLD;
-        }
-
-        return ['padat' => $padat];
+        return ['padat' => $this->isPadat($trip, $legs, $items->sum(fn (ItineraryItem $item) => $item->visitMinutes()), count($order), $waitMinutes)];
     }
 
     private function persistDay(Trip $trip, ItineraryDay $itineraryDay, array $day, array $start, array $end): array
     {
         $stops = $day['stops'];
 
-        $order = $this->plan($stops, $start, $end, $day['clock'])['order'];
+        $plan = $this->plan($stops, $start, $end, $day['clock']);
+        $order = $plan['order'];
 
         $orderedStops = array_map(fn ($key) => $stops[$key], $order);
 
@@ -668,17 +679,29 @@ class ItineraryGenerator
             ]);
         }
 
-        $padat = false;
-        if ($legs !== []) {
-            $realMinutes = array_sum(array_column($legs, 'duration_seconds')) / 60
-                + array_sum(array_column($orderedStops, 'visit_minutes'));
-            $padat = $realMinutes > $this->windowMinutes($trip) * self::OVERBUDGET_THRESHOLD;
-        }
-
         return [
             'day' => $itineraryDay->setRelation('items', collect($items)),
             'tidak_muat' => $day['tidak_muat'],
-            'padat' => $padat,
+            'padat' => $this->isPadat($trip, $legs, array_sum(array_column($orderedStops, 'visit_minutes')), count($orderedStops), $plan['wait_minutes']),
         ];
+    }
+
+    /**
+     * Langkah 6f: the day is "padat" when the real road time from
+     * OpenRouteService, the visits, the gaps between them and the waits for
+     * places to open run well past the daily hours. Unknown without a route.
+     */
+    private function isPadat(Trip $trip, array $legs, int $visitMinutes, int $stopCount, int $waitMinutes): bool
+    {
+        if ($legs === []) {
+            return false;
+        }
+
+        $dayMinutes = array_sum(array_column($legs, 'duration_seconds')) / 60
+            + $visitMinutes
+            + max(0, $stopCount - 1) * DaySchedule::GAP_MINUTES
+            + $waitMinutes;
+
+        return $dayMinutes > $this->windowMinutes($trip) * self::OVERBUDGET_THRESHOLD;
     }
 }

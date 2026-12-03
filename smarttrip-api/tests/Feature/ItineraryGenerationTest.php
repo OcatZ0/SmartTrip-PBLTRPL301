@@ -733,4 +733,100 @@ class ItineraryGenerationTest extends TestCase
         $this->assertContains($wishlist->places_id, $items->pluck('places_id'));
         $this->assertCount(1, $items->where('source', 'recommended'));
     }
+
+    // --- generator audit fixes ---
+
+    public function test_a_must_visit_place_that_overflows_the_last_day_moves_to_an_earlier_day_before_recommendations(): void
+    {
+        $user = User::factory()->create();
+        $trip = $this->readyTrip($user, 2);
+        $category = $trip->interestCategories()->first();
+        // Day 2 starts and ends far east, where four long must-visit places sit.
+        $trip->days()->where('day_number', 2)->update([
+            'start_places_id' => null, 'start_custom_name' => 'Villa Timur', 'start_lat' => 1.1300, 'start_lng' => 104.1300,
+        ]);
+
+        $east = [];
+        foreach (range(1, 4) as $i) {
+            $east[] = $place = $this->makePlace(['name' => "Timur {$i}", 'lat' => 1.1300 + $i * 0.0005, 'lng' => 104.1300, 'estimated_visit_minutes' => 180, 'external_place_id' => "gp-east-{$i}"]);
+            $trip->wishlistPlaces()->create(['places_id' => $place->places_id]);
+        }
+        $west = $this->makePlace(['name' => 'Barat', 'lat' => 1.1302, 'lng' => 104.0302, 'external_place_id' => 'gp-west']);
+        $trip->wishlistPlaces()->create(['places_id' => $west->places_id]);
+        // Recommendations near the hotel that would fill day 1 first.
+        foreach (range(1, 6) as $i) {
+            $this->makePlace(['name' => "Rekomendasi {$i}", 'lat' => 1.1300 + $i * 0.0003, 'lng' => 104.0300, 'estimated_visit_minutes' => 120, 'estimated_cost_idr' => 0, 'external_place_id' => "gp-rec-{$i}"])
+                ->categories()->attach($category->categories_id);
+        }
+        $this->fakeRoutes();
+
+        $response = $this->withHeaders($this->authHeader($user))->postJson("/api/trips/{$trip->trips_id}/generate");
+
+        $response->assertOk()->assertJsonPath('dropped_wishlist_places', []);
+        $placeIds = collect($response->json('days'))->flatMap(fn ($day) => collect($day['items'])->pluck('places_id'));
+        foreach ([...$east, $west] as $place) {
+            $this->assertContains($place->places_id, $placeIds, "{$place->name} is a must-visit place");
+        }
+    }
+
+    public function test_a_must_visit_place_left_out_does_not_use_up_the_budget(): void
+    {
+        $user = User::factory()->create();
+        $trip = $this->readyTrip($user, 1);
+        $trip->update(['start_date' => $this->nextSaturday(), 'budget_total' => 1000000]);
+        $category = $trip->interestCategories()->first();
+        $closedSaturday = $this->makePlace(['name' => 'Mahal Tutup Sabtu', 'lat' => 1.1301, 'lng' => 104.0301, 'estimated_cost_idr' => 900000, 'opening_hours' => self::hoursClosedOn([6])]);
+        $trip->wishlistPlaces()->create(['places_id' => $closedSaturday->places_id]);
+        $recommendation = $this->makePlace(['name' => 'Rekomendasi', 'lat' => 1.1302, 'lng' => 104.0302, 'estimated_cost_idr' => 200000]);
+        $recommendation->categories()->attach($category->categories_id);
+        $this->fakeRoutes();
+
+        $response = $this->withHeaders($this->authHeader($user))->postJson("/api/trips/{$trip->trips_id}/generate");
+
+        $response->assertOk()->assertJsonPath('closed_wishlist_places', ['Mahal Tutup Sabtu']);
+        // Its 900.000 no longer counts, so the 200.000 recommendation fits.
+        $this->assertContains($recommendation->places_id, collect($response->json('days.0.items'))->pluck('places_id'));
+    }
+
+    public function test_a_place_without_a_road_route_keeps_the_day_without_route_lines(): void
+    {
+        $user = User::factory()->create();
+        $trip = $this->readyTrip($user, 1);
+        $island = $this->makePlace(['name' => 'Pulau Tanpa Jalan', 'lat' => 1.1301, 'lng' => 104.0301]);
+        $trip->wishlistPlaces()->create(['places_id' => $island->places_id]);
+        Http::fake(['api.heigit.org/openrouteservice/*' => Http::response(['error' => ['code' => 2010, 'message' => 'Could not find routable point']], 404)]);
+
+        $response = $this->withHeaders($this->authHeader($user))->postJson("/api/trips/{$trip->trips_id}/generate");
+
+        $response->assertOk();
+        $this->assertSame($island->places_id, $response->json('days.0.items.0.places_id'));
+        $this->assertNull($response->json('days.0.items.0.polyline_to_here'));
+    }
+
+    public function test_a_route_service_failure_does_not_show_its_raw_reply(): void
+    {
+        $user = User::factory()->create();
+        $trip = $this->readyTrip($user, 1);
+        $place = $this->makePlace(['name' => 'Tempat', 'lat' => 1.1301, 'lng' => 104.0301]);
+        $trip->wishlistPlaces()->create(['places_id' => $place->places_id]);
+        Http::fake(['api.heigit.org/openrouteservice/*' => Http::response(['error' => 'internal key detail'], 500)]);
+
+        $response = $this->withHeaders($this->authHeader($user))->postJson("/api/trips/{$trip->trips_id}/generate");
+
+        $response->assertUnprocessable();
+        $this->assertStringNotContainsString('internal key detail', $response->getContent());
+    }
+
+    public function test_route_calls_are_rate_limited_per_user(): void
+    {
+        $user = User::factory()->create();
+        $trip = $this->readyTrip($user, 1);
+        $headers = $this->authHeader($user);
+
+        for ($attempt = 1; $attempt <= 10; $attempt++) {
+            $this->withHeaders($headers)->putJson("/api/trips/{$trip->trips_id}/days/9/points", [])->assertNotFound();
+        }
+
+        $this->withHeaders($headers)->putJson("/api/trips/{$trip->trips_id}/days/9/points", [])->assertStatus(429);
+    }
 }

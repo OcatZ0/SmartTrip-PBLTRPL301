@@ -2,7 +2,9 @@
 
 namespace App\Services\Itinerary;
 
+use App\Models\Trip;
 use App\Services\Places\OpeningHours;
+use Carbon\Carbon;
 
 /**
  * The order and clock of one day: from the day's start time, go next to the
@@ -28,13 +30,14 @@ class DaySchedule
 
     /**
      * failed is a stop whose hours or lunch time cannot be met; null when the
-     * day is only too long.
+     * day is only too long. wait_minutes is the time spent waiting for places
+     * to open.
      *
      * @param  array{lat: float, lng: float}  $start
      * @param  array{lat: float, lng: float}  $end
      * @param  array<int|string, array{lat: float, lng: float, visit_minutes: int, opening_hours?: array|null, lunch?: bool}>  $stops
      * @param  int  $isoWeekday  1 = Monday
-     * @return array{order: array<int, int|string>, arrivals: array<int|string, int>, feasible: bool, failed: int|string|null}
+     * @return array{order: array<int, int|string>, arrivals: array<int|string, int>, feasible: bool, failed: int|string|null, wait_minutes: int}
      */
     public static function plan(array $start, array $end, array $stops, int $isoWeekday, int $startMinute, int $endMinute): array
     {
@@ -42,8 +45,9 @@ class DaySchedule
         $arrivals = [];
         $feasible = true;
         $failed = null;
+        $waitMinutes = 0;
         if ($stops === []) {
-            return compact('order', 'arrivals', 'feasible', 'failed');
+            return ['order' => $order, 'arrivals' => $arrivals, 'feasible' => $feasible, 'failed' => $failed, 'wait_minutes' => $waitMinutes];
         }
 
         $windows = [];
@@ -61,13 +65,15 @@ class DaySchedule
 
         $clock = $startMinute;
         $current = $start;
-        $visit = function ($key) use (&$order, &$arrivals, &$clock, &$current, $stops, $windows, &$feasible, &$failed) {
+        $visit = function ($key) use (&$order, &$arrivals, &$clock, &$current, $stops, $windows, &$feasible, &$failed, &$waitMinutes) {
+            $arrive = (int) round($clock + ($order !== [] ? self::GAP_MINUTES : 0) + self::legMinutes($current, $stops[$key]));
             $begin = self::startAt($clock, $current, $stops[$key], $windows[$key], $order !== []);
             if ($begin === null) {
                 $feasible = false;
                 $failed ??= $key;
-                $begin = (int) round($clock + ($order !== [] ? self::GAP_MINUTES : 0) + self::legMinutes($current, $stops[$key]));
+                $begin = $arrive;
             }
+            $waitMinutes += $begin - $arrive;
             $order[] = $key;
             $arrivals[$key] = $begin;
             $clock = $begin + $stops[$key]['visit_minutes'];
@@ -87,7 +93,20 @@ class DaySchedule
             $feasible = false;
         }
 
-        return compact('order', 'arrivals', 'feasible', 'failed');
+        return ['order' => $order, 'arrivals' => $arrivals, 'feasible' => $feasible, 'failed' => $failed, 'wait_minutes' => $waitMinutes];
+    }
+
+    /**
+     * The trip's daily start and end time in minutes after midnight.
+     *
+     * @return array{0: int, 1: int}
+     */
+    public static function dayWindow(Trip $trip): array
+    {
+        $start = Carbon::parse($trip->daily_start_time);
+        $end = Carbon::parse($trip->daily_end_time);
+
+        return [$start->hour * 60 + $start->minute, $end->hour * 60 + $end->minute];
     }
 
     public static function legMinutes(array $from, array $to): float

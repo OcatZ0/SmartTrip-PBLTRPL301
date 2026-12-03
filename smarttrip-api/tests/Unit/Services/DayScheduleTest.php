@@ -36,6 +36,8 @@ class DayScheduleTest extends TestCase
         $this->assertTrue($plan['feasible']);
         $this->assertSame(['always_open', 'opens_at_10'], $plan['order']);
         $this->assertGreaterThanOrEqual(10 * 60, $plan['arrivals']['opens_at_10']);
+        // Done with the first stop before 10:00, then waiting for the opening.
+        $this->assertGreaterThan(0, $plan['wait_minutes']);
     }
 
     public function test_a_place_open_only_after_the_day_ends_fails(): void

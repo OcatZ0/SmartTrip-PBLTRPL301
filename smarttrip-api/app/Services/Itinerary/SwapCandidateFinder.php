@@ -61,6 +61,26 @@ class SwapCandidateFinder
             ->reject(fn (Place $candidate) => OpeningHours::isOpenOn($candidate->opening_hours, $weekday) === false)
             ->values();
 
+        // Nor one the day's schedule cannot reach inside its hours, e.g. a cafe
+        // opening at 18:00 on a day that ends at 17:00.
+        if ($start !== null) {
+            $end = $day->endPoint();
+            [$startMinute, $endMinute] = DaySchedule::dayWindow($trip);
+            $others = $otherStops->mapWithKeys(fn (ItineraryItem $stop) => [$stop->itinerary_items_id => [
+                ...$stop->coordinates(),
+                'visit_minutes' => $stop->visitMinutes(),
+                'opening_hours' => $stop->place?->opening_hours,
+            ]])->all();
+            $candidates = $candidates
+                ->reject(fn (Place $candidate) => DaySchedule::plan($start, $end, $others + ['candidate' => [
+                    'lat' => (float) $candidate->lat,
+                    'lng' => (float) $candidate->lng,
+                    'visit_minutes' => (int) ($candidate->estimated_visit_minutes ?? 60),
+                    'opening_hours' => $candidate->opening_hours,
+                ]], $weekday, $startMinute, $endMinute)['failed'] === 'candidate')
+                ->values();
+        }
+
         if ($candidates->isEmpty()) {
             return collect();
         }

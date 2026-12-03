@@ -84,5 +84,15 @@ class AppServiceProvider extends ServiceProvider
             Limit::perHour(3)->by('auth-email:'.$emailKey($request))->response($tooMany),
             Limit::perHour(20)->by('auth-email-ip:'.$request->ip())->response($tooMany),
         ]);
+
+        // Generating, swapping and moving a day's points call OpenRouteService,
+        // whose free plan allows 40 requests a minute for the whole server.
+        RateLimiter::for('routes', fn (Request $request) => Limit::perMinute(10)
+            ->by('routes:'.($request->user()?->getAuthIdentifier() ?? $request->ip()))
+            ->response(fn (Request $request, array $headers) => response()->json(
+                ['message' => 'Terlalu banyak permintaan rute. Coba lagi dalam 1 menit.'],
+                429,
+                $headers,
+            )));
     }
 }

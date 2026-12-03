@@ -9,6 +9,8 @@ use App\Models\Place;
 use App\Models\Trip;
 use App\Models\User;
 use App\Services\Itinerary\EncodedPolyline;
+use App\Services\Places\OpeningHours;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -184,6 +186,8 @@ class SwapTest extends TestCase
         $item->refresh();
         $this->assertSame($alt->places_id, $item->places_id);
         $this->assertNotNull($item->topsis_score);
+        // The must-visit place was replaced, so the stop is now a recommendation.
+        $this->assertSame('recommended', $item->source);
     }
 
     public function test_swapping_in_a_manually_searched_place_leaves_topsis_score_null(): void
@@ -384,15 +388,15 @@ class SwapTest extends TestCase
     {
         $user = User::factory()->create();
         ['trip' => $trip, 'item' => $item, 'category' => $category] = $this->tripWithOneItem($user);
-        $saturday = now()->next(\Carbon\Carbon::SATURDAY);
+        $saturday = now()->next(Carbon::SATURDAY);
         $trip->update(['start_date' => $saturday->toDateString()]);
 
         $rows = [];
-        foreach (array_keys(\App\Services\Places\OpeningHours::DAYS) as $day) {
+        foreach (array_keys(OpeningHours::DAYS) as $day) {
             $rows[$day] = $day === 'sat' ? ['state' => 'closed'] : ['state' => '24h'];
         }
         $closed = $this->makePlace(['name' => 'Tutup Sabtu', 'lat' => 1.1311, 'lng' => 104.0311, 'external_place_id' => 'gp-closed-sat',
-            'opening_hours' => \App\Services\Places\OpeningHours::fromForm($rows)]);
+            'opening_hours' => OpeningHours::fromForm($rows)]);
         $closed->categories()->attach($category->categories_id);
         $open = $this->makePlace(['name' => 'Buka Sabtu', 'lat' => 1.1312, 'lng' => 104.0312, 'external_place_id' => 'gp-open-sat']);
         $open->categories()->attach($category->categories_id);
@@ -404,5 +408,26 @@ class SwapTest extends TestCase
 
         $this->assertNotContains('Tutup Sabtu', $names);
         $this->assertContains('Buka Sabtu', $names);
+    }
+
+    public function test_swap_candidates_leave_out_places_the_day_cannot_reach_while_open(): void
+    {
+        $user = User::factory()->create();
+        ['item' => $item, 'category' => $category] = $this->tripWithOneItem($user);
+        $everyDay = fn (string $open, string $close) => array_fill_keys(array_keys(OpeningHours::DAYS), [[$open, $close]]);
+
+        // The trip day runs 09:00-19:00.
+        $evening = $this->makePlace(['name' => 'Kafe Malam', 'lat' => 1.1311, 'lng' => 104.0311, 'external_place_id' => 'gp-evening', 'opening_hours' => $everyDay('20:00', '24:00')]);
+        $evening->categories()->attach($category->categories_id);
+        $daytime = $this->makePlace(['name' => 'Buka Siang', 'lat' => 1.1312, 'lng' => 104.0312, 'external_place_id' => 'gp-daytime', 'opening_hours' => $everyDay('08:00', '17:00')]);
+        $daytime->categories()->attach($category->categories_id);
+
+        $names = collect($this->withHeaders($this->authHeader($user))
+            ->getJson("/api/itinerary-items/{$item->itinerary_items_id}/swap-candidates")
+            ->assertOk()
+            ->json('data'))->pluck('name');
+
+        $this->assertNotContains('Kafe Malam', $names);
+        $this->assertContains('Buka Siang', $names);
     }
 }

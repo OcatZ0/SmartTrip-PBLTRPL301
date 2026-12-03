@@ -6,6 +6,7 @@ import 'package:smarttrip_mobile/core/auth/session_controller.dart';
 import 'package:smarttrip_mobile/core/error/api_failure.dart';
 import 'package:smarttrip_mobile/models/place.dart';
 import 'package:smarttrip_mobile/screens/catalog/catalog_screen.dart';
+import 'package:smarttrip_mobile/screens/catalog/place_detail_screen.dart';
 import 'package:smarttrip_mobile/services/wishlist_service.dart';
 
 import '../../helpers/catalog_doubles.dart';
@@ -73,6 +74,35 @@ void main() {
 
     expect(container.read(catalogControllerProvider).places, hasLength(25));
     expect(catalog.calls.where((call) => call.page == 3), isEmpty);
+  });
+
+  test('opening a place puts its newer rating on the catalog card', () async {
+    final catalog = FakePlaceService();
+    final container = ProviderContainer(overrides: catalogOverrides(catalog: catalog));
+    addTearDown(container.dispose);
+
+    container.read(catalogControllerProvider);
+    await Future<void>.delayed(Duration.zero);
+    await container.read(catalogControllerProvider.notifier).refresh();
+    expect(container.read(catalogControllerProvider).places[1].rating, isNull);
+
+    // Place 2 was listed without reviews; its detail now has some.
+    await container.read(placeDetailProvider(2).future);
+
+    final card = container.read(catalogControllerProvider).places[1];
+    expect(card.rating, 4.5);
+    expect(card.reviewCount, 2);
+    expect(container.read(catalogControllerProvider).places, hasLength(20));
+  });
+
+  test('opening a place without a catalog loads no catalog', () async {
+    final catalog = FakePlaceService();
+    final container = ProviderContainer(overrides: catalogOverrides(catalog: catalog));
+    addTearDown(container.dispose);
+
+    await container.read(placeDetailProvider(2).future);
+
+    expect(catalog.calls, isEmpty);
   });
 
   group('user wishlist', () {

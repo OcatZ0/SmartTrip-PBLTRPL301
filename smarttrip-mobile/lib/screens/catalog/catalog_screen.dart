@@ -926,6 +926,20 @@ class CatalogController extends Notifier<CatalogState> {
 
   Future<void> refresh() => _load(reset: true);
 
+  /// Swaps in a newer copy of a listed place, such as its rating after a review.
+  void updatePlace(CatalogPlace place) {
+    final index = state.places.indexWhere((listed) => listed.placesId == place.placesId);
+    if (index == -1) return;
+    state = CatalogState(
+      filter: state.filter,
+      places: [...state.places]..[index] = place,
+      page: state.page,
+      hasMore: state.hasMore,
+      isLoading: state.isLoading,
+      error: state.error,
+    );
+  }
+
   Future<void> loadMore() async {
     if (state.isLoading || !state.hasMore || state.error != null) return;
     await _load(reset: false);

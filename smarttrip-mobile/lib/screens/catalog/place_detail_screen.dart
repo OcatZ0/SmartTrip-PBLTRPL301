@@ -20,6 +20,7 @@ import '../../services/wishlist_service.dart';
 import '../../widgets/glass_top_bar.dart';
 import '../../widgets/osm_tile_layers.dart' show osmTileLayer;
 import '../trip/widgets/trip_picker_sheet.dart';
+import 'catalog_screen.dart' show catalogControllerProvider;
 import 'widgets/catalog_photo.dart';
 import 'widgets/place_bits.dart';
 import 'widgets/place_reviews_section.dart';
@@ -793,6 +794,8 @@ class _ActionBar extends ConsumerWidget {
         SnackBar(
           content: Text(message),
           action: action,
+          // An action would otherwise keep the toast on screen until tapped.
+          persist: false,
           behavior: SnackBarBehavior.floating,
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 88),
         ),
@@ -931,8 +934,14 @@ class _LoadError extends StatelessWidget {
 }
 
 /// B2 Detail Tempat (F006).
-final placeDetailProvider = FutureProvider.autoDispose.family<PlaceDetail, int>((ref, placesId) {
-  return ref.watch(placeServiceProvider).fetchPlaceDetail(placesId);
+final placeDetailProvider = FutureProvider.autoDispose.family<PlaceDetail, int>((ref, placesId) async {
+  final detail = await ref.watch(placeServiceProvider).fetchPlaceDetail(placesId);
+  // The catalog keeps its pages for the whole session, so its card would keep
+  // the rating it was loaded with (e.g. "Belum ada ulasan" after a review).
+  if (ref.exists(catalogControllerProvider)) {
+    ref.read(catalogControllerProvider.notifier).updatePlace(detail.summary);
+  }
+  return detail;
 });
 
 /// Where the user is, for the "Jarak" fact. Only read when location access

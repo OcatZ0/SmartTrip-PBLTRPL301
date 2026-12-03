@@ -88,7 +88,13 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
   void _showSnackBar(String message, {SnackBarAction? action}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message), behavior: SnackBarBehavior.floating, action: action));
+      ..showSnackBar(SnackBar(
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+          action: action,
+          // An action would otherwise keep the toast on screen until tapped.
+          persist: false,
+        ));
   }
 
   void _toggleSelected(int placesId) {

@@ -572,7 +572,7 @@ class _TabSwitch extends StatelessWidget {
                     const SizedBox(width: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                      decoration: BoxDecoration(color: AppColors.navy900, borderRadius: BorderRadius.circular(999)),
+                      decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(999)),
                       child: Text('$badge', style: appText(10.5, FontWeight.w800, Colors.white, height: 15)),
                     ),
                   ],
@@ -732,7 +732,7 @@ class _CandidateCard extends StatelessWidget {
         _Badge(
           icon: Icons.verified_outlined,
           label: l10n.swapMatch((score * 100).round().clamp(0, 100)),
-          background: AppColors.navy900,
+          background: AppColors.primary,
           foreground: Colors.white,
         ),
       if (isTopPick)

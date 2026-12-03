@@ -724,10 +724,10 @@ class _DayTab extends StatelessWidget {
       label: semanticsLabel,
       excludeSemantics: true,
       child: Material(
-        color: selected ? AppColors.navy900 : Colors.white,
+        color: selected ? AppColors.primary : Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: selected ? AppColors.navy900 : AppColors.line),
+          side: BorderSide(color: selected ? AppColors.primary : AppColors.line),
         ),
         child: InkWell(
           customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),

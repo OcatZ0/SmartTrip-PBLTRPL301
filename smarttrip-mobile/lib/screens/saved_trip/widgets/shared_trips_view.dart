@@ -80,7 +80,7 @@ class _SharedTripsViewState extends ConsumerState<SharedTripsView> {
           if (trips == null && state.isLoading)
             const Padding(
               padding: EdgeInsets.all(32),
-              child: Center(child: CircularProgressIndicator(color: AppColors.navy900)),
+              child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
             )
           else if (trips == null && state.hasError)
             LoadErrorView(
@@ -148,7 +148,7 @@ class _JoinCard extends StatelessWidget {
               FilledButton(
                 onPressed: joining ? null : onJoin,
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.navy900,
+                  backgroundColor: AppColors.primary,
                   minimumSize: const Size(0, 48),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),

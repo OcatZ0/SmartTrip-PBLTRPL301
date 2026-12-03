@@ -25,7 +25,7 @@ class CatalogFilterChip extends StatelessWidget {
       button: true,
       selected: selected,
       child: Material(
-        color: selected ? AppColors.navy900 : Colors.white,
+        color: selected ? AppColors.primary : Colors.white,
         shape: StadiumBorder(
           side: selected
               ? BorderSide.none

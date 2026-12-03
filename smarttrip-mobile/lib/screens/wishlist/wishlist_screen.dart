@@ -261,7 +261,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
       body: HorizontalSwipe(
         onSwipe: _isSelecting ? null : (step) => AppBottomBar.swipe(AppTab.wishlist, step, _selectTab),
         child: RefreshIndicator(
-          color: AppColors.navy900,
+          color: AppColors.primary,
           onRefresh: () => ref.refresh(userWishlistPlacesControllerProvider.future),
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
@@ -283,7 +283,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
               else if (placesState.isLoading && !placesState.hasValue)
                 const SliverFillRemaining(
                   hasScrollBody: false,
-                  child: Center(child: CircularProgressIndicator(color: AppColors.navy900)),
+                  child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
                 )
               else if (placesState.hasError && !placesState.hasValue)
                 SliverFillRemaining(
@@ -476,7 +476,7 @@ class _Message extends StatelessWidget {
           FilledButton(
             onPressed: onAction,
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.navy900,
+              backgroundColor: AppColors.primary,
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),

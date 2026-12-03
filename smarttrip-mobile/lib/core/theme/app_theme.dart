@@ -6,7 +6,7 @@ class AppTheme {
   const AppTheme._();
 
   static const _fontFamily = 'PlusJakartaSans';
-  static const _primary = Color(0xFF3584C2);
+  static const _primary = Color(0xFF2B6FAB);
   static const _textPrimary = Color(0xFF0B1C30);
 
   static ThemeData light() {

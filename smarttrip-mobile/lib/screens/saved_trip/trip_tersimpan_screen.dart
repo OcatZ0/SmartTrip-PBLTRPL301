@@ -80,7 +80,7 @@ class _TripTersimpanScreenState extends ConsumerState<TripTersimpanScreen> {
       body: HorizontalSwipe(
         onSwipe: (step) => AppBottomBar.swipe(AppTab.trips, step, _selectTab),
         child: RefreshIndicator(
-          color: AppColors.navy900,
+          color: AppColors.primary,
           onRefresh: () => _sharedTab ? ref.refresh(sharedTripsProvider.future) : ref.refresh(savedTripsProvider.future),
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
@@ -95,7 +95,7 @@ class _TripTersimpanScreenState extends ConsumerState<TripTersimpanScreen> {
               else if (tripsState.isLoading && !tripsState.hasValue)
                 const SliverFillRemaining(
                   hasScrollBody: false,
-                  child: Center(child: CircularProgressIndicator(color: AppColors.navy900)),
+                  child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
                 )
               else if (tripsState.hasError && !tripsState.hasValue)
                 SliverFillRemaining(
@@ -240,7 +240,7 @@ class _StatusTab extends StatelessWidget {
             duration: const Duration(milliseconds: 200),
             curve: Curves.easeOut,
             decoration: BoxDecoration(
-              color: isActive ? AppColors.navy900 : Colors.transparent,
+              color: isActive ? AppColors.primary : Colors.transparent,
               borderRadius: BorderRadius.circular(14),
             ),
             child: ExcludeSemantics(
@@ -263,11 +263,11 @@ class _StatusTab extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: isActive ? AppColors.sun400 : AppColors.field,
                               borderRadius: BorderRadius.circular(999),
-                              border: Border.all(color: isActive ? AppColors.navy900 : Colors.white, width: 1.5),
+                              border: Border.all(color: isActive ? AppColors.primary : Colors.white, width: 1.5),
                             ),
                             child: Text(
                               '$count',
-                              style: appText(9, FontWeight.w800, isActive ? AppColors.navy900 : AppColors.inkMuted),
+                              style: appText(9, FontWeight.w800, isActive ? AppColors.primary : AppColors.inkMuted),
                             ),
                           ),
                         ),

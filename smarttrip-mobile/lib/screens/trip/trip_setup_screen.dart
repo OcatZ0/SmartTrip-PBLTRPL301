@@ -888,7 +888,7 @@ class _RangeCalendarState extends State<_RangeCalendar> {
                       isEnd
                           ? Colors.white
                           : inRange
-                              ? AppColors.navy700
+                              ? AppColors.primary
                               : (isPast ? _Palette.pastDay : AppColors.ink),
                     ),
                   ),
@@ -1000,7 +1000,7 @@ class _BudgetChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: isSelected ? AppColors.navy900 : AppColors.field,
+      color: isSelected ? AppColors.primary : AppColors.field,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),

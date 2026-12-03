@@ -8,6 +8,13 @@ class AppColors {
   static const navy900 = Color(0xFF0A2440);
   static const navy700 = Color(0xFF16476D);
   static const sea600 = Color(0xFF2B6FAB);
+
+  /// Buttons, picked chips/tabs and accents (the live map's "Selesai Dikunjungi").
+  static const primary = sea600;
+
+  /// Headers, large dark surfaces, photo scrims and text on yellow.
+  static const secondary = navy900;
+
   static const sun400 = Color(0xFFF6B03C);
   static const surface = Color(0xFFF5F7FB);
   static const field = Color(0xFFEEF2F8);

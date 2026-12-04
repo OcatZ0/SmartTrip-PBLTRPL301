@@ -53,6 +53,7 @@ Wisatawan Batam sering kesulitan menentukan destinasi wisata dan kuliner yang se
 | [Design Spec](docs/superpowers/specs/2026-09-07-smarttrip-itinerary-recommendation-design.md) | Full technical design - data model, algorithm, API, architecture (source of truth) |
 | [PRD](docs/prd/2026-09-07-smarttrip-prd.md) | Product requirements, user stories, acceptance criteria |
 | [Page/Screen Inventory](docs/mockup/2026-09-11-smarttrip-page-inventory.md) | Full mobile + admin screen inventory for mockup reference |
+| [Deployment](docs/deployment.md) | Production server, SSH access, database roles, deploy steps |
 
 ## Project Structure
 

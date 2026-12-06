@@ -69,6 +69,14 @@ class OpenRouteServiceClient
             return [];
         }
 
+        // The free plan's 40 a minute is shared by the whole server, and a
+        // long trip asks once per day.
+        if ($response->status() === 429) {
+            Log::warning('OpenRouteService rate limit reached');
+
+            throw new RuntimeException('Layanan rute sedang ramai, coba lagi dalam 1 menit.');
+        }
+
         if ($response->failed()) {
             Log::error('OpenRouteService failed', ['status' => $response->status(), 'body' => $response->body()]);
 

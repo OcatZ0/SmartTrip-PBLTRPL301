@@ -115,6 +115,37 @@ void main() {
       expect(leg.km, greaterThan(haversineKm(38.5, -120.2, 43.252, -126.453)));
     });
 
+    test('uses the times the server planned, lunch wait and free lunch hour included', () {
+      final trip = Trip.fromJson({
+        'trips_id': 7,
+        'title': 'T',
+        'num_days': 1,
+        'budget_total': 1500000,
+        'start_date': '2026-12-01',
+        'daily_start_time': '09:00:00',
+        'daily_end_time': '19:00:00',
+        'days': [
+          {
+            'itinerary_days_id': 1,
+            'day_number': 1,
+            'start': {'name': 'Hotel Harmoni', 'lat': 1.13, 'lng': 104.03, 'places_id': 3},
+            'planned_end': '14:05',
+            'planned_lunch_break': '11:30',
+            'items': [
+              {..._stop(1, 'Pantai Melur', 1.13, 104.13), 'planned_start': '09:20'},
+              {..._stop(2, 'Museum', 1.13, 104.13), 'planned_start': '12:40', 'is_lunch': false},
+            ],
+          },
+        ],
+      });
+
+      final day = ItineraryPdfPlan.of(trip).days.single;
+
+      expect(day.stops.map((stop) => stop.arriveMinute), [9 * 60 + 20, 12 * 60 + 40]);
+      expect(day.endMinute, 14 * 60 + 5);
+      expect(day.lunchBreakMinute, 11 * 60 + 30);
+    });
+
     test('flags a day that runs past the daily end time', () {
       final plan = ItineraryPdfPlan.of(_trip(title: 'T', dailyEnd: '09:00:00', items: [
         _stop(1, 'A', 1.13, 104.03, minutes: 120),

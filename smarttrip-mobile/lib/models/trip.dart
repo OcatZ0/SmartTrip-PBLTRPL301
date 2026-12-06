@@ -208,6 +208,8 @@ class ItineraryItem {
     this.place,
     this.polylineToHere,
     this.visitedAt,
+    this.plannedStart,
+    this.isLunch = false,
   });
 
   factory ItineraryItem.fromJson(Map<String, dynamic> json) {
@@ -236,6 +238,8 @@ class ItineraryItem {
       place: stopPlace,
       polylineToHere: json['polyline_to_here'] as String?,
       visitedAt: visitedAt == null ? null : DateTime.tryParse(visitedAt.toString()),
+      plannedStart: json['planned_start'] as String?,
+      isLunch: json['is_lunch'] as bool? ?? false,
     );
   }
 
@@ -245,6 +249,12 @@ class ItineraryItem {
   final TripPlace? place;
   final String? polylineToHere;
   final DateTime? visitedAt;
+
+  /// "HH:MM" the server planned this stop to start; null when it has none.
+  final String? plannedStart;
+
+  /// The stop the server planned as lunch.
+  final bool isLunch;
 
   bool get isVisited => visitedAt != null;
 
@@ -256,6 +266,8 @@ class ItineraryItem {
       place: place,
       polylineToHere: polylineToHere,
       visitedAt: visitedAt == null ? this.visitedAt : visitedAt(),
+      plannedStart: plannedStart,
+      isLunch: isLunch,
     );
   }
 }
@@ -269,6 +281,8 @@ class ItineraryDay {
     this.end,
     this.hasOwnEnd = false,
     this.polylineToEnd,
+    this.plannedEnd,
+    this.plannedLunchBreak,
   });
 
   factory ItineraryDay.fromJson(Map<String, dynamic> json) {
@@ -286,6 +300,8 @@ class ItineraryDay {
       end: TripHotel.fromPoint(json['end']),
       hasOwnEnd: json['has_own_end'] as bool? ?? false,
       polylineToEnd: json['polyline_to_end'] as String?,
+      plannedEnd: json['planned_end'] as String?,
+      plannedLunchBreak: json['planned_lunch_break'] as String?,
     );
   }
 
@@ -303,6 +319,12 @@ class ItineraryDay {
   /// Route from the last stop to [end].
   final String? polylineToEnd;
 
+  /// "HH:MM" the server planned the day back at [end].
+  final String? plannedEnd;
+
+  /// "HH:MM" a free lunch hour starts, when no eatery is booked for lunch.
+  final String? plannedLunchBreak;
+
   ItineraryDay withItems(List<ItineraryItem> items) {
     return ItineraryDay(
       itineraryDaysId: itineraryDaysId,
@@ -312,6 +334,8 @@ class ItineraryDay {
       end: end,
       hasOwnEnd: hasOwnEnd,
       polylineToEnd: polylineToEnd,
+      plannedEnd: plannedEnd,
+      plannedLunchBreak: plannedLunchBreak,
     );
   }
 }

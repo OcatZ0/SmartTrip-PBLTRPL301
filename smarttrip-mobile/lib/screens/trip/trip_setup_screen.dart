@@ -105,14 +105,16 @@ class _TripSetupScreenState extends ConsumerState<TripSetupScreen> {
     _dailyEnd = time(trip.dailyEndTime);
   }
 
-  /// UC-013 A3: changing days, budget or daily hours of a trip that has an
-  /// itinerary makes the server drop its stops, so the user is asked first.
+  /// UC-013 A3: changing days, budget, start date or daily hours of a trip
+  /// that has an itinerary makes the server drop its stops, so the user is
+  /// asked first.
   Future<void> _saveEdit(AppLocalizations l10n, {required String title, required int budget}) async {
     final original = _original!;
     final start = _formatTime(_dailyStart);
     final end = _formatTime(_dailyEnd);
     final structural = _numDays != original.numDays ||
         budget != original.budgetTotal ||
+        !DateUtils.isSameDay(_startDate, original.startDate) ||
         start != original.dailyStartTime.substring(0, 5) ||
         end != original.dailyEndTime.substring(0, 5);
 
@@ -122,7 +124,7 @@ class _TripSetupScreenState extends ConsumerState<TripSetupScreen> {
         builder: (dialogContext) => AlertDialog(
           title: const Text('Itinerary akan dibuat ulang'),
           content: const Text(
-            'Mengubah jumlah hari, anggaran, atau jam harian menghapus itinerary yang sekarang. '
+            'Mengubah jumlah hari, anggaran, tanggal mulai, atau jam harian menghapus itinerary yang sekarang. '
             'Setelah disimpan, buat itinerary lagi dari halaman trip.',
           ),
           actions: [

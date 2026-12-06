@@ -252,19 +252,42 @@ class ManageTripsTest extends TestCase
         $this->assertSame([1, 2, 3], $trip->days()->orderBy('day_number')->pluck('day_number')->all());
     }
 
-    public function test_changing_only_the_title_or_start_date_keeps_the_itinerary(): void
+    public function test_changing_only_the_title_keeps_the_itinerary_even_when_the_same_date_is_sent(): void
     {
         $user = User::factory()->create();
-        $trip = $this->makeTrip($user);
-        ItineraryDay::create(['trips_id' => $trip->trips_id, 'day_number' => 1]);
+        $trip = $this->makeTrip($user, ['start_date' => '2026-12-12']);
+        $item = $this->makeStop($trip);
 
+        // The app's edit screen always sends start_date, unchanged here.
         $response = $this->withHeaders($this->authHeader($user))->patchJson("/api/trips/{$trip->trips_id}", [
-            'title' => 'Ganti Judul', 'start_date' => '2026-12-01',
+            'title' => 'Ganti Judul', 'start_date' => '2026-12-12',
         ]);
 
         $response->assertOk();
         $response->assertJsonPath('itinerary_cleared', false);
-        $this->assertDatabaseHas('itinerary_days', ['trips_id' => $trip->trips_id, 'day_number' => 1]);
+        $this->assertDatabaseHas('itinerary_items', ['itinerary_items_id' => $item->itinerary_items_id]);
+    }
+
+    public function test_changing_the_start_date_clears_the_existing_itinerary(): void
+    {
+        $user = User::factory()->create();
+        $trip = $this->makeTrip($user, ['start_date' => '2026-12-12']);
+        $item = $this->makeStop($trip);
+
+        // Saturday to Monday: the days were built on Saturday's opening hours.
+        $response = $this->withHeaders($this->authHeader($user))->patchJson("/api/trips/{$trip->trips_id}", ['start_date' => '2026-12-14']);
+
+        $response->assertOk();
+        $response->assertJsonPath('itinerary_cleared', true);
+        $this->assertDatabaseMissing('itinerary_items', ['itinerary_items_id' => $item->itinerary_items_id]);
+    }
+
+    private function makeStop(Trip $trip): ItineraryItem
+    {
+        $place = Place::create(['name' => 'Museum', 'type' => 'attraction', 'lat' => 1.1, 'lng' => 104.0, 'address' => 'Batam', 'source' => 'manual']);
+        $day = ItineraryDay::create(['trips_id' => $trip->trips_id, 'day_number' => 1]);
+
+        return ItineraryItem::create(['itinerary_days_id' => $day->itinerary_days_id, 'places_id' => $place->places_id, 'visit_order' => 1, 'source' => 'recommended']);
     }
 
     public function test_daily_end_time_must_stay_after_daily_start_time_when_updating(): void

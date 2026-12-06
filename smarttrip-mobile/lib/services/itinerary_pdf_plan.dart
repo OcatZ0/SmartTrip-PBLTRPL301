@@ -3,8 +3,8 @@ import 'package:latlong2/latlong.dart';
 import '../models/trip.dart';
 import 'polyline_codec.dart';
 
-/// The server's city speed and detour factor (ItineraryGenerator), so the
-/// times in the PDF agree with the time budget the generator planned with.
+/// The server's city speed and detour factor (ItineraryGenerator), used only
+/// when the trip carries no planned times from the server.
 const _averageSpeedKmh = 27.5;
 const _detourFactor = 1.35;
 
@@ -81,6 +81,7 @@ class PlannedDay {
     required this.legToEnd,
     required this.endMinute,
     required this.dayEndMinute,
+    this.lunchBreakMinute,
   });
 
   final ItineraryDay day;
@@ -100,6 +101,9 @@ class PlannedDay {
   /// The trip's daily end time.
   final int dayEndMinute;
 
+  /// When a free lunch hour starts, the day having no eatery booked for lunch.
+  final int? lunchBreakMinute;
+
   TripHotel? get start => day.start;
   TripHotel? get end => day.end ?? day.start;
 
@@ -115,8 +119,9 @@ class PlannedDay {
 }
 
 /// The itinerary as a timed schedule: where each leg goes, how long it takes
-/// and when each stop is reached, all computed on the device from the trip
-/// the screen already loaded.
+/// and when each stop is reached. The times are the ones the server planned
+/// (planned_start, planned_end); only a day without them is timed here, the
+/// way the server's DaySchedule does it.
 class ItineraryPdfPlan {
   ItineraryPdfPlan._(this.trip, this.days);
 
@@ -170,6 +175,7 @@ class ItineraryPdfPlan {
   static PlannedDay _planDay(Trip trip, ItineraryDay day, int startMinute, int dayEndMinute) {
     final stops = <PlannedStop>[];
     final weekday = trip.dateOfDay(day.dayNumber).weekday;
+    final serverClock = day.items.isNotEmpty && day.items.every((item) => item.plannedStart != null);
     var clock = startMinute;
     LatLng? previous = day.start == null ? null : LatLng(day.start!.lat, day.start!.lng);
 
@@ -177,12 +183,14 @@ class ItineraryPdfPlan {
       final here = LatLng(item.place?.lat ?? 0, item.place?.lng ?? 0);
       final leg = previous == null ? null : PlannedLeg.between(previous, here, item.polylineToHere);
       final visitMinutes = item.place?.estimatedVisitMinutes ?? _defaultVisitMinutes;
-      final arrive = _startAt(
-        clock + (index > 0 ? _gapMinutes : 0) + (leg?.minutes ?? 0),
-        visitMinutes,
-        item.place?.openingHours,
-        weekday,
-      );
+      final arrive = serverClock
+          ? minutesOf(item.plannedStart!)
+          : _startAt(
+              clock + (index > 0 ? _gapMinutes : 0) + (leg?.minutes ?? 0),
+              visitMinutes,
+              item.place?.openingHours,
+              weekday,
+            );
       final depart = arrive + visitMinutes;
       stops.add(PlannedStop(number: index + 1, item: item, leg: leg, arriveMinute: arrive, departMinute: depart));
       clock = depart;
@@ -200,8 +208,9 @@ class ItineraryPdfPlan {
       stops: stops,
       startMinute: startMinute,
       legToEnd: legToEnd,
-      endMinute: clock + (legToEnd?.minutes ?? 0),
+      endMinute: serverClock && day.plannedEnd != null ? minutesOf(day.plannedEnd!) : clock + (legToEnd?.minutes ?? 0),
       dayEndMinute: dayEndMinute,
+      lunchBreakMinute: serverClock && day.plannedLunchBreak != null ? minutesOf(day.plannedLunchBreak!) : null,
     );
   }
 }

@@ -11,10 +11,12 @@ use Carbon\Carbon;
  * stop that can start soonest (nearest, waiting only when a place is not open
  * yet), unless that would make a stop with a deadline (closing time, lunch)
  * miss it. Arrival must fall inside the opening hours with the whole visit
- * before closing; the lunch stop is reached between 11:00 and 13:30; each
- * stop after the first gets a short gap; the day ends back at its end point
- * by the daily end time. The app replays the same clock for the PDF
- * (itinerary_pdf_plan.dart), so keep the two in step.
+ * before closing; the lunch stop starts between 11:00 and 13:30, waiting
+ * for 11:00 when early; each stop after the first gets a short gap; a day
+ * ending elsewhere finishes at the stop nearest that end unless it has hours;
+ * the day ends back at its end point by the daily end time. The app replays
+ * the same clock for the PDF (itinerary_pdf_plan.dart) except the lunch wait,
+ * since it does not know which stop is lunch; keep the rest in step.
  */
 class DaySchedule
 {
@@ -31,13 +33,13 @@ class DaySchedule
     /**
      * failed is a stop whose hours or lunch time cannot be met; null when the
      * day is only too long. wait_minutes is the time spent waiting for places
-     * to open.
+     * to open. end_minute is when the day is back at its end point.
      *
      * @param  array{lat: float, lng: float}  $start
      * @param  array{lat: float, lng: float}  $end
-     * @param  array<int|string, array{lat: float, lng: float, visit_minutes: int, opening_hours?: array|null, lunch?: bool}>  $stops
+     * @param  array<int|string, array{lat: float|null, lng: float|null, visit_minutes: int, opening_hours?: array|null, lunch?: bool}>  $stops  lat null: no place, spent where the day already is
      * @param  int  $isoWeekday  1 = Monday
-     * @return array{order: array<int, int|string>, arrivals: array<int|string, int>, feasible: bool, failed: int|string|null, wait_minutes: int}
+     * @return array{order: array<int, int|string>, arrivals: array<int|string, int>, feasible: bool, failed: int|string|null, wait_minutes: int, end_minute: int}
      */
     public static function plan(array $start, array $end, array $stops, int $isoWeekday, int $startMinute, int $endMinute): array
     {
@@ -47,7 +49,7 @@ class DaySchedule
         $failed = null;
         $waitMinutes = 0;
         if ($stops === []) {
-            return ['order' => $order, 'arrivals' => $arrivals, 'feasible' => $feasible, 'failed' => $failed, 'wait_minutes' => $waitMinutes];
+            return ['order' => $order, 'arrivals' => $arrivals, 'feasible' => $feasible, 'failed' => $failed, 'wait_minutes' => $waitMinutes, 'end_minute' => $startMinute];
         }
 
         $windows = [];
@@ -55,12 +57,18 @@ class DaySchedule
             $windows[$key] = self::windows($stop, $isoWeekday, $endMinute);
         }
 
-        // A day ending somewhere else finishes at the stop closest to that end.
+        // A day ending somewhere else finishes at the stop closest to that end,
+        // if one can be visited any time; a stop with hours keeps its place.
         $remaining = $stops;
         $lastKey = null;
         if (count($stops) >= 2 && Haversine::km($start['lat'], $start['lng'], $end['lat'], $end['lng']) > 0.05) {
-            $lastKey = collect($stops)->sortBy(fn ($stop) => Haversine::km($end['lat'], $end['lng'], $stop['lat'], $stop['lng']))->keys()->first();
-            unset($remaining[$lastKey]);
+            $lastKey = collect($stops)
+                ->filter(fn ($stop, $key) => $windows[$key] === null)
+                ->sortBy(fn ($stop) => Haversine::km($end['lat'], $end['lng'], $stop['lat'], $stop['lng']))
+                ->keys()->first();
+            if ($lastKey !== null) {
+                unset($remaining[$lastKey]);
+            }
         }
 
         $clock = $startMinute;
@@ -77,7 +85,10 @@ class DaySchedule
             $order[] = $key;
             $arrivals[$key] = $begin;
             $clock = $begin + $stops[$key]['visit_minutes'];
-            $current = $stops[$key];
+            // A stop without a place (a free lunch hour) is spent where the day already is.
+            if (isset($stops[$key]['lat'])) {
+                $current = $stops[$key];
+            }
         };
 
         while ($remaining !== []) {
@@ -89,11 +100,12 @@ class DaySchedule
             $visit($lastKey);
         }
 
-        if ($clock + self::legMinutes($current, $end) > $endMinute) {
+        $backAt = (int) round($clock + self::legMinutes($current, $end));
+        if ($backAt > $endMinute) {
             $feasible = false;
         }
 
-        return ['order' => $order, 'arrivals' => $arrivals, 'feasible' => $feasible, 'failed' => $failed, 'wait_minutes' => $waitMinutes];
+        return ['order' => $order, 'arrivals' => $arrivals, 'feasible' => $feasible, 'failed' => $failed, 'wait_minutes' => $waitMinutes, 'end_minute' => $backAt];
     }
 
     /**
@@ -109,8 +121,18 @@ class DaySchedule
         return [$start->hour * 60 + $start->minute, $end->hour * 60 + $end->minute];
     }
 
+    /** Minutes after midnight as "HH:MM". */
+    public static function clockText(int $minutes): string
+    {
+        return sprintf('%02d:%02d', intdiv($minutes, 60) % 24, $minutes % 60);
+    }
+
     public static function legMinutes(array $from, array $to): float
     {
+        if (! isset($from['lat'], $to['lat'])) {
+            return 0.0;
+        }
+
         return Haversine::estimatedTravelMinutes($from['lat'], $from['lng'], $to['lat'], $to['lng'], self::DETOUR_FACTOR, self::AVERAGE_SPEED_KMH);
     }
 
@@ -128,16 +150,9 @@ class DaySchedule
             }
         }
 
-        // Lunch waits for lunch time while other stops can fill the morning.
-        foreach ($starts as $key => $begin) {
-            if (($stops[$key]['lunch'] ?? false) && $begin < self::LUNCH_FROM && count($starts) > 1) {
-                unset($starts[$key]);
-            }
-        }
-
         if ($starts === []) {
             // Nothing fits any more: take the nearest, plan() marks it failed.
-            return collect($remaining)->sortBy(fn ($stop) => Haversine::km($current['lat'], $current['lng'], $stop['lat'], $stop['lng']))->keys()->first();
+            return collect($remaining)->sortBy(fn ($stop) => self::legMinutes($current, $stop))->keys()->first();
         }
 
         asort($starts);
@@ -201,8 +216,9 @@ class DaySchedule
         $ranges = OpeningHours::periods($stop['opening_hours'] ?? null)[$day] ?? null;
         $lunch = $stop['lunch'] ?? false;
 
+        // The lunch stop starts no earlier than LUNCH_FROM, waiting if needed.
         if ($ranges === null) {
-            return $lunch ? [[0, $endMinute, self::LUNCH_UNTIL]] : null;
+            return $lunch ? [[self::LUNCH_FROM, $endMinute, self::LUNCH_UNTIL]] : null;
         }
 
         $windows = [];
@@ -212,7 +228,7 @@ class DaySchedule
             if ($closeMinute <= $openMinute) {
                 $closeMinute += 24 * 60;
             }
-            $windows[] = [$openMinute, min($closeMinute, $endMinute), $lunch ? self::LUNCH_UNTIL : PHP_INT_MAX];
+            $windows[] = [$lunch ? max($openMinute, self::LUNCH_FROM) : $openMinute, min($closeMinute, $endMinute), $lunch ? self::LUNCH_UNTIL : PHP_INT_MAX];
         }
 
         return $windows;

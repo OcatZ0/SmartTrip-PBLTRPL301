@@ -14,9 +14,10 @@ use RuntimeException;
 
 /**
  * docs/prd design spec Section 7: K-Means (pembagian hari) -> Weighted
- * TOPSIS (ranking kandidat) -> Nearest-Neighbor (urutan rute) -> Routes
- * API (polyline asli per segmen). Orkestrator - matematika murninya ada
- * di kelas lain di namespace ini (semua deterministik, testable sendiri).
+ * TOPSIS (ranking kandidat) -> DaySchedule (urutan dan jam per hari) ->
+ * OpenRouteService (polyline asli per segmen). Orkestrator - matematika
+ * murninya ada di kelas lain di namespace ini (semua deterministik,
+ * testable sendiri).
  */
 class ItineraryGenerator
 {
@@ -33,6 +34,18 @@ class ItineraryGenerator
      * zigzagging across the island.
      */
     private const NEARBY_KM = 8.0;
+
+    /** Lunch and one more eatery; the rest of the day is for sights. */
+    private const MAX_CULINARY_PER_DAY = 2;
+
+    /**
+     * A day covering lunch without an eatery that fits keeps this hour free
+     * for a meal, spent wherever the day is at the time. It is not saved:
+     * the same rule puts it back when a saved day is read.
+     */
+    public const LUNCH_ROOM = 'lunch_room';
+
+    private const LUNCH_MINUTES = 60;
 
     public function __construct(private readonly OpenRouteServiceClient $routesClient) {}
 
@@ -132,15 +145,20 @@ class ItineraryGenerator
             $placed = false;
             $byDistance = collect(array_keys($days))
                 ->sortBy(fn ($dayNumber) => Haversine::km($days[$dayNumber]['centroid']['lat'], $days[$dayNumber]['centroid']['lng'], $item['lat'], $item['lng']));
-            foreach ($byDistance as $dayNumber) {
-                if (in_array($weekdays[$dayNumber], $item['closed_weekdays'], true)) {
-                    continue;
-                }
-                $projected = [...$days[$dayNumber]['stops'], $item];
-                if ($this->plan($projected, $starts[$dayNumber], $ends[$dayNumber], $days[$dayNumber]['clock'])['feasible']) {
-                    $days[$dayNumber]['stops'] = $projected;
-                    $placed = true;
-                    break;
+            // A day with time left for lunch first; a must-visit place beats the lunch hour.
+            foreach ([true, false] as $keepLunchRoom) {
+                foreach ($byDistance as $dayNumber) {
+                    if ($placed || in_array($weekdays[$dayNumber], $item['closed_weekdays'], true)) {
+                        continue;
+                    }
+                    $projected = [...$days[$dayNumber]['stops'], $item];
+                    $plan = $keepLunchRoom
+                        ? $this->planWithLunchRoom($projected, $starts[$dayNumber], $ends[$dayNumber], $days[$dayNumber]['clock'])
+                        : $this->plan($projected, $starts[$dayNumber], $ends[$dayNumber], $days[$dayNumber]['clock']);
+                    if ($plan['feasible']) {
+                        $days[$dayNumber]['stops'] = $projected;
+                        $placed = true;
+                    }
                 }
             }
 
@@ -162,10 +180,15 @@ class ItineraryGenerator
             }
         }
 
-        // Pass 2: recommendations fill the time the wishlist left.
+        // Pass 2: recommendations fill the time the wishlist left. Each day
+        // gets an equal share of the budget still left, so day 1 cannot use
+        // it all; what a day does not spend goes on to the next days.
         foreach ($days as $dayNumber => $day) {
+            $share = intdiv(max(0, $remainingBudget), $dayCount - $dayNumber);
+            $dayBudget = $share;
             $openCandidates = $candidatePool->reject(fn ($candidate) => in_array($weekdays[$dayNumber], $candidate['closed_weekdays'], true));
-            $stops = $this->fillEmptySlots($day['stops'], $day['centroid'], $starts[$dayNumber], $ends[$dayNumber], $day['clock'], $openCandidates, $usedPlaceIds, $remainingBudget);
+            $stops = $this->fillEmptySlots($day['stops'], $day['centroid'], $starts[$dayNumber], $ends[$dayNumber], $day['clock'], $openCandidates, $usedPlaceIds, $dayBudget);
+            $remainingBudget -= $share - $dayBudget;
             $days[$dayNumber]['stops'] = $stops;
 
             // US4 acceptance criteria: pool kandidat tidak cukup (hari
@@ -176,8 +199,15 @@ class ItineraryGenerator
             }
         }
 
+        // Roads are fetched before the transaction, so it is not held open
+        // while OpenRouteService answers; a failure still writes nothing.
+        $routed = [];
+        foreach ($days as $dayNumber => $day) {
+            $routed[$dayNumber] = $this->routeDay($day, $starts[$dayNumber], $ends[$dayNumber]);
+        }
+
         // The day rows stay: they hold where each day starts and ends.
-        return DB::transaction(function () use ($trip, $days, $dayRows, $starts, $ends, $droppedLabels, $closedLabels) {
+        return DB::transaction(function () use ($trip, $days, $dayRows, $routed, $droppedLabels, $closedLabels) {
             // Two generates of one trip at once would both delete the old
             // stops and both write new ones; the second waits for the first.
             Trip::whereKey($trip->trips_id)->lockForUpdate()->first();
@@ -185,22 +215,11 @@ class ItineraryGenerator
             $result = [];
 
             foreach ($days as $dayNumber => $day) {
-                $result[] = $this->persistDay($trip, $dayRows[$dayNumber], $day, $starts[$dayNumber], $ends[$dayNumber]);
+                $result[] = $this->persistDay($trip, $dayRows[$dayNumber], $day['tidak_muat'], $routed[$dayNumber]);
             }
 
             return ['days' => $result, 'dropped_wishlist_places' => $droppedLabels, 'closed_wishlist_places' => $closedLabels];
         });
-    }
-
-    private function windowMinutes(Trip $trip): int
-    {
-        $start = Carbon::parse($trip->daily_start_time);
-        $end = Carbon::parse($trip->daily_end_time);
-
-        // Carbon 3's diffInMinutes() is signed (not absolute) by default -
-        // $start->diff($end) with $end after $start gives a positive value;
-        // the reverse call silently returned a negative number here before.
-        return max(0, $start->diffInMinutes($end, true));
     }
 
     /**
@@ -312,11 +331,6 @@ class ItineraryGenerator
     }
 
     /**
-     * Langkah 6a: K-Means atas koordinat wishlist, k = num_days.
-     *
-     * @return array<int, array{stops: array<int, array<string, mixed>>, centroid: array{lat: float, lng: float}|null}>
-     */
-    /**
      * Gives each wishlist cluster to the day whose start and end lie closest
      * to it, so a day spent at another hotel gets the places near that hotel.
      * When every day starts and ends at the same place this keeps the order.
@@ -374,6 +388,11 @@ class ItineraryGenerator
         return ['lat' => ($start['lat'] + $end['lat']) / 2, 'lng' => ($start['lng'] + $end['lng']) / 2];
     }
 
+    /**
+     * Langkah 6a: K-Means atas koordinat wishlist, k = num_days.
+     *
+     * @return array<int, array{stops: array<int, array<string, mixed>>, centroid: array{lat: float, lng: float}|null}>
+     */
     private function clusterIntoDays(int $numDays, Collection $wishlistStops): array
     {
         $buckets = [];
@@ -467,6 +486,7 @@ class ItineraryGenerator
     /**
      * Langkah 6b: while the day's schedule does not work, move a stop out: the
      * one whose hours cannot be met, else the one farthest from the centroid.
+     * Time for lunch counts as part of the day.
      *
      * @param  array{0: int, 1: int, 2: int}  $clock  ISO weekday, start and end minute of the day
      * @return array{0: array<int, array<string, mixed>>, 1: array<int, array<string, mixed>>} [stops tersisa, stops yang di-overflow]
@@ -476,7 +496,7 @@ class ItineraryGenerator
         $overflow = [];
 
         while ($stops !== []) {
-            $plan = $this->plan($stops, $start, $end, $clock);
+            $plan = $this->planWithLunchRoom($stops, $start, $end, $clock);
             if ($plan['feasible']) {
                 break;
             }
@@ -500,8 +520,9 @@ class ItineraryGenerator
 
     /**
      * Lunch first (a culinary stop already in the day, else the best fitting
-     * culinary recommendation), then recommendations in TOPSIS order, nearby
-     * first, as long as the schedule still works and the budget allows.
+     * culinary recommendation, else a free hour), then recommendations in
+     * TOPSIS order, nearby first, at most MAX_CULINARY_PER_DAY eateries, as
+     * long as the schedule still works and the budget allows.
      */
     private function fillEmptySlots(array $stops, ?array $centroid, array $start, array $end, array $clock, Collection $candidatePool, Collection $usedPlaceIds, int &$remainingBudget): array
     {
@@ -522,18 +543,57 @@ class ItineraryGenerator
             }
         }
 
+        if ($this->coversLunch($clock) && ! collect($stops)->contains('lunch', true)) {
+            $withRoom = $stops + [self::LUNCH_ROOM => self::lunchRoom()];
+            if ($this->plan($withRoom, $start, $end, $clock)['feasible']) {
+                $stops = $withRoom;
+            }
+        }
+
         foreach ($candidates as $candidate) {
+            if ($candidate['type'] === 'culinary' && $this->culinaryCount($stops) >= self::MAX_CULINARY_PER_DAY) {
+                continue;
+            }
             // A higher-ranked place may not fit while a lower-ranked one
             // still does, so keep looking instead of stopping here.
             $this->tryAdd($stops, $candidate, $start, $end, $clock, $usedPlaceIds, $remainingBudget);
         }
 
-        return $stops;
+        unset($stops[self::LUNCH_ROOM]);
+
+        return array_values($stops);
+    }
+
+    private function culinaryCount(array $stops): int
+    {
+        return count(array_filter($stops, fn ($stop) => ($stop['type'] ?? null) === 'culinary'));
+    }
+
+    private static function lunchRoom(): array
+    {
+        return ['lat' => null, 'lng' => null, 'visit_minutes' => self::LUNCH_MINUTES, 'opening_hours' => null, 'lunch' => true];
+    }
+
+    /**
+     * Plans the day with a free lunch hour when no stop in it can be lunch.
+     * When the lunch hour itself cannot be placed (a visit runs through
+     * midday), the day is planned without it.
+     */
+    private function planWithLunchRoom(array $stops, array $start, array $end, array $clock): array
+    {
+        $stops = $this->withLunch($stops, $start, $end, $clock);
+        if (! $this->coversLunch($clock) || collect($stops)->contains('lunch', true)) {
+            return $this->plan($stops, $start, $end, $clock);
+        }
+
+        $plan = $this->plan($stops + [self::LUNCH_ROOM => self::lunchRoom()], $start, $end, $clock);
+
+        return $plan['failed'] === self::LUNCH_ROOM ? $this->plan($stops, $start, $end, $clock) : $plan;
     }
 
     private function tryAdd(array &$stops, array $candidate, array $start, array $end, array $clock, Collection $usedPlaceIds, int &$remainingBudget): bool
     {
-        if ($usedPlaceIds->has($candidate['places_id']) || $candidate['cost'] > $remainingBudget) {
+        if ($usedPlaceIds->has($candidate['places_id']) || $candidate['cost'] > max(0, $remainingBudget)) {
             return false;
         }
 
@@ -554,7 +614,7 @@ class ItineraryGenerator
      */
     private function coversLunch(array $clock): bool
     {
-        return $clock[1] <= 12 * 60 && $clock[2] >= 13 * 60;
+        return $clock[1] <= DaySchedule::LUNCH_UNTIL && $clock[2] >= DaySchedule::LUNCH_FROM + self::LUNCH_MINUTES;
     }
 
     /**
@@ -609,25 +669,13 @@ class ItineraryGenerator
         $day->loadMissing(['startPlace', 'endPlace']);
         $start = $day->startPoint();
         $end = $day->endPoint();
-        $items = $day->items()->with('place')->get();
+        $items = $day->items()->with('place')->orderBy('visit_order')->get();
 
-        $keyed = $items->mapWithKeys(fn (ItineraryItem $item) => [
-            $item->itinerary_items_id => [
-                ...$item->coordinates(),
-                'visit_minutes' => $item->visitMinutes(),
-                'opening_hours' => $item->place?->opening_hours,
-                'type' => $item->place?->type,
-            ],
-        ])->all();
-
-        $order = [];
-        $waitMinutes = 0;
-        if ($keyed !== [] && $start !== null) {
-            [$startMinute, $endMinute] = DaySchedule::dayWindow($trip);
-            $clock = [Carbon::parse($trip->start_date)->addDays($day->day_number - 1)->dayOfWeekIso, $startMinute, $endMinute];
-            $plan = $this->plan($this->withLunch($keyed, $start, $end, $clock), $start, $end, $clock);
-            [$order, $waitMinutes] = [$plan['order'], $plan['wait_minutes']];
-        }
+        $keyed = $this->scheduleStops($items);
+        $schedule = $this->savedDaySchedule($trip, $day, $items);
+        $order = $schedule === null ? [] : self::placeKeys(array_flip($schedule['plan']['order']));
+        $waitMinutes = $schedule['plan']['wait_minutes'] ?? 0;
+        $busyMinutes = $schedule === null ? 0 : array_sum(array_column($schedule['stops'], 'visit_minutes'));
 
         $waypoints = $order === [] ? [] : array_merge([$start], array_map(fn ($key) => $keyed[$key], $order), [$end]);
         $legs = $order === [] ? [] : $this->routesClient->computeRoute($waypoints);
@@ -642,23 +690,111 @@ class ItineraryGenerator
             ]);
         }
 
-        return ['padat' => $this->isPadat($trip, $legs, $items->sum(fn (ItineraryItem $item) => $item->visitMinutes()), count($order), $waitMinutes)];
+        return ['padat' => $this->isPadat($trip, $legs, $busyMinutes, count($order), $waitMinutes)];
     }
 
-    private function persistDay(Trip $trip, ItineraryDay $itineraryDay, array $day, array $start, array $end): array
+    /**
+     * The clock of a saved day, worked out again from its stops in visit
+     * order, exactly as generate and swap ordered them: the app shows these
+     * times, so nothing extra is stored. Null without a start point or stops.
+     *
+     * @param  Collection<int, ItineraryItem>  $items  the day's items in visit order, place loaded
+     * @return array{stops: array<int, array<string, mixed>>, plan: array<string, mixed>}|null keyed by item id
+     */
+    public function savedDaySchedule(Trip $trip, ItineraryDay $day, Collection $items): ?array
     {
-        $stops = $day['stops'];
+        $start = $day->startPoint();
+        if ($items->isEmpty() || $start === null) {
+            return null;
+        }
 
-        $plan = $this->plan($stops, $start, $end, $day['clock']);
-        $order = $plan['order'];
+        [$startMinute, $endMinute] = DaySchedule::dayWindow($trip);
+        $clock = [Carbon::parse($trip->start_date)->addDays($day->day_number - 1)->dayOfWeekIso, $startMinute, $endMinute];
 
-        $orderedStops = array_map(fn ($key) => $stops[$key], $order);
+        return $this->settledPlan($this->scheduleStops($items), $start, $day->endPoint(), $clock);
+    }
 
-        $itineraryDay->items()->delete();
+    /**
+     * @param  Collection<int, ItineraryItem>  $items
+     */
+    private function scheduleStops(Collection $items): array
+    {
+        return $items->mapWithKeys(fn (ItineraryItem $item) => [
+            $item->itinerary_items_id => [
+                ...$item->coordinates(),
+                'visit_minutes' => $item->visitMinutes(),
+                'opening_hours' => $item->place?->opening_hours,
+                'type' => $item->place?->type,
+            ],
+        ])->all();
+    }
+
+    /**
+     * Picks lunch over the stops in their given order (else a free lunch
+     * hour, LUNCH_ROOM, when it fits) and plans the day, again over the
+     * planned order until it no longer changes. Saving that order makes
+     * reading it back (savedDaySchedule) give the same clock.
+     *
+     * @return array{stops: array<int|string, array<string, mixed>>, plan: array<string, mixed>} stops keyed as given, in planned order, LUNCH_ROOM included
+     */
+    private function settledPlan(array $stops, array $start, array $end, array $clock): array
+    {
+        $plan = [];
+        for ($round = 0; $round < 4; $round++) {
+            unset($stops[self::LUNCH_ROOM]);
+            $stops = $this->withLunch($stops, $start, $end, $clock);
+            if ($stops !== [] && $this->coversLunch($clock) && ! collect($stops)->contains('lunch', true)) {
+                $withRoom = $stops + [self::LUNCH_ROOM => self::lunchRoom()];
+                if ($this->plan($withRoom, $start, $end, $clock)['feasible']) {
+                    $stops = $withRoom;
+                }
+            }
+
+            $plan = $this->plan($stops, $start, $end, $clock);
+            $ordered = array_replace(array_flip($plan['order']), $stops);
+            $settled = self::placeKeys($ordered) === self::placeKeys($stops);
+            $stops = $ordered;
+            if ($settled) {
+                break;
+            }
+        }
+
+        return ['stops' => $stops, 'plan' => $plan];
+    }
+
+    /**
+     * The keys of the real stops, the free lunch hour left out.
+     *
+     * @return array<int, int|string>
+     */
+    public static function placeKeys(array $keyed): array
+    {
+        return array_values(array_filter(array_keys($keyed), fn ($key) => $key !== self::LUNCH_ROOM));
+    }
+
+    /**
+     * The day's stops in visiting order with their roads from OpenRouteService.
+     *
+     * @return array{stops: array<int, array<string, mixed>>, legs: array<int, array{duration_seconds: int, polyline: string}>, wait_minutes: int}
+     */
+    private function routeDay(array $day, array $start, array $end): array
+    {
+        ['stops' => $settled, 'plan' => $plan] = $this->settledPlan($day['stops'], $start, $end, $day['clock']);
+        $busyMinutes = array_sum(array_column($settled, 'visit_minutes'));
+        unset($settled[self::LUNCH_ROOM]);
+        $orderedStops = array_values($settled);
 
         $waypoints = array_merge([$start], array_map(fn ($stop) => ['lat' => $stop['lat'], 'lng' => $stop['lng']], $orderedStops), [$end]);
-
         $legs = $orderedStops === [] ? [] : $this->routesClient->computeRoute($waypoints);
+
+        return ['stops' => $orderedStops, 'legs' => $legs, 'wait_minutes' => $plan['wait_minutes'], 'busy_minutes' => $busyMinutes];
+    }
+
+    private function persistDay(Trip $trip, ItineraryDay $itineraryDay, bool $tidakMuat, array $routed): array
+    {
+        ['stops' => $orderedStops, 'legs' => $legs] = $routed;
+
+        $itineraryDay->items()->delete();
         $itineraryDay->update(['polyline_to_end' => $legs[count($orderedStops)]['polyline'] ?? null]);
 
         $items = [];
@@ -681,15 +817,16 @@ class ItineraryGenerator
 
         return [
             'day' => $itineraryDay->setRelation('items', collect($items)),
-            'tidak_muat' => $day['tidak_muat'],
-            'padat' => $this->isPadat($trip, $legs, array_sum(array_column($orderedStops, 'visit_minutes')), count($orderedStops), $plan['wait_minutes']),
+            'tidak_muat' => $tidakMuat,
+            'padat' => $this->isPadat($trip, $legs, $routed['busy_minutes'], count($orderedStops), $routed['wait_minutes']),
         ];
     }
 
     /**
      * Langkah 6f: the day is "padat" when the real road time from
-     * OpenRouteService, the visits, the gaps between them and the waits for
-     * places to open run well past the daily hours. Unknown without a route.
+     * OpenRouteService, the visits (a free lunch hour included), the gaps
+     * between them and the waits for places to open run well past the daily
+     * hours. Unknown without a route.
      */
     private function isPadat(Trip $trip, array $legs, int $visitMinutes, int $stopCount, int $waitMinutes): bool
     {
@@ -702,6 +839,8 @@ class ItineraryGenerator
             + max(0, $stopCount - 1) * DaySchedule::GAP_MINUTES
             + $waitMinutes;
 
-        return $dayMinutes > $this->windowMinutes($trip) * self::OVERBUDGET_THRESHOLD;
+        [$startMinute, $endMinute] = DaySchedule::dayWindow($trip);
+
+        return $dayMinutes > max(0, $endMinute - $startMinute) * self::OVERBUDGET_THRESHOLD;
     }
 }

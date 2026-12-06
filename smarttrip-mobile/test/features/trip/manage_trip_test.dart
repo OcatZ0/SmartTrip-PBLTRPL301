@@ -135,6 +135,32 @@ void main() {
     expect(trips.updates.single.budget, 2000000);
   });
 
+  testWidgets('moving the start date of a trip with an itinerary asks first', (tester) async {
+    final trips = await _pump(tester, const TripSetupScreen(editTripsId: 5));
+
+    // The calendar opens on the trip's month (October 2026); go past today so every day is pickable.
+    final now = DateTime.now();
+    final monthsAhead = (now.year - 2026) * 12 + now.month - 10 + 1;
+    for (var i = 0; i < monthsAhead; i++) {
+      await tester.tap(find.byIcon(Icons.chevron_right_rounded));
+      await tester.pumpAndSettle();
+    }
+    // Same two days, other dates: only the start date changes.
+    final day = find.descendant(of: find.byType(InkWell), matching: find.text('10')).first;
+    await tester.tap(day);
+    await tester.pump();
+    await tester.tap(find.descendant(of: find.byType(InkWell), matching: find.text('11')).first);
+    await tester.pump();
+
+    await tester.tap(find.text('Simpan Perubahan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Itinerary akan dibuat ulang'), findsOneWidget);
+
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    expect(trips.updates.single, (title: 'Trip Batam', numDays: 2, budget: 1500000));
+  });
+
   testWidgets('the trip card deletes a trip after confirmation', (tester) async {
     final trips = await _pump(
       tester,

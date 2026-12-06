@@ -89,4 +89,42 @@ class DayScheduleTest extends TestCase
         $this->assertFalse($plan['feasible']);
         $this->assertNull($plan['failed']);
     }
+
+    public function test_a_day_ending_elsewhere_does_not_force_a_stop_with_hours_last(): void
+    {
+        $end = ['lat' => 1.13, 'lng' => 104.10];
+        $plan = DaySchedule::plan(self::START, $end, [
+            'museum_near_end' => ['lat' => 1.13, 'lng' => 104.099, 'visit_minutes' => 60, 'opening_hours' => self::everyDay('08:00', '12:00')],
+            'b' => self::stop(0.005, 120),
+            'c' => self::stop(0.01, 120),
+        ], self::MONDAY, 9 * 60, 19 * 60);
+
+        $this->assertTrue($plan['feasible']);
+        $this->assertSame('museum_near_end', $plan['order'][0]);
+    }
+
+    public function test_a_day_ending_elsewhere_finishes_at_the_stop_nearest_that_end(): void
+    {
+        $end = ['lat' => 1.13, 'lng' => 104.10];
+        $plan = DaySchedule::plan(self::START, $end, [
+            'near_end' => self::stop(0.069, 60),
+            'near_start' => self::stop(0.001, 60),
+        ], self::MONDAY, 9 * 60, 19 * 60);
+
+        $this->assertSame(['near_start', 'near_end'], $plan['order']);
+    }
+
+    public function test_an_early_lunch_stop_waits_until_lunch_time(): void
+    {
+        foreach ([null, self::everyDay('08:00', '22:00')] as $hours) {
+            $plan = self::plan([
+                'lunch' => self::stop(0.001, 60, $hours, true),
+                'a' => self::stop(0.01, 45),
+            ], 9 * 60, 19 * 60);
+
+            $this->assertTrue($plan['feasible']);
+            $this->assertSame(DaySchedule::LUNCH_FROM, $plan['arrivals']['lunch']);
+            $this->assertGreaterThan(0, $plan['wait_minutes']);
+        }
+    }
 }

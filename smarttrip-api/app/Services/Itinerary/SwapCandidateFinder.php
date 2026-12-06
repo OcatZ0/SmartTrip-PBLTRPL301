@@ -18,6 +18,8 @@ use Illuminate\Support\Collection;
  */
 class SwapCandidateFinder
 {
+    public function __construct(private readonly ItineraryGenerator $generator) {}
+
     /**
      * @return Collection<int, array{place: Place, topsis_score: float}>
      */
@@ -62,8 +64,12 @@ class SwapCandidateFinder
             ->values();
 
         // Nor one the day's schedule cannot reach inside its hours, e.g. a cafe
-        // opening at 18:00 on a day that ends at 17:00.
+        // opening at 18:00 on a day that ends at 17:00, nor one so far away
+        // that a day which fits now would run past its end time. The lunch
+        // stop's stand-in must start at lunch time too.
         if ($start !== null) {
+            $schedule = $this->generator->savedDaySchedule($trip, $day, $day->items()->with('place')->orderBy('visit_order')->get());
+            $replacesLunch = $schedule['stops'][$item->itinerary_items_id]['lunch'] ?? false;
             $end = $day->endPoint();
             [$startMinute, $endMinute] = DaySchedule::dayWindow($trip);
             $others = $otherStops->mapWithKeys(fn (ItineraryItem $stop) => [$stop->itinerary_items_id => [
@@ -71,13 +77,19 @@ class SwapCandidateFinder
                 'visit_minutes' => $stop->visitMinutes(),
                 'opening_hours' => $stop->place?->opening_hours,
             ]])->all();
+            $dayFitsNow = DaySchedule::plan($start, $end, $others, $weekday, $startMinute, $endMinute)['feasible'];
             $candidates = $candidates
-                ->reject(fn (Place $candidate) => DaySchedule::plan($start, $end, $others + ['candidate' => [
-                    'lat' => (float) $candidate->lat,
-                    'lng' => (float) $candidate->lng,
-                    'visit_minutes' => (int) ($candidate->estimated_visit_minutes ?? 60),
-                    'opening_hours' => $candidate->opening_hours,
-                ]], $weekday, $startMinute, $endMinute)['failed'] === 'candidate')
+                ->reject(function (Place $candidate) use ($start, $end, $others, $weekday, $startMinute, $endMinute, $dayFitsNow, $replacesLunch) {
+                    $plan = DaySchedule::plan($start, $end, $others + ['candidate' => [
+                        'lat' => (float) $candidate->lat,
+                        'lng' => (float) $candidate->lng,
+                        'visit_minutes' => (int) ($candidate->estimated_visit_minutes ?? 60),
+                        'opening_hours' => $candidate->opening_hours,
+                        'lunch' => $replacesLunch,
+                    ]], $weekday, $startMinute, $endMinute);
+
+                    return $plan['failed'] === 'candidate' || ($dayFitsNow && ! $plan['feasible']);
+                })
                 ->values();
         }
 

@@ -829,4 +829,142 @@ class ItineraryGenerationTest extends TestCase
 
         $this->withHeaders($headers)->putJson("/api/trips/{$trip->trips_id}/days/9/points", [])->assertStatus(429);
     }
+
+    public function test_free_places_are_still_recommended_when_the_wishlist_is_over_budget(): void
+    {
+        $user = User::factory()->create();
+        $trip = $this->readyTrip($user, 1);
+        $trip->update(['budget_total' => 10000]);
+        $category = $trip->interestCategories()->first();
+        $wishlist = $this->makePlace(['name' => 'Wishlist Mahal', 'lat' => 1.1301, 'lng' => 104.0301, 'estimated_cost_idr' => 50000]);
+        $trip->wishlistPlaces()->create(['places_id' => $wishlist->places_id]);
+        $free = $this->makePlace(['name' => 'Pantai Gratis', 'lat' => 1.1302, 'lng' => 104.0302, 'estimated_cost_idr' => 0]);
+        $free->categories()->attach($category->categories_id);
+        $paid = $this->makePlace(['name' => 'Berbayar', 'lat' => 1.1303, 'lng' => 104.0303, 'estimated_cost_idr' => 30000]);
+        $paid->categories()->attach($category->categories_id);
+        $this->fakeRoutes();
+
+        $response = $this->withHeaders($this->authHeader($user))->postJson("/api/trips/{$trip->trips_id}/generate");
+
+        $response->assertOk();
+        $placeIds = collect($response->json('days.0.items'))->pluck('places_id');
+        $this->assertContains($free->places_id, $placeIds);
+        $this->assertNotContains($paid->places_id, $placeIds);
+    }
+
+    public function test_the_recommendation_budget_is_shared_across_the_days(): void
+    {
+        $user = User::factory()->create();
+        $trip = $this->readyTrip($user, 2);
+        $trip->update(['budget_total' => 60000]);
+        $category = $trip->interestCategories()->first();
+        foreach (range(1, 4) as $index) {
+            $this->makePlace([
+                'name' => "Rekomendasi {$index}", 'lat' => 1.1300 + $index / 1000, 'lng' => 104.0300,
+                'estimated_cost_idr' => 30000, 'estimated_visit_minutes' => 30, 'external_place_id' => "gp-share-{$index}",
+            ])->categories()->attach($category->categories_id);
+        }
+        $this->fakeRoutes();
+
+        $response = $this->withHeaders($this->authHeader($user))->postJson("/api/trips/{$trip->trips_id}/generate");
+
+        // 60.000 for two days: one 30.000 place each, not two on day 1 and none on day 2.
+        $response->assertOk();
+        $this->assertCount(1, $response->json('days.0.items'));
+        $this->assertCount(1, $response->json('days.1.items'));
+    }
+
+    private static function minutesOf(string $clock): int
+    {
+        [$hour, $minute] = array_map('intval', explode(':', $clock));
+
+        return $hour * 60 + $minute;
+    }
+
+    public function test_a_day_has_at_most_two_eateries(): void
+    {
+        $user = User::factory()->create();
+        $trip = $this->readyTrip($user, 1);
+        $category = $trip->interestCategories()->first();
+        foreach (range(1, 6) as $index) {
+            $this->makePlace(['name' => "Warung {$index}", 'type' => 'culinary', 'lat' => 1.1300 + $index / 1000, 'lng' => 104.0300, 'estimated_visit_minutes' => 45, 'external_place_id' => "gp-food-{$index}"])
+                ->categories()->attach($category->categories_id);
+        }
+        $this->fakeRoutes();
+
+        $response = $this->withHeaders($this->authHeader($user))->postJson("/api/trips/{$trip->trips_id}/generate");
+
+        $response->assertOk();
+        $this->assertCount(2, $response->json('days.0.items'));
+    }
+
+    public function test_the_trip_shows_the_planned_clock_with_lunch_at_lunch_time(): void
+    {
+        $user = User::factory()->create();
+        $trip = $this->readyTrip($user, 1);
+        $category = $trip->interestCategories()->first();
+        $this->makePlace(['name' => 'Rumah Makan', 'type' => 'culinary', 'lat' => 1.1301, 'lng' => 104.0301, 'external_place_id' => 'gp-lunch'])
+            ->categories()->attach($category->categories_id);
+        foreach (range(1, 3) as $index) {
+            $this->makePlace(['name' => "Wisata {$index}", 'lat' => 1.1300 + $index / 1000, 'lng' => 104.0310, 'estimated_visit_minutes' => 45, 'external_place_id' => "gp-sight-{$index}"])
+                ->categories()->attach($category->categories_id);
+        }
+        $this->fakeRoutes();
+        $this->withHeaders($this->authHeader($user))->postJson("/api/trips/{$trip->trips_id}/generate")->assertOk();
+
+        $day = $this->withHeaders($this->authHeader($user))->getJson("/api/trips/{$trip->trips_id}")->assertOk()->json('days.0');
+
+        $items = collect($day['items']);
+        $starts = $items->map(fn ($item) => self::minutesOf($item['planned_start']))->all();
+        $this->assertSame($starts, collect($starts)->sort()->values()->all(), 'times follow the visit order');
+        $lunch = $items->firstWhere('is_lunch', true);
+        $this->assertSame('Rumah Makan', $lunch['place']['name']);
+        $this->assertGreaterThanOrEqual(11 * 60, self::minutesOf($lunch['planned_start']));
+        $this->assertLessThanOrEqual(13 * 60 + 30, self::minutesOf($lunch['planned_start']));
+        $this->assertNotNull($day['planned_end']);
+    }
+
+    public function test_a_day_without_an_eatery_keeps_an_hour_free_at_lunch_time(): void
+    {
+        $user = User::factory()->create();
+        $trip = $this->readyTrip($user, 1);
+        $category = $trip->interestCategories()->first();
+        foreach (range(1, 10) as $index) {
+            $this->makePlace(['name' => "Wisata {$index}", 'lat' => 1.1300 + $index / 2000, 'lng' => 104.0300, 'estimated_visit_minutes' => 60, 'external_place_id' => "gp-sight-{$index}"])
+                ->categories()->attach($category->categories_id);
+        }
+        $this->fakeRoutes();
+        $this->withHeaders($this->authHeader($user))->postJson("/api/trips/{$trip->trips_id}/generate")->assertOk();
+
+        $day = $this->withHeaders($this->authHeader($user))->getJson("/api/trips/{$trip->trips_id}")->assertOk()->json('days.0');
+        $items = collect($day['items']);
+        $this->assertGreaterThanOrEqual(11 * 60, self::minutesOf($day['planned_lunch_break']));
+        $this->assertLessThanOrEqual(13 * 60 + 30, self::minutesOf($day['planned_lunch_break']));
+
+        $freeAtLunch = false;
+        foreach ($items->values() as $index => $item) {
+            $next = $items->values()[$index + 1] ?? null;
+            $endsAt = self::minutesOf($item['planned_start']) + $item['place']['estimated_visit_minutes'];
+            if ($next !== null && self::minutesOf($next['planned_start']) - $endsAt >= 60 && $endsAt <= 13 * 60 + 30 && $endsAt >= 10 * 60 + 30) {
+                $freeAtLunch = true;
+            }
+        }
+        $this->assertTrue($freeAtLunch, 'an hour around lunch is left free');
+    }
+
+    public function test_a_day_starting_at_half_past_twelve_still_gets_lunch(): void
+    {
+        $user = User::factory()->create();
+        $trip = $this->readyTrip($user, 1);
+        $trip->update(['daily_start_time' => '12:30']);
+        $category = $trip->interestCategories()->first();
+        $this->makePlace(['name' => 'Rumah Makan', 'type' => 'culinary', 'lat' => 1.1301, 'lng' => 104.0301, 'external_place_id' => 'gp-lunch'])
+            ->categories()->attach($category->categories_id);
+        $this->fakeRoutes();
+        $this->withHeaders($this->authHeader($user))->postJson("/api/trips/{$trip->trips_id}/generate")->assertOk();
+
+        $items = collect($this->withHeaders($this->authHeader($user))->getJson("/api/trips/{$trip->trips_id}")->assertOk()->json('days.0.items'));
+
+        $this->assertTrue($items->firstWhere('place.name', 'Rumah Makan')['is_lunch']);
+    }
 }

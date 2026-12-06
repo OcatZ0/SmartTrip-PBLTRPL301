@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ItineraryDay;
 use App\Models\ItineraryItem;
 use App\Models\Trip;
+use App\Services\Itinerary\DaySchedule;
 use App\Services\Itinerary\HotelRecommender;
 use App\Services\Itinerary\ItineraryGenerator;
 use App\Services\Itinerary\Topsis;
@@ -178,11 +179,16 @@ class TripController extends Controller
 
     /**
      * The trip with its days, stops and where each day starts and ends
-     * (start / end: the day's own point, its end falling back to its start).
+     * (start / end: the day's own point, its end falling back to its start),
+     * and the planned clock: planned_start and is_lunch per stop, planned_end
+     * and planned_lunch_break (a free lunch hour, else null) per day. Times
+     * are worked out again here rather than stored; they are null when the
+     * saved order no longer matches the plan (e.g. a place's
+     * hours changed since), and the PDF then falls back to its own clock.
      */
     private function withDays(Trip $trip): Trip
     {
-        // opening_hours: the PDF replays the generator's clock, which waits for a place to open;
+        // type and opening_hours: the planned clock below needs them;
         // estimated_cost_idr: the PDF adds up the place costs against the budget.
         $placeColumns = 'places_id,name,type,lat,lng,address,kecamatan,photo_url,estimated_visit_minutes,is_outdoor,opening_hours,estimated_cost_idr';
 
@@ -194,7 +200,19 @@ class TripController extends Controller
             'days.endPlace:places_id,name,lat,lng',
         ]);
 
-        $trip->days->each(function (ItineraryDay $day) {
+        $generator = app(ItineraryGenerator::class);
+
+        $trip->days->each(function (ItineraryDay $day) use ($trip, $generator) {
+            $schedule = $generator->savedDaySchedule($trip, $day, $day->items);
+            $matches = $schedule !== null && ItineraryGenerator::placeKeys(array_flip($schedule['plan']['order'])) === $day->items->pluck('itinerary_items_id')->all();
+            $lunchBreak = $matches ? ($schedule['plan']['arrivals'][ItineraryGenerator::LUNCH_ROOM] ?? null) : null;
+            $day->setAttribute('planned_end', $matches ? DaySchedule::clockText($schedule['plan']['end_minute']) : null);
+            // A free lunch hour with no eatery booked: when it starts.
+            $day->setAttribute('planned_lunch_break', $lunchBreak === null ? null : DaySchedule::clockText($lunchBreak));
+            $day->items->each(fn (ItineraryItem $item) => $item
+                ->setAttribute('planned_start', $matches ? DaySchedule::clockText($schedule['plan']['arrivals'][$item->itinerary_items_id]) : null)
+                ->setAttribute('is_lunch', $matches && ($schedule['stops'][$item->itinerary_items_id]['lunch'] ?? false)));
+
             $day->setAttribute('start', $day->startPoint());
             $day->setAttribute('end', $day->endPoint());
             $day->setAttribute('has_own_end', $day->hasOwnEnd());
@@ -407,7 +425,7 @@ class TripController extends Controller
     }
 
     /**
-     * F008: K-Means + TOPSIS + Nearest-Neighbor + Routes API -> itinerary.
+     * F008: K-Means + TOPSIS + DaySchedule + OpenRouteService -> itinerary.
      */
     #[Group('Penyusunan Itinerary')]
     #[Endpoint('Buat itinerary', 'Langkah 3. K-Means membagi wishlist per hari, TOPSIS memilih rekomendasi dalam batas budget_total, rute dari OpenRouteService.')]
@@ -449,12 +467,12 @@ class TripController extends Controller
      * F011: edit trip tersimpan (PRD audit 2026-10-10 - endpoint ini
      * sebelumnya tidak ada walau Section 12/13 mengasumsikan trip bisa
      * diedit). Owner-only. Kalau field yang menentukan susunan hari berubah
-     * (num_days, budget_total, jam harian) dan itinerary sudah ada, itinerary
-     * lama dibuang - design spec Section 13 langkah 9 memang "regenerate
-     * penuh"; mobile memanggil POST /generate lagi setelah ini. start_date
-     * dan title tidak membuang itinerary.
+     * (num_days, budget_total, start_date, jam harian) dan itinerary sudah
+     * ada, itinerary lama dibuang - design spec Section 13 langkah 9 memang
+     * "regenerate penuh"; mobile memanggil POST /generate lagi setelah ini.
+     * Hanya title yang tidak membuang itinerary.
      */
-    #[Endpoint('Ubah trip', 'Mengubah jumlah hari, budget, atau jam harian menghapus itinerary yang sudah ada (itinerary_cleared: true); generate ulang setelahnya.')]
+    #[Endpoint('Ubah trip', 'Mengubah jumlah hari, budget, tanggal mulai, atau jam harian menghapus itinerary yang sudah ada (itinerary_cleared: true); generate ulang setelahnya.')]
     public function update(Request $request, Trip $trip)
     {
         if (! $trip->isOwnedBy($request->user())) {
@@ -479,7 +497,8 @@ class TripController extends Controller
             ]);
         }
 
-        $structural = ['num_days', 'budget_total', 'daily_start_time', 'daily_end_time'];
+        // start_date too: it sets each day's weekday, which decides the opening hours the days were built on.
+        $structural = ['num_days', 'budget_total', 'start_date', 'daily_start_time', 'daily_end_time'];
         $itineraryCleared = false;
 
         DB::transaction(function () use ($trip, $data, $structural, &$itineraryCleared) {

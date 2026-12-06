@@ -377,7 +377,13 @@ class ItineraryPdfService {
         pw.SizedBox(height: 10),
         if (day.start case final start?)
           _endpointRow(day.startMinute, 'Berangkat dari ${text.clean(start.name)}'),
-        for (final stop in day.stops) _stopCard(stop, color, assets, text, fmt),
+        for (final stop in day.stops) ...[
+          if (day.lunchBreakMinute case final lunch? when stop.arriveMinute > lunch && !day.stops.any((other) => other.arriveMinute > lunch && other.number < stop.number))
+            _endpointRow(lunch, 'Istirahat makan siang 1 jam, tempat bebas dipilih'),
+          _stopCard(stop, color, assets, text, fmt),
+        ],
+        if (day.lunchBreakMinute case final lunch? when day.stops.every((stop) => stop.arriveMinute <= lunch))
+          _endpointRow(lunch, 'Istirahat makan siang 1 jam, tempat bebas dipilih'),
         if (day.end case final end?)
           _endpointRow(day.endMinute, 'Tiba di ${text.clean(end.name)}'
               '${day.legToEnd == null ? '' : ' (${fmt.km(day.legToEnd!.km)} km, ${fmt.duration(day.legToEnd!.minutes)})'}'),
@@ -433,6 +439,7 @@ class ItineraryPdfService {
     final name = text.clean(place?.name ?? '-');
 
     final facts = [
+      if (stop.item.isLunch) 'Makan siang',
       ?typeLabel(place),
       if (place?.kecamatan case final kecamatan? when kecamatan.isNotEmpty) text.clean(kecamatan),
       if (place?.rating case final rating? when rating > 0) '${text.star} ${rating.toStringAsFixed(1)}',

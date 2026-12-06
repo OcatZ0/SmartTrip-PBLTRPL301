@@ -430,4 +430,43 @@ class SwapTest extends TestCase
         $this->assertNotContains('Kafe Malam', $names);
         $this->assertContains('Buka Siang', $names);
     }
+
+    public function test_swap_candidates_leave_out_places_that_would_make_the_day_run_late(): void
+    {
+        $user = User::factory()->create();
+        ['item' => $item, 'category' => $category] = $this->tripWithOneItem($user);
+        // Some 220 km away: about 11 hours each way at city speed.
+        $faraway = $this->makePlace(['name' => 'Jauh Sekali', 'lat' => 1.1300, 'lng' => 106.0000, 'external_place_id' => 'gp-faraway']);
+        $faraway->categories()->attach($category->categories_id);
+        $nearby = $this->makePlace(['name' => 'Dekat', 'lat' => 1.1312, 'lng' => 104.0312, 'external_place_id' => 'gp-nearby']);
+        $nearby->categories()->attach($category->categories_id);
+
+        $names = collect($this->withHeaders($this->authHeader($user))
+            ->getJson("/api/itinerary-items/{$item->itinerary_items_id}/swap-candidates")
+            ->assertOk()
+            ->json('data'))->pluck('name');
+
+        $this->assertNotContains('Jauh Sekali', $names);
+        $this->assertContains('Dekat', $names);
+    }
+
+    public function test_the_lunch_stop_is_only_swapped_for_a_place_open_at_lunch_time(): void
+    {
+        $user = User::factory()->create();
+        ['item' => $item, 'category' => $category, 'original' => $original] = $this->tripWithOneItem($user);
+        $original->update(['type' => 'culinary']);
+        $everyDay = fn (string $open, string $close) => array_fill_keys(array_keys(OpeningHours::DAYS), [[$open, $close]]);
+        $afternoon = $this->makePlace(['name' => 'Kafe Sore', 'type' => 'culinary', 'lat' => 1.1311, 'lng' => 104.0311, 'external_place_id' => 'gp-afternoon', 'opening_hours' => $everyDay('15:00', '19:00')]);
+        $afternoon->categories()->attach($category->categories_id);
+        $allDay = $this->makePlace(['name' => 'Warung Siang', 'type' => 'culinary', 'lat' => 1.1312, 'lng' => 104.0312, 'external_place_id' => 'gp-allday', 'opening_hours' => $everyDay('08:00', '21:00')]);
+        $allDay->categories()->attach($category->categories_id);
+
+        $names = collect($this->withHeaders($this->authHeader($user))
+            ->getJson("/api/itinerary-items/{$item->itinerary_items_id}/swap-candidates")
+            ->assertOk()
+            ->json('data'))->pluck('name');
+
+        $this->assertNotContains('Kafe Sore', $names);
+        $this->assertContains('Warung Siang', $names);
+    }
 }

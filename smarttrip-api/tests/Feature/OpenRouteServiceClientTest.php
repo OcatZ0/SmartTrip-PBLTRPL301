@@ -64,4 +64,13 @@ class OpenRouteServiceClientTest extends TestCase
 
         (new OpenRouteServiceClient)->computeRoute([['lat' => 1.1, 'lng' => 104.0], ['lat' => 1.2, 'lng' => 104.1]]);
     }
+
+    public function test_the_shared_rate_limit_gives_a_clear_message(): void
+    {
+        Http::fake(['api.heigit.org/openrouteservice/*' => Http::response(['error' => 'Rate Limit Exceeded'], 429)]);
+
+        $this->expectExceptionMessage('Layanan rute sedang ramai, coba lagi dalam 1 menit.');
+
+        (new OpenRouteServiceClient)->computeRoute([['lat' => 1.1, 'lng' => 104.0], ['lat' => 1.2, 'lng' => 104.1]]);
+    }
 }

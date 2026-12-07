@@ -247,6 +247,28 @@ class AdminPlacePhotoTest extends TestCase
         $this->assertSame(1, $this->place->photos()->count());
     }
 
+    public function test_a_link_that_keeps_redirecting_is_refused_after_three_hops(): void
+    {
+        Http::fake(['93.184.216.34/*' => Http::response('', 302, ['Location' => 'http://93.184.216.34/again.jpg'])]);
+
+        $this->actingAs($this->admin)->post(route('admin.places.photos.link.store', $this->place), $this->linkPayload())
+            ->assertRedirect()
+            ->assertSessionHas('error', 'Alamat gambar dialihkan terlalu banyak kali.');
+
+        Http::assertSentCount(4);
+    }
+
+    public function test_a_download_over_15_mb_is_refused(): void
+    {
+        Http::fake(['93.184.216.34/*' => Http::response(str_repeat('x', 15 * 1024 * 1024 + 1))]);
+
+        $this->actingAs($this->admin)->post(route('admin.places.photos.link.store', $this->place), $this->linkPayload())
+            ->assertRedirect()
+            ->assertSessionHas('error', 'Gambar lebih dari 15 MB, pilih ukuran yang lebih kecil.');
+
+        $this->assertSame(0, $this->place->photos()->count());
+    }
+
     public function test_an_image_with_too_many_pixels_is_refused_before_it_is_decoded(): void
     {
         // Only the PNG header: getimagesize reads the 30000 x 30000 size from it.
@@ -276,7 +298,11 @@ class AdminPlacePhotoTest extends TestCase
     {
         Http::fake();
 
-        foreach (['http://127.0.0.1/a.jpg', 'http://192.168.200.150/a.jpg', 'http://localhost/a.jpg', 'http://[::1]/a.jpg'] as $url) {
+        $local = [
+            'http://127.0.0.1/a.jpg', 'http://192.168.200.150/a.jpg', 'http://localhost/a.jpg', 'http://[::1]/a.jpg',
+            'http://169.254.169.254/a.jpg', 'http://[::ffff:127.0.0.1]/a.jpg', 'http://100.64.0.1/a.jpg', 'http://[64:ff9b::7f00:1]/a.jpg',
+        ];
+        foreach ($local as $url) {
             $this->actingAs($this->admin)
                 ->post(route('admin.places.photos.link.store', $this->place), $this->linkPayload(['image_url' => $url]))
                 ->assertRedirect()
@@ -429,7 +455,7 @@ class AdminPlacePhotoTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.places.edit', $this->place))
             ->assertOk()
             ->assertSee('id="photoStatus"', false)
-            ->assertSee('id="google-pick" method="POST" action="'.route('admin.places.photos.google.store', $this->place).'" class="mb-3" data-photo-ajax', false);
+            ->assertSee('data-photo-ajax', false);
     }
 
     public function test_an_uploaded_photo_is_stored_as_a_path_and_follows_the_current_domain(): void

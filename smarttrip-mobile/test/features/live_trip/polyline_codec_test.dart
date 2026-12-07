@@ -19,7 +19,7 @@ void main() {
   });
 
   test('haversine distance between two Batam spots is a few kilometres', () {
-    // Batam Centre to Nagoya, roughly 9 km apart in a straight line.
+    // Batam Centre to Nagoya, about 7 km apart in a straight line.
     final km = haversineKm(1.1301, 104.0529, 1.1440, 103.9930);
 
     expect(km, closeTo(6.85, 0.5));

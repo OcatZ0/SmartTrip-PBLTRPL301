@@ -1,6 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smarttrip_mobile/core/error/api_failure.dart';
+import 'package:smarttrip_mobile/core/error/trip_error_message.dart';
+import 'package:smarttrip_mobile/l10n/app_localizations_id.dart';
 
 DioException _exception({int? status, Object? data}) {
   final options = RequestOptions(path: '/x');
@@ -64,5 +66,14 @@ void main() {
 
     expect(failure.statusCode, 500);
     expect(failure.message, isNull);
+  });
+
+  test("a 429 shows the server's own message instead of a generic error", () {
+    final failure = ApiFailure.fromDioException(
+      _exception(status: 429, data: {'message': 'Terlalu banyak permintaan rute.'}),
+    );
+
+    expect(failure, isA<ValidationFailure>());
+    expect(tripErrorMessage(failure, AppLocalizationsId()), 'Terlalu banyak permintaan rute.');
   });
 }

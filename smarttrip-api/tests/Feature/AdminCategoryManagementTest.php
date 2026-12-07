@@ -257,6 +257,19 @@ class AdminCategoryManagementTest extends TestCase
         $this->assertDatabaseHas('categories', ['categories_id' => $category->categories_id, 'deleted_at' => null]);
     }
 
+    public function test_a_category_a_user_picked_at_onboarding_cannot_be_deleted(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $user = User::factory()->create();
+        $category = Category::create(['name_id' => 'Pantai', 'name_en' => 'Beach', 'slug' => 'pantai']);
+        $user->defaultInterestCategories()->attach($category->categories_id);
+
+        $this->actingAs($admin)->delete("/admin/categories/{$category->categories_id}")
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('categories', ['categories_id' => $category->categories_id, 'deleted_at' => null]);
+    }
+
     public function test_a_category_used_only_by_a_deleted_place_can_be_deleted(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

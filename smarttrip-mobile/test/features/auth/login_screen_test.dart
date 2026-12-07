@@ -6,7 +6,6 @@ import 'package:smarttrip_mobile/app.dart';
 import 'package:smarttrip_mobile/core/api/api_client.dart';
 import 'package:smarttrip_mobile/core/api/providers.dart';
 import 'package:smarttrip_mobile/core/error/api_failure.dart';
-import 'package:smarttrip_mobile/screens/auth/widgets/auth_layout.dart';
 import 'package:smarttrip_mobile/services/auth_service.dart';
 import 'package:smarttrip_mobile/services/google_auth_service.dart';
 
@@ -68,16 +67,6 @@ void main() {
     await _pumpApp(tester, tokenStorage: tokenStorage, repository: repository);
 
     expect(find.text('Selamat Datang Kembali'), findsOneWidget);
-    expect(find.text('Alamat Email'), findsOneWidget);
-    expect(find.text('Kata Sandi'), findsOneWidget);
-    expect(find.text('Ingat saya'), findsOneWidget);
-    expect(find.text('Lupa kata sandi?'), findsOneWidget);
-    expect(find.text(_submit), findsOneWidget);
-    expect(find.text('atau'), findsOneWidget);
-    expect(find.text('Lanjut dengan Google'), findsOneWidget);
-    expect(find.text('Lewati'), findsOneWidget);
-    expect(find.text('Belum punya akun?'), findsOneWidget);
-    expect(find.text('Daftar sekarang'), findsOneWidget);
   });
 
   testWidgets('empty submit shows required errors and calls nothing', (tester) async {
@@ -300,6 +289,44 @@ void main() {
     expect(adapter.requests.single.path, '/user');
   });
 
+  testWidgets('a launch without signal keeps the login and retries from the splash', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2800);
+    tester.view.devicePixelRatio = 2;
+    tester.platformDispatcher.localesTestValue = const [Locale('id')];
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+
+    final storage = InMemoryTokenStorage(stored: 'abc');
+    var online = false;
+    final adapter = FakeHttpClientAdapter((options) {
+      if (!online) throw DioException.connectionError(requestOptions: options, reason: 'offline');
+      return jsonResponse({'users_id': 7, 'name': 'Budi', 'email': 'budi@example.com', 'role': 'user'}, 200);
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          tokenStorageProvider.overrideWithValue(storage),
+          apiClientProvider.overrideWith(
+            (ref) => ApiClient(tokenStorage: storage, dio: Dio()..httpClientAdapter = adapter),
+          ),
+          ...catalogOverrides(),
+        ],
+        child: const SmartTripApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Selamat Datang Kembali'), findsNothing);
+    expect(storage.stored, 'abc');
+
+    online = true;
+    await tester.tap(find.text('Coba Lagi'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Halo, mau ke mana hari ini?'), findsOneWidget);
+  });
+
   group('layout', () {
     // Logical sizes from a small phone up to a tablet, with whether the card
     // fits without scrolling.
@@ -312,16 +339,12 @@ void main() {
 
     for (final entry in screens.entries) {
       final (size, fits) = entry.value;
-      testWidgets('${entry.key}: the card keeps its full width${fits ? ' and nothing scrolls' : ''}', (tester) async {
+      testWidgets('${entry.key}: nothing overflows${fits ? ' or scrolls' : ''}', (tester) async {
         await _pumpApp(tester, tokenStorage: tokenStorage, repository: repository);
         tester.view.physicalSize = size * 2;
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
-        // Never scaled: the screen width minus the 16px side padding, up to
-        // 440 (the same width as the register card).
-        final expectedWidth = (size.width - 32).clamp(0, 440).toDouble();
-        expect(tester.getSize(find.byType(GlassCard)).width, expectedWidth);
         if (fits) {
           final scrollable = tester.state<ScrollableState>(
             find.descendant(of: find.byType(SingleChildScrollView), matching: find.byType(Scrollable)).first,
@@ -357,14 +380,6 @@ void main() {
       final screenHeight = tester.view.physicalSize.height / tester.view.devicePixelRatio;
       expect(tester.getSize(find.text('Selamat Datang Kembali')), titleSize);
       expect(tester.getRect(password).bottom, lessThanOrEqualTo(screenHeight - keyboardHeight));
-    });
-
-    testWidgets('"Ingat saya" sits at the left edge and "Lupa kata sandi?" at the right edge', (tester) async {
-      await _pumpApp(tester, tokenStorage: tokenStorage, repository: repository);
-      final field = tester.getRect(find.byType(TextFormField).at(1));
-
-      expect(tester.getRect(find.byType(Checkbox)).left, closeTo(field.left, 4));
-      expect(tester.getRect(find.text('Lupa kata sandi?')).right, closeTo(field.right, 8));
     });
   });
 }

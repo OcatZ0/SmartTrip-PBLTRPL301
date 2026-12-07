@@ -48,21 +48,6 @@ class PasswordResetTest extends TestCase
         $response->assertUnprocessable();
     }
 
-    public function test_a_google_only_user_can_set_a_password_without_a_current_password(): void
-    {
-        $user = User::factory()->create(['password' => null, 'google_id' => 'google-sub-1']);
-        $token = $user->createToken('test')->plainTextToken;
-
-        $response = $this->withHeader('Authorization', "Bearer $token")
-            ->putJson('/api/auth/password', [
-                'password' => 'newpassword123',
-                'password_confirmation' => 'newpassword123',
-            ]);
-
-        $response->assertOk();
-        $this->assertNotNull($user->fresh()->password);
-    }
-
     // --- F004: lupa password ---
 
     public function test_forgot_password_sends_a_reset_email_for_a_registered_user(): void

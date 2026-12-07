@@ -168,6 +168,18 @@ class PlaceOpeningDay {
     }
     return false;
   }
+
+  /// Whether a range of this day that runs past midnight is still open at
+  /// [time] on the next day, e.g. 01:00 for "18.00–02.00".
+  bool isOpenAfterMidnightAt(DateTime time) {
+    final minute = time.hour * 60 + time.minute;
+    for (final match in _range.allMatches(hours)) {
+      final start = int.parse(match[1]!) * 60 + int.parse(match[2]!);
+      final end = int.parse(match[3]!) * 60 + int.parse(match[4]!);
+      if (end <= start && minute < end) return true;
+    }
+    return false;
+  }
 }
 
 /// B2 Detail Tempat, from `GET /api/places/{id}` (PlaceDetailResource).
@@ -253,5 +265,13 @@ class PlaceDetail {
       if (day.weekday == weekday) return day;
     }
     return null;
+  }
+
+  /// [time] is a Batam wall-clock time; the night before counts until its
+  /// range past midnight ends.
+  bool isOpenAt(DateTime time) {
+    if (openingDay(time.weekday)?.isOpenAt(time) ?? false) return true;
+    final yesterday = time.weekday == DateTime.monday ? DateTime.sunday : time.weekday - 1;
+    return openingDay(yesterday)?.isOpenAfterMidnightAt(time) ?? false;
   }
 }

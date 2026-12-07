@@ -150,15 +150,6 @@ class AdminPlaceDataEstimateTest extends TestCase
         Http::assertNotSent(fn ($request) => str_contains($request->url(), 'generativelanguage'));
     }
 
-    public function test_the_edit_page_offers_to_delete_a_permanently_closed_place(): void
-    {
-        $this->actingAs($this->admin)->get(route('admin.places.edit', $this->place))
-            ->assertOk()
-            ->assertSee('Hapus dari katalog')
-            ->assertDontSee('Tandai tutup permanen')
-            ->assertDontSee('business_status');
-    }
-
     public function test_the_lookup_is_cached_so_a_second_click_spends_no_search(): void
     {
         $this->fakeAll($this->mapsResult(), $this->webResult(), $this->answer());
@@ -248,17 +239,6 @@ class AdminPlaceDataEstimateTest extends TestCase
         $this->actingAs($user)->getJson(route('admin.places.data-estimate', $this->place))->assertForbidden();
 
         Http::assertNothingSent();
-    }
-
-    public function test_an_admin_can_change_the_cost(): void
-    {
-        $this->place->update(['estimated_cost_idr' => 500000]);
-
-        $this->actingAs($this->admin)
-            ->put(route('admin.places.update', $this->place), ['estimated_cost_idr' => 550000])
-            ->assertRedirect();
-
-        $this->assertSame(550000, $this->place->fresh()->estimated_cost_idr);
     }
 
     public function test_hours_lines_accept_english_day_names(): void

@@ -9,6 +9,7 @@ use App\Services\Places\PlaceDiscoveryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use RuntimeException;
 use Tests\TestCase;
 
 class DiscoveryRunTest extends TestCase
@@ -125,5 +126,20 @@ class DiscoveryRunTest extends TestCase
         $this->assertSame('failed', $run->fresh()->status);
         $this->assertSame('Worker queue tidak mengambil Discovery ini.', $run->fresh()->error);
         Http::assertNothingSent();
+    }
+
+    public function test_a_run_that_crashes_is_marked_failed_with_the_reason(): void
+    {
+        $run = DiscoveryRun::create(['status' => 'queued', 'total_steps' => 36]);
+        $this->mock(PlaceDiscoveryService::class)->shouldReceive('discoverAll')->andThrow(new RuntimeException('Geoapify mati'));
+
+        try {
+            RunPlaceDiscovery::dispatchSync($run);
+        } catch (RuntimeException) {
+            // The sync queue rethrows after calling failed().
+        }
+
+        $this->assertSame('failed', $run->fresh()->status);
+        $this->assertSame('Geoapify mati', $run->fresh()->error);
     }
 }

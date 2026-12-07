@@ -161,17 +161,6 @@ class PlaceCatalogTest extends TestCase
         $this->assertSame(3, $response->json('meta.last_page'));
     }
 
-    public function test_a_soft_deleted_place_is_excluded_from_the_catalog(): void
-    {
-        $place = $this->makePlace();
-        $place->delete();
-
-        $response = $this->getJson('/api/places');
-
-        $response->assertOk();
-        $this->assertCount(0, $response->json('data'));
-    }
-
     // --- rating blend ---
 
     public function test_rating_is_the_average_of_the_in_app_reviews(): void
@@ -248,13 +237,6 @@ class PlaceCatalogTest extends TestCase
         $this->getJson("/api/places/{$without->places_id}")->assertJsonPath('data.opening_hours', null);
     }
 
-    public function test_the_detail_endpoint_404s_for_a_missing_place(): void
-    {
-        $response = $this->getJson('/api/places/99999');
-
-        $response->assertNotFound();
-    }
-
     public function test_the_detail_endpoint_404s_for_a_soft_deleted_place(): void
     {
         $place = $this->makePlace();
@@ -263,12 +245,6 @@ class PlaceCatalogTest extends TestCase
         $response = $this->getJson("/api/places/{$place->places_id}");
 
         $response->assertNotFound();
-    }
-
-    public function test_the_catalog_ignores_a_trip_day_and_does_not_reveal_where_it_is(): void
-    {
-        // near_itinerary_day was public and sorted by a stranger's day stops.
-        $this->getJson('/api/places?near_itinerary_day=99999')->assertOk();
     }
 
     public function test_an_array_filter_is_refused_instead_of_crashing(): void

@@ -121,6 +121,13 @@ class AuthController extends Controller
 
         $user = User::where('email', $email)->first();
 
+        // A password set after this link was sent (e.g. from the profile page) wins.
+        if ($user?->password !== null) {
+            DB::table('pending_registrations')->where('email', $email)->delete();
+
+            return $failure('Akun ini sudah punya kata sandi. Silakan login di aplikasi.');
+        }
+
         if ($user) {
             // Akun Google-only yang menautkan password baru.
             $user->forceFill([

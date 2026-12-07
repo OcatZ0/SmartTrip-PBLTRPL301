@@ -85,7 +85,7 @@ class SharedTripsTest extends TestCase
         $this->assertDatabaseMissing('trip_viewers', ['trips_id' => $trip->trips_id, 'users_id' => $owner->users_id]);
     }
 
-    public function test_revoking_the_invite_link_prevents_new_joins_but_not_disabling_existing_viewers(): void
+    public function test_revoking_the_invite_link_prevents_new_joins(): void
     {
         // Sanctum::actingAs - dua user beda (owner lalu invitee) dalam satu
         // test, hindari bug caching RequestGuard::user() lintas request.
@@ -123,17 +123,6 @@ class SharedTripsTest extends TestCase
         $response = $this->getJson('/api/trips/shared');
 
         $response->assertUnauthorized();
-    }
-
-    public function test_a_users_own_trips_do_not_appear_in_the_shared_list(): void
-    {
-        $owner = User::factory()->create();
-        $this->makeTrip($owner);
-
-        $response = $this->withHeaders($this->authHeader($owner))->getJson('/api/trips/shared');
-
-        $response->assertOk();
-        $this->assertCount(0, $response->json('data'));
     }
 
     public function test_a_trip_shared_with_someone_else_does_not_appear_in_my_shared_list(): void
@@ -201,22 +190,6 @@ class SharedTripsTest extends TestCase
         $this->assertStringNotContainsString('tok123', $response->getContent());
     }
 
-    public function test_a_viewer_reading_the_trip_does_not_get_the_invite_token(): void
-    {
-        $owner = User::factory()->create();
-        $viewer = User::factory()->create();
-        $trip = $this->makeTrip($owner, ['viewer_invite_token' => 'tok123']);
-        $trip->viewers()->attach($viewer->users_id, ['added_at' => now()]);
-
-        $show = $this->withHeaders($this->authHeader($viewer))->getJson("/api/trips/{$trip->trips_id}");
-        $join = $this->withHeaders($this->authHeader($viewer))->postJson('/api/trips/join-viewer/tok123');
-
-        $show->assertOk();
-        $join->assertOk();
-        $this->assertStringNotContainsString('tok123', $show->getContent());
-        $this->assertStringNotContainsString('tok123', $join->getContent());
-    }
-
     // --- Invite link opened outside the app (F016) ---
 
     public function test_the_invite_link_without_the_app_shows_how_to_open_it(): void
@@ -246,7 +219,9 @@ class SharedTripsTest extends TestCase
             ->assertOk()
             ->assertExactJson(['trips_id' => $trip->trips_id]);
 
-        $detail = $this->withHeaders($this->authHeader($viewer))->getJson("/api/trips/{$trip->trips_id}")->assertOk()->json();
+        $detailResponse = $this->withHeaders($this->authHeader($viewer))->getJson("/api/trips/{$trip->trips_id}")->assertOk();
+        $this->assertStringNotContainsString('link-123', $detailResponse->getContent());
+        $detail = $detailResponse->json();
         foreach (['weight_kategori', 'weight_jarak', 'weight_anggaran', 'weight_rating', 'deleted_at', 'viewer_invite_token'] as $hidden) {
             $this->assertArrayNotHasKey($hidden, $detail);
         }

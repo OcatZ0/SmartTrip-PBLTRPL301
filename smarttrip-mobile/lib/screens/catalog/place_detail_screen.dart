@@ -334,7 +334,8 @@ class _Facts extends StatelessWidget {
 
     final facts = <_Fact>[
       _Fact(Icons.confirmation_number_outlined, _priceLabel(l10n), placePrice(detail.summary, l10n)),
-      _hoursFact(l10n, DateTime.now()),
+      // Opening hours are Batam times, whatever time zone the phone is set to.
+      _hoursFact(l10n, DateTime.now().toUtc().add(const Duration(hours: 7))),
       if (minutes != null) _Fact(Icons.timer_outlined, l10n.detailFactVisit, _visitLength(l10n, languageCode, minutes)),
       if (isOutdoor != null)
         _Fact(
@@ -387,7 +388,7 @@ class _Facts extends StatelessWidget {
       return _Fact(Icons.schedule, l10n.detailFactHoursToday, l10n.detailHoursClosedToday, statusColor: _closedColor);
     }
 
-    final open = today.isOpenAt(now);
+    final open = detail.isOpenAt(now);
     return _Fact(
       Icons.schedule,
       l10n.detailFactHoursToday,

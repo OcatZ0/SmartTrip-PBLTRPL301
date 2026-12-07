@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
+use App\Models\ItineraryItem;
 use App\Models\Place;
 use App\Models\PlaceReview;
 use App\Models\Trip;
@@ -91,21 +92,19 @@ class ItineraryGenerationTest extends TestCase
         $this->assertCount(2, $trip->interestCategories);
     }
 
-    public function test_weights_defaults_to_equal_shares_when_all_ratings_are_zero(): void
+    public function test_a_stranger_cannot_change_the_weights(): void
     {
-        $user = User::factory()->create();
-        $trip = $this->makeTrip($user);
+        $owner = User::factory()->create();
+        $trip = $this->makeTrip($owner, ['weight_kategori' => 0.25]);
         $category = Category::create(['name_id' => 'Pantai', 'name_en' => 'Beach', 'slug' => 'pantai']);
 
-        $response = $this->withHeaders($this->authHeader($user))->postJson("/api/trips/{$trip->trips_id}/weights", [
+        $this->withHeaders($this->authHeader(User::factory()->create()))->postJson("/api/trips/{$trip->trips_id}/weights", [
             'category_ids' => [$category->categories_id],
-            'rating_kategori' => 0, 'rating_jarak' => 0, 'rating_anggaran' => 0, 'rating_rating' => 0,
-        ]);
+            'rating_kategori' => 10, 'rating_jarak' => 0, 'rating_anggaran' => 0, 'rating_rating' => 0,
+        ])->assertForbidden();
 
-        $response->assertOk();
-        $trip->refresh();
-        $this->assertEqualsWithDelta(0.25, (float) $trip->weight_kategori, 0.001);
-        $this->assertEqualsWithDelta(0.25, (float) $trip->weight_rating, 0.001);
+        $this->assertEqualsWithDelta(0.25, (float) $trip->fresh()->weight_kategori, 0.001);
+        $this->assertCount(0, $trip->interestCategories);
     }
 
     // --- hotel ---
@@ -123,6 +122,31 @@ class ItineraryGenerationTest extends TestCase
         // Simple mode: every day starts at the hotel.
         $this->assertSame([$hotel->places_id], $trip->days()->pluck('start_places_id')->unique()->values()->all());
         $this->assertSame($trip->num_days, $trip->days()->count());
+    }
+
+    public function test_a_viewer_cannot_change_the_hotel(): void
+    {
+        $owner = User::factory()->create();
+        $viewer = User::factory()->create();
+        $trip = $this->readyTrip($owner);
+        $trip->viewers()->attach($viewer->users_id, ['added_at' => now()]);
+        $before = $trip->days()->pluck('start_places_id')->all();
+        $other = $this->makePlace(['type' => 'lodging', 'name' => 'Hotel Lain']);
+
+        $this->withHeaders($this->authHeader($viewer))
+            ->postJson("/api/trips/{$trip->trips_id}/hotel", ['places_id' => $other->places_id])
+            ->assertForbidden();
+
+        $this->assertSame($before, $trip->days()->pluck('start_places_id')->all());
+    }
+
+    public function test_a_stranger_cannot_read_the_hotel_options(): void
+    {
+        $trip = $this->makeTrip(User::factory()->create());
+
+        $this->withHeaders($this->authHeader(User::factory()->create()))
+            ->getJson("/api/trips/{$trip->trips_id}/hotel-options")
+            ->assertForbidden();
     }
 
     public function test_hotel_can_be_set_as_a_custom_pin(): void
@@ -352,7 +376,7 @@ class ItineraryGenerationTest extends TestCase
         $this->assertNotSame($dayOfA1['day_number'], $dayOfB1['day_number']);
     }
 
-    public function test_a_manually_swapped_style_place_with_no_score_has_null_topsis_score_only_when_source_is_recommended(): void
+    public function test_a_wishlist_stop_has_no_topsis_score(): void
     {
         $user = User::factory()->create();
         $trip = $this->readyTrip($user, 1);
@@ -382,13 +406,27 @@ class ItineraryGenerationTest extends TestCase
 
         $headers = $this->authHeader($user);
         $this->withHeaders($headers)->postJson("/api/trips/{$trip->trips_id}/generate")->assertOk();
-        $firstCount = $trip->days()->count();
+        $firstStops = ItineraryItem::count();
 
         $this->withHeaders($headers)->postJson("/api/trips/{$trip->trips_id}/generate")->assertOk();
-        $secondCount = $trip->fresh()->days()->count();
 
-        $this->assertSame($firstCount, $secondCount);
-        $this->assertSame(1, $secondCount);
+        $this->assertGreaterThan(0, $firstStops);
+        $this->assertSame($firstStops, ItineraryItem::count());
+        $this->assertSame(1, ItineraryItem::where('places_id', $wishlist->places_id)->count());
+    }
+
+    public function test_a_wishlist_place_deleted_from_the_catalog_is_left_out(): void
+    {
+        $user = User::factory()->create();
+        $trip = $this->readyTrip($user, 1);
+        $closed = $this->makePlace(['name' => 'Tutup', 'lat' => 1.1301, 'lng' => 104.0301, 'external_place_id' => 'gp-closed']);
+        $trip->wishlistPlaces()->create(['places_id' => $closed->places_id]);
+        $closed->delete();
+        $this->fakeRoutes();
+
+        $this->withHeaders($this->authHeader($user))->postJson("/api/trips/{$trip->trips_id}/generate")->assertOk();
+
+        $this->assertSame(0, ItineraryItem::where('places_id', $closed->places_id)->count());
     }
 
     public function test_a_day_with_no_reachable_stops_is_flagged_tidak_muat(): void

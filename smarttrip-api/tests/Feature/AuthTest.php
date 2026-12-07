@@ -163,24 +163,6 @@ class AuthTest extends TestCase
         $this->assertDatabaseCount('personal_access_tokens', 0);
     }
 
-    public function test_admin_only_dashboard_rejects_a_regular_user(): void
-    {
-        $user = User::factory()->create(['role' => 'user']);
-
-        $response = $this->actingAs($user)->get('/admin/dashboard');
-
-        $response->assertForbidden();
-    }
-
-    public function test_admin_can_view_the_dashboard(): void
-    {
-        $admin = User::factory()->create(['role' => 'admin']);
-
-        $response = $this->actingAs($admin)->get('/admin/dashboard');
-
-        $response->assertOk();
-    }
-
     public function test_deleting_a_user_is_a_soft_delete(): void
     {
         $user = User::factory()->create();
@@ -295,6 +277,29 @@ class AuthTest extends TestCase
             'email' => 'googleuser@example.com',
             'password' => 'newpassword123',
         ])->assertOk();
+    }
+
+    public function test_an_old_verification_link_does_not_replace_a_password_set_since(): void
+    {
+        $user = User::factory()->create(['email' => 'googleuser@example.com', 'password' => null, 'google_id' => 'google-sub-11']);
+        $url = $this->captureVerificationUrl('googleuser@example.com', 'fromregister1');
+        $user->forceFill(['password' => bcrypt('fromprofile1')])->save();
+
+        $this->get($url)->assertOk()->assertSee('sudah punya kata sandi');
+
+        $this->assertTrue(password_verify('fromprofile1', $user->fresh()->password));
+        $this->assertDatabaseCount('pending_registrations', 0);
+    }
+
+    public function test_google_login_rejects_a_token_issued_to_another_app(): void
+    {
+        $this->fakeGoogleToken('a@example.com', 'sub-1', ['aud' => 'someone-elses-client']);
+
+        $this->postJson('/api/auth/google', ['id_token' => 'fake-token'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('id_token');
+
+        $this->assertDatabaseMissing('users', ['email' => 'a@example.com']);
     }
 
     public function test_google_login_links_to_an_existing_verified_manual_account_without_extra_verification(): void

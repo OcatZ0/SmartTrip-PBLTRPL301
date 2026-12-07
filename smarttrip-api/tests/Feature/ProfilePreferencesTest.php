@@ -55,21 +55,6 @@ class ProfilePreferencesTest extends TestCase
         $this->assertCount(2, $user->defaultInterestCategories);
     }
 
-    public function test_all_ratings_zero_defaults_to_equal_shares(): void
-    {
-        $user = User::factory()->create();
-        $category = Category::create(['name_id' => 'Pantai', 'name_en' => 'Beach', 'slug' => 'pantai']);
-
-        $response = $this->withHeaders($this->authHeader($user))->putJson('/api/profile/preferences', [
-            'category_ids' => [$category->categories_id],
-            'rating_kategori' => 0, 'rating_jarak' => 0, 'rating_anggaran' => 0, 'rating_rating' => 0,
-        ]);
-
-        $response->assertOk();
-        $this->assertEqualsWithDelta(0.25, $response->json('default_weight_kategori'), 0.001);
-        $this->assertEqualsWithDelta(0.25, $response->json('default_weight_rating'), 0.001);
-    }
-
     public function test_updating_preferences_replaces_the_previous_categories(): void
     {
         $user = User::factory()->create();

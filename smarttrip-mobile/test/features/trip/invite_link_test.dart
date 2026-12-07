@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smarttrip_mobile/app.dart';
 import 'package:smarttrip_mobile/core/api/providers.dart';
+import 'package:smarttrip_mobile/core/auth/auth_user.dart';
+import 'package:smarttrip_mobile/core/auth/session_controller.dart';
 import 'package:smarttrip_mobile/core/error/api_failure.dart';
 import 'package:smarttrip_mobile/core/router/app_router.dart';
 import 'package:smarttrip_mobile/core/theme/app_theme.dart';
@@ -21,6 +23,9 @@ import 'trip_models_test.dart' show tripJson;
 
 class _InviteTripService extends FakeTripService {
   final joined = <String>[];
+
+  @override
+  Future<void> saveProfileDefaults({required Set<int> categoryIds, required List<double> ratings}) async {}
 
   @override
   Future<int> joinAsViewer(String linkOrToken) async {
@@ -105,6 +110,47 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(0), 'budi@example.com');
     await tester.enterText(find.byType(TextFormField).at(1), 'rahasia123');
     await tester.tap(find.text('Masuk'));
+    await tester.pumpAndSettle();
+
+    expect(trips.joined, ['tok123']);
+    expect(router.state.uri.path, '/shared-trip/8');
+  });
+
+  testWidgets('a new user keeps the invite link through Pilih Minat', (tester) async {
+    tester.view.physicalSize = const Size(412, 917) * 2;
+    tester.view.devicePixelRatio = 2;
+    tester.platformDispatcher.localesTestValue = const [Locale('id')];
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+
+    final trips = _InviteTripService();
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        tokenStorageProvider.overrideWithValue(InMemoryTokenStorage()),
+        sessionControllerProvider.overrideWith(
+          () => FakeSessionController(
+            const AuthUser(usersId: 9, name: 'Dian', email: 'dian@example.com', role: 'user', hasInterests: false),
+          ),
+        ),
+        authServiceProvider.overrideWithValue(FakeAuthService()),
+        tripDetailProvider.overrideWith(_FixedTrip.new),
+        tripForecastProvider.overrideWith((ref, tripsId) async => null),
+        ...catalogOverrides(trips: trips),
+      ],
+      child: const SmartTripApp(),
+    ));
+    await tester.pumpAndSettle();
+
+    final router = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first)).read(routerProvider);
+    router.go('/undangan/tok123');
+    await tester.pumpAndSettle();
+    expect(trips.joined, isEmpty);
+
+    await tester.tap(find.text('Pantai'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lanjut'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Selesai & Mulai Jelajahi'));
     await tester.pumpAndSettle();
 
     expect(trips.joined, ['tok123']);

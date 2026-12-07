@@ -307,4 +307,23 @@ void main() {
     expect(detail.summary.reviewCount, 1);
     expect(detail.reviews.single.userName, 'Budi');
   });
+
+  test('a night that runs past midnight is still open early the next day', () {
+    final detail = PlaceDetail.fromJson({
+      'places_id': 8,
+      'name': 'Pasar Malam',
+      'type': 'culinary',
+      'lat': 1.05,
+      'lng': 104.1,
+      'opening_hours': {
+        'weekday_descriptions': ['Senin: 18.00–02.00', 'Selasa: Tutup'],
+      },
+    });
+
+    // 19 Oct 2026 is a Monday.
+    expect(detail.isOpenAt(DateTime(2026, 10, 19, 23)), isTrue);
+    expect(detail.isOpenAt(DateTime(2026, 10, 20, 1)), isTrue);
+    expect(detail.isOpenAt(DateTime(2026, 10, 20, 2)), isFalse);
+    expect(detail.isOpenAt(DateTime(2026, 10, 19, 1)), isFalse);
+  });
 }

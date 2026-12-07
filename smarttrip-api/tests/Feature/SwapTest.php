@@ -172,23 +172,31 @@ class SwapTest extends TestCase
 
     // --- commit swap ---
 
-    public function test_swapping_in_a_ranked_alternative_persists_its_known_topsis_score(): void
+    public function test_swapping_in_a_ranked_alternative_scores_it_resets_the_visit_and_reroutes_the_day(): void
     {
         $user = User::factory()->create();
-        ['trip' => $trip, 'item' => $item, 'category' => $category] = $this->tripWithOneItem($user);
+        ['item' => $item, 'category' => $category] = $this->tripWithOneItem($user);
+        $item->update(['visited_at' => now()]);
         $alt = $this->makePlace(['name' => 'Alternatif', 'lat' => 1.1311, 'lng' => 104.0311, 'external_place_id' => 'gp-alt']);
         $alt->categories()->attach($category->categories_id);
         $this->fakeRoutes();
 
-        $response = $this->withHeaders($this->authHeader($user))
-            ->patchJson("/api/itinerary-items/{$item->itinerary_items_id}", ['places_id' => $alt->places_id]);
+        $this->withHeaders($this->authHeader($user))
+            ->patchJson("/api/itinerary-items/{$item->itinerary_items_id}", ['places_id' => $alt->places_id])
+            ->assertOk();
 
-        $response->assertOk();
         $item->refresh();
         $this->assertSame($alt->places_id, $item->places_id);
         $this->assertNotNull($item->topsis_score);
         // The must-visit place was replaced, so the stop is now a recommendation.
         $this->assertSame('recommended', $item->source);
+        $this->assertNull($item->visited_at);
+        // First leg of the faked route: hotel waypoint -> the only stop.
+        $this->assertSame(
+            EncodedPolyline::encode([['lat' => 1.1, 'lng' => 104.0], ['lat' => 1.11, 'lng' => 104.01]]),
+            $item->polyline_to_here
+        );
+        $this->assertSame(1, $item->visit_order);
     }
 
     public function test_swapping_in_a_manually_searched_place_leaves_topsis_score_null(): void
@@ -207,22 +215,6 @@ class SwapTest extends TestCase
         $item->refresh();
         $this->assertSame($manualPick->places_id, $item->places_id);
         $this->assertNull($item->topsis_score);
-    }
-
-    public function test_swap_resets_visited_at_on_the_swapped_item(): void
-    {
-        $user = User::factory()->create();
-        ['trip' => $trip, 'item' => $item, 'category' => $category] = $this->tripWithOneItem($user);
-        $item->update(['visited_at' => now()]);
-        $alt = $this->makePlace(['name' => 'Alternatif', 'lat' => 1.1311, 'lng' => 104.0311, 'external_place_id' => 'gp-alt']);
-        $alt->categories()->attach($category->categories_id);
-        $this->fakeRoutes();
-
-        $this->withHeaders($this->authHeader($user))
-            ->patchJson("/api/itinerary-items/{$item->itinerary_items_id}", ['places_id' => $alt->places_id])
-            ->assertOk();
-
-        $this->assertNull($item->fresh()->visited_at);
     }
 
     public function test_swap_does_not_reset_visited_at_on_other_items_in_the_same_day(): void
@@ -245,27 +237,6 @@ class SwapTest extends TestCase
             ->assertOk();
 
         $this->assertNotNull($otherItem->fresh()->visited_at);
-    }
-
-    public function test_swap_refreshes_the_polyline_and_reorders_the_day(): void
-    {
-        $user = User::factory()->create();
-        ['trip' => $trip, 'item' => $item, 'category' => $category] = $this->tripWithOneItem($user);
-        $alt = $this->makePlace(['name' => 'Alternatif', 'lat' => 1.1311, 'lng' => 104.0311, 'external_place_id' => 'gp-alt']);
-        $alt->categories()->attach($category->categories_id);
-        $this->fakeRoutes();
-
-        $response = $this->withHeaders($this->authHeader($user))
-            ->patchJson("/api/itinerary-items/{$item->itinerary_items_id}", ['places_id' => $alt->places_id]);
-
-        $response->assertOk();
-        $item->refresh();
-        // First leg of the faked route: hotel waypoint -> the only stop.
-        $this->assertSame(
-            EncodedPolyline::encode([['lat' => 1.1, 'lng' => 104.0], ['lat' => 1.11, 'lng' => 104.01]]),
-            $item->polyline_to_here
-        );
-        $this->assertSame(1, $item->visit_order);
     }
 
     public function test_swap_does_not_affect_other_days_in_the_trip(): void
@@ -368,7 +339,7 @@ class SwapTest extends TestCase
         $response->assertForbidden();
     }
 
-    public function test_a_google_routes_failure_during_swap_returns_a_clean_error_not_a_500(): void
+    public function test_a_route_failure_during_swap_returns_a_clean_error_and_rolls_back(): void
     {
         $user = User::factory()->create();
         ['item' => $item, 'category' => $category] = $this->tripWithOneItem($user);

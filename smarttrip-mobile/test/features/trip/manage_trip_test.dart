@@ -40,6 +40,11 @@ class _ManageTripService extends FakeTripService {
 
 /// tripJson(): 2 days, 1.500.000, stops on day 1 (so it has an itinerary).
 class _QuietNotifications extends LocalNotificationService {
+  final cancelled = <int>[];
+
+  @override
+  Future<void> cancelTripReminders(int tripsId) async => cancelled.add(tripsId);
+
   @override
   Future<void> scheduleDayReminders({
     required int tripsId,
@@ -64,19 +69,22 @@ class _FixedTrip extends TripDetailController {
   Future<Trip> build(int tripsId) async => Trip.fromJson(tripJson());
 }
 
+late _QuietNotifications _notifications;
+
 Future<_ManageTripService> _pump(WidgetTester tester, Widget home) async {
   tester.view.physicalSize = const Size(412, 2000) * 2;
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
 
   final trips = _ManageTripService();
+  _notifications = _QuietNotifications();
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         tripServiceProvider.overrideWithValue(trips),
         tripDetailProvider.overrideWith(_FixedTrip.new),
         tripForecastProvider.overrideWith((ref, tripsId) async => null),
-        localNotificationServiceProvider.overrideWithValue(_QuietNotifications()),
+        localNotificationServiceProvider.overrideWithValue(_notifications),
       ],
       child: MaterialApp.router(
         theme: AppTheme.light(),
@@ -178,6 +186,7 @@ void main() {
     await tester.tap(find.text('Hapus'));
     await tester.pumpAndSettle();
     expect(trips.deleted, [9]);
+    expect(_notifications.cancelled, [9]);
     expect(find.text('Trip "Trip Lama" dihapus'), findsOneWidget);
   });
 

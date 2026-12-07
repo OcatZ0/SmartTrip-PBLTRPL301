@@ -17,11 +17,13 @@ class FakeVisitRepository extends TripService {
 
   final Map<int, bool> serverVisited;
   bool isOffline = false;
+  final refused = <int>{};
   final sent = <int>[];
 
   @override
   Future<DateTime?> setVisit(int itineraryItemsId, {required bool visited}) async {
     if (isOffline) throw const NetworkFailure();
+    if (refused.contains(itineraryItemsId)) throw const ServerFailure(404);
 
     sent.add(itineraryItemsId);
     serverVisited[itineraryItemsId] = visited;
@@ -78,19 +80,23 @@ void main() {
     expect(await sync.hasPending(), isFalse);
   });
 
-  test('replaying a queued mark the server already has keeps it visited', () async {
+  test('a queued mark the server refuses is dropped without blocking the rest', () async {
     final repository = FakeVisitRepository()..isOffline = true;
     final sync = VisitSync(repository);
     await sync.setVisited(item(1), visited: true);
+    await sync.setVisited(item(2), visited: true);
+    await sync.setVisited(item(3), visited: true);
 
-    // The request actually reached the server before the connection dropped,
-    // and the trip the app still holds is older than that.
     repository
       ..isOffline = false
-      ..serverVisited[1] = true;
-    await sync.flush(tripWith([item(1)]));
+      ..refused.add(1);
+    // Item 3 belongs to another trip, so it waits for that trip's flush.
+    final applied = await sync.flush(tripWith([item(1), item(2)]));
 
-    expect(repository.serverVisited[1], isTrue);
+    expect(applied.keys, [2]);
+    expect(repository.serverVisited[2], isTrue);
+    expect(await sync.hasPending(), isTrue);
+    expect((await sync.flush(tripWith([item(3)]))).keys, [3]);
     expect(await sync.hasPending(), isFalse);
   });
 

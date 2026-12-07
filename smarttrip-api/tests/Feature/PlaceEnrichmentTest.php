@@ -257,17 +257,6 @@ class PlaceEnrichmentTest extends TestCase
             ->assertExitCode(1);
     }
 
-    public function test_the_command_says_so_when_nothing_needs_enrichment(): void
-    {
-        Http::fake();
-
-        $this->artisan('places:enrich', ['--sleep' => 0])
-            ->expectsOutput('Tidak ada tempat yang perlu di-enrich.')
-            ->assertExitCode(0);
-
-        Http::assertNothingSent();
-    }
-
     public function test_the_request_carries_the_schema_and_the_source_facts(): void
     {
         $this->fakeGemini();

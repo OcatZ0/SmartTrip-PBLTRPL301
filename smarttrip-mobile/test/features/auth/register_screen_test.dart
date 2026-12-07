@@ -71,24 +71,6 @@ void main() {
     repository = FakeAuthService();
   });
 
-  testWidgets('renders register screen with all Figma elements', (tester) async {
-    await _pumpApp(tester, tokenStorage: tokenStorage, repository: repository);
-
-    expect(find.text('Buat Akun Baru'), findsOneWidget);
-    expect(find.text('Daftar untuk mulai merencanakan tripmu di Batam.'), findsOneWidget);
-    expect(find.text('Nama Lengkap'), findsOneWidget);
-    expect(find.text('Alamat Email'), findsOneWidget);
-    expect(find.text('Kata Sandi'), findsOneWidget);
-    // Shown twice: the requirement label above the field and its hint.
-    expect(find.text('Minimal 8 karakter'), findsNWidgets(2));
-    expect(find.text('Kekuatan Sandi'), findsOneWidget);
-    expect(find.text('Konfirmasi Kata Sandi'), findsOneWidget);
-    expect(find.byType(Checkbox), findsOneWidget);
-    expect(find.text(_submit), findsOneWidget);
-    expect(find.text('Sudah punya akun?'), findsOneWidget);
-    expect(find.text('Masuk'), findsOneWidget);
-  });
-
   testWidgets('empty submit shows required validation errors', (tester) async {
     await _pumpApp(tester, tokenStorage: tokenStorage, repository: repository);
 

@@ -28,6 +28,20 @@ class ReviewTest extends TestCase
         ], $overrides));
     }
 
+    private function makeStop(User $owner, Place $place, array $overrides = []): ItineraryItem
+    {
+        $trip = Trip::create([
+            'users_id' => $owner->users_id, 'title' => 'Trip', 'num_days' => 1,
+            'budget_total' => 500000, 'start_date' => now()->addWeek()->toDateString(),
+        ]);
+        $day = ItineraryDay::create(['trips_id' => $trip->trips_id, 'day_number' => 1]);
+
+        return ItineraryItem::create(array_merge([
+            'itinerary_days_id' => $day->itinerary_days_id, 'places_id' => $place->places_id,
+            'visit_order' => 1, 'source' => 'wishlist',
+        ], $overrides));
+    }
+
     // --- POST /api/places/{id}/reviews ---
 
     public function test_an_authenticated_user_can_review_a_place_with_no_visit_proof_required(): void
@@ -94,15 +108,7 @@ class ReviewTest extends TestCase
     {
         $user = User::factory()->create();
         $place = $this->makePlace();
-        $trip = Trip::create([
-            'users_id' => $user->users_id, 'title' => 'Trip', 'num_days' => 1,
-            'budget_total' => 500000, 'start_date' => now()->addWeek()->toDateString(),
-        ]);
-        $day = ItineraryDay::create(['trips_id' => $trip->trips_id, 'day_number' => 1]);
-        $item = ItineraryItem::create([
-            'itinerary_days_id' => $day->itinerary_days_id, 'places_id' => $place->places_id,
-            'visit_order' => 1, 'source' => 'wishlist', 'visited_at' => now(),
-        ]);
+        $item = $this->makeStop($user, $place, ['visited_at' => now()]);
 
         $response = $this->withHeaders($this->authHeader($user))
             ->postJson("/api/places/{$place->places_id}/reviews", ['rating' => 5, 'itinerary_items_id' => $item->itinerary_items_id]);
@@ -111,47 +117,25 @@ class ReviewTest extends TestCase
         $this->assertDatabaseHas('place_reviews', ['itinerary_items_id' => $item->itinerary_items_id]);
     }
 
-    public function test_a_review_cannot_be_linked_to_an_itinerary_item_belonging_to_another_trip(): void
+    public function test_a_review_cannot_be_linked_to_a_stop_of_another_trip_another_place_or_a_deleted_trip(): void
     {
         $user = User::factory()->create();
-        $stranger = User::factory()->create();
         $place = $this->makePlace();
-        $trip = Trip::create([
-            'users_id' => $stranger->users_id, 'title' => 'Trip', 'num_days' => 1,
-            'budget_total' => 500000, 'start_date' => now()->addWeek()->toDateString(),
-        ]);
-        $day = ItineraryDay::create(['trips_id' => $trip->trips_id, 'day_number' => 1]);
-        $item = ItineraryItem::create([
-            'itinerary_days_id' => $day->itinerary_days_id, 'places_id' => $place->places_id,
-            'visit_order' => 1, 'source' => 'wishlist',
-        ]);
+        $deletedTripStop = $this->makeStop($user, $place);
+        $deletedTripStop->day->trip->delete();
 
-        $response = $this->withHeaders($this->authHeader($user))
-            ->postJson("/api/places/{$place->places_id}/reviews", ['rating' => 5, 'itinerary_items_id' => $item->itinerary_items_id]);
+        $stops = [
+            'another trip' => $this->makeStop(User::factory()->create(), $place),
+            'another place' => $this->makeStop($user, $this->makePlace(['name' => 'Tempat Lain'])),
+            'deleted trip' => $deletedTripStop,
+        ];
+        foreach ($stops as $item) {
+            $this->withHeaders($this->authHeader($user))
+                ->postJson("/api/places/{$place->places_id}/reviews", ['rating' => 5, 'itinerary_items_id' => $item->itinerary_items_id])
+                ->assertUnprocessable();
+        }
 
-        $response->assertUnprocessable();
         $this->assertDatabaseMissing('place_reviews', ['places_id' => $place->places_id]);
-    }
-
-    public function test_a_review_cannot_be_linked_to_an_itinerary_item_of_a_different_place(): void
-    {
-        $user = User::factory()->create();
-        $place = $this->makePlace();
-        $otherPlace = $this->makePlace(['name' => 'Tempat Lain', 'external_place_id' => 'gp-other']);
-        $trip = Trip::create([
-            'users_id' => $user->users_id, 'title' => 'Trip', 'num_days' => 1,
-            'budget_total' => 500000, 'start_date' => now()->addWeek()->toDateString(),
-        ]);
-        $day = ItineraryDay::create(['trips_id' => $trip->trips_id, 'day_number' => 1]);
-        $item = ItineraryItem::create([
-            'itinerary_days_id' => $day->itinerary_days_id, 'places_id' => $otherPlace->places_id,
-            'visit_order' => 1, 'source' => 'wishlist',
-        ]);
-
-        $response = $this->withHeaders($this->authHeader($user))
-            ->postJson("/api/places/{$place->places_id}/reviews", ['rating' => 5, 'itinerary_items_id' => $item->itinerary_items_id]);
-
-        $response->assertUnprocessable();
     }
 
     // --- PATCH /api/reviews/{id} ---
@@ -244,25 +228,5 @@ class ReviewTest extends TestCase
         $this->assertSame('Budi', $response->json('data.reviews.0.user_name'));
         $this->assertSame('Mantap', $response->json('data.reviews.0.comment'));
         $this->assertEquals(5.0, $response->json('data.rating'));
-    }
-
-    public function test_a_review_linked_to_a_stop_of_a_deleted_trip_is_refused(): void
-    {
-        $user = User::factory()->create();
-        $place = $this->makePlace();
-        $trip = Trip::create([
-            'users_id' => $user->users_id, 'title' => 'Trip', 'num_days' => 1,
-            'budget_total' => 500000, 'start_date' => now()->addWeek()->toDateString(),
-        ]);
-        $day = ItineraryDay::create(['trips_id' => $trip->trips_id, 'day_number' => 1]);
-        $item = ItineraryItem::create([
-            'itinerary_days_id' => $day->itinerary_days_id, 'places_id' => $place->places_id,
-            'visit_order' => 1, 'source' => 'wishlist',
-        ]);
-        $trip->delete();
-
-        $this->withHeaders($this->authHeader($user))
-            ->postJson("/api/places/{$place->places_id}/reviews", ['rating' => 5, 'itinerary_items_id' => $item->itinerary_items_id])
-            ->assertUnprocessable();
     }
 }

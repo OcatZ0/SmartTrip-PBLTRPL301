@@ -17,6 +17,8 @@ import 'trip_models_test.dart' show tripJson;
 class _FixedTrip extends TripDetailController {
   @override
   Future<Trip> build(int tripsId) async => Trip.fromJson(tripJson());
+
+  void replace(Trip trip) => state = AsyncData(trip);
 }
 
 class _QuietNotifications extends LocalNotificationService {
@@ -145,5 +147,21 @@ void main() {
 
     expect(find.text('Pantai Melur'), findsOneWidget);
     expect(find.textContaining('peluang hujan'), findsNothing);
+  });
+
+  testWidgets('a new start date schedules the reminders again, the same trip does not', (tester) async {
+    final notifications = await _openItinerary(tester, null);
+    final container = ProviderScope.containerOf(tester.element(find.byType(ItineraryScreen)));
+    final controller = container.read(tripDetailProvider(5).notifier) as _FixedTrip;
+    expect(notifications.reminders, [5]);
+
+    controller.replace(Trip.fromJson(tripJson()));
+    await tester.pumpAndSettle();
+    expect(notifications.reminders, [5]);
+
+    controller.replace(Trip.fromJson(tripJson()..['start_date'] = '2026-11-01T00:00:00.000000Z'));
+    await tester.pumpAndSettle();
+    expect(notifications.reminders, [5, 5]);
+    expect(notifications.days.last.at, DateTime(2026, 11, 1, 8, 30));
   });
 }

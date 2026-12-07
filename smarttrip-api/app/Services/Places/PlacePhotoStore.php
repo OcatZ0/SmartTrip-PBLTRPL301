@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\IpUtils;
 
 /**
  * Place photos live on this server's public disk (PRD Section 2: local
@@ -222,7 +223,9 @@ class PlacePhotoStore
         }
 
         foreach ($ips as $address) {
-            if (! filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            // PHP's flags let carrier-grade NAT (e.g. Tailscale) and NAT64 through.
+            if (! filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)
+                || IpUtils::checkIp($address, ['100.64.0.0/10', '64:ff9b::/96'])) {
                 throw new RuntimeException('Alamat gambar harus dari internet, bukan jaringan lokal.');
             }
         }

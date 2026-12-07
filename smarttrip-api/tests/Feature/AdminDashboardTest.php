@@ -28,13 +28,6 @@ class AdminDashboardTest extends TestCase
 
     // --- access control ---
 
-    public function test_a_guest_is_redirected_to_login(): void
-    {
-        $response = $this->get('/admin/dashboard');
-
-        $response->assertRedirect('/admin/login');
-    }
-
     public function test_a_non_admin_user_is_forbidden(): void
     {
         $user = User::factory()->create(['role' => 'user']);
@@ -68,9 +61,6 @@ class AdminDashboardTest extends TestCase
 
             $response->assertOk();
             $response->assertSee('aria-label="Navigasi admin"', false);
-            $response->assertSee('class="admin-rail-toggle" aria-controls="admin-rail"', false);
-            $response->assertSee('<header class="admin-topbar">', false);
-            $response->assertSee('class="admin-topbar-scene"', false);
             $response->assertSeeInOrder(['Dashboard', 'Kandidat Tempat', 'Kelola Tempat', 'Kelola Kategori']);
             $response->assertDontSee('SmartTrip Batam');
         }

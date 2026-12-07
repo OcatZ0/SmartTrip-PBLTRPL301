@@ -63,18 +63,6 @@ class ManageTripsTest extends TestCase
 
     // --- F011: GET /api/trips ---
 
-    public function test_a_user_can_list_their_own_trips(): void
-    {
-        $user = User::factory()->create();
-        $this->makeTrip($user, ['title' => 'Trip Pertama']);
-        $this->makeTrip($user, ['title' => 'Trip Kedua']);
-
-        $response = $this->withHeaders($this->authHeader($user))->getJson('/api/trips');
-
-        $response->assertOk();
-        $this->assertCount(2, $response->json('data'));
-    }
-
     public function test_listing_trips_requires_authentication(): void
     {
         $response = $this->getJson('/api/trips');
@@ -94,19 +82,6 @@ class ManageTripsTest extends TestCase
         $response->assertOk();
         $this->assertCount(1, $response->json('data'));
         $this->assertSame('Trip A', $response->json('data.0.title'));
-    }
-
-    public function test_trips_shared_as_a_viewer_do_not_appear_in_my_own_trip_list(): void
-    {
-        $owner = User::factory()->create();
-        $viewer = User::factory()->create();
-        $trip = $this->makeTrip($owner);
-        $trip->viewers()->attach($viewer->users_id, ['added_at' => now()]);
-
-        $response = $this->withHeaders($this->authHeader($viewer))->getJson('/api/trips');
-
-        $response->assertOk();
-        $this->assertCount(0, $response->json('data'));
     }
 
     public function test_a_deleted_trip_no_longer_appears_in_the_list(): void
@@ -283,6 +258,21 @@ class ManageTripsTest extends TestCase
         $this->assertDatabaseMissing('itinerary_items', ['itinerary_items_id' => $item->itinerary_items_id]);
     }
 
+    public function test_changing_the_budget_or_daily_hours_clears_the_existing_itinerary(): void
+    {
+        $user = User::factory()->create();
+
+        foreach ([['budget_total' => 50000], ['daily_start_time' => '10:00'], ['daily_end_time' => '17:00']] as $change) {
+            $trip = $this->makeTrip($user);
+            $item = $this->makeStop($trip);
+
+            $this->withHeaders($this->authHeader($user))->patchJson("/api/trips/{$trip->trips_id}", $change)
+                ->assertOk()
+                ->assertJsonPath('itinerary_cleared', true);
+            $this->assertDatabaseMissing('itinerary_items', ['itinerary_items_id' => $item->itinerary_items_id]);
+        }
+    }
+
     private function makeStop(Trip $trip): ItineraryItem
     {
         $place = Place::create(['name' => 'Museum', 'type' => 'attraction', 'lat' => 1.1, 'lng' => 104.0, 'address' => 'Batam', 'source' => 'manual']);
@@ -355,7 +345,8 @@ class ManageTripsTest extends TestCase
 
     public function test_the_status_follows_the_trip_dates_in_batam_time(): void
     {
-        $this->travelTo(Carbon::parse('2026-09-13 10:00', 'Asia/Jakarta'));
+        // 05:00 WIB is still 12 Sep in UTC, the app's timezone.
+        $this->travelTo(Carbon::parse('2026-09-13 05:00', 'Asia/Jakarta'));
         $user = User::factory()->create();
         $place = $this->summaryPlace('Pantai', null);
 

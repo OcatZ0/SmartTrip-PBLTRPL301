@@ -48,6 +48,14 @@ class DayScheduleTest extends TestCase
         $this->assertSame('evening_cafe', $plan['failed']);
     }
 
+    public function test_a_place_open_past_midnight_can_be_visited_in_the_evening(): void
+    {
+        $plan = self::plan(['night_market' => self::stop(0.01, 60, self::everyDay('18:00', '02:00'))], 9 * 60, 21 * 60);
+
+        $this->assertTrue($plan['feasible']);
+        $this->assertGreaterThanOrEqual(18 * 60, $plan['arrivals']['night_market']);
+    }
+
     public function test_a_place_closing_soon_goes_first(): void
     {
         $plan = self::plan([

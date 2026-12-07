@@ -7,10 +7,13 @@ use App\Models\Place;
 use App\Models\PlaceCandidate;
 use App\Models\User;
 use App\Services\Places\PlaceCandidateReviewService;
+use Closure;
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class CandidateReviewTest extends TestCase
@@ -39,21 +42,25 @@ class CandidateReviewTest extends TestCase
         $this->fakeDetailsAndGemini();
     }
 
+    private function placeDetails(array $overrides = []): PromiseInterface
+    {
+        return Http::response(['features' => [[
+            'properties' => array_merge([
+                'feature_type' => 'details',
+                'place_id' => 'osm:n2001',
+                'name' => 'Pantai Kandidat Lengkap',
+                'formatted' => 'Nongsa, Batam',
+                'lat' => 1.15,
+                'lon' => 104.05,
+                'categories' => ['beach'],
+            ], $overrides),
+        ]]]);
+    }
+
     private function fakeDetailsAndGemini(): void
     {
         Http::fake([
-            'api.geoapify.com/v2/place-details*' => Http::response(['features' => [[
-                'properties' => [
-                    'feature_type' => 'details',
-                    'place_id' => 'osm:n2001',
-                    'name' => 'Pantai Kandidat Lengkap',
-                    'formatted' => 'Nongsa, Batam',
-                    'lat' => 1.15,
-                    'lon' => 104.05,
-                    'categories' => ['beach'],
-                    'opening_hours' => 'Mo-Su 08:00-18:00',
-                ],
-            ]]]),
+            'api.geoapify.com/v2/place-details*' => $this->placeDetails(['opening_hours' => 'Mo-Su 08:00-18:00']),
             'generativelanguage.googleapis.com/*' => Http::response([
                 'candidates' => [[
                     'content' => ['parts' => [[
@@ -285,24 +292,23 @@ class CandidateReviewTest extends TestCase
         $this->assertDatabaseMissing('places', ['external_place_id' => 'osm:n2001']);
     }
 
-    public function test_a_gemini_failure_still_leaves_the_place_promoted_with_core_fields(): void
+    public static function geminiFailures(): array
+    {
+        return [
+            'server error' => [fn () => Http::response(['error' => 'boom'], 500)],
+            'timeout' => [fn () => throw new ConnectionException('cURL error 28: Operation timed out')],
+        ];
+    }
+
+    #[DataProvider('geminiFailures')]
+    public function test_a_gemini_failure_still_leaves_the_place_promoted_with_core_fields(Closure $gemini): void
     {
         Storage::fake('public');
         $admin = User::factory()->create(['role' => 'admin']);
         $candidate = $this->makeCandidate();
         Http::fake([
-            'api.geoapify.com/v2/place-details*' => Http::response(['features' => [[
-                'properties' => [
-                    'feature_type' => 'details',
-                    'place_id' => 'osm:n2001',
-                    'name' => 'Pantai Kandidat Lengkap',
-                    'formatted' => 'Nongsa, Batam',
-                    'lat' => 1.15,
-                    'lon' => 104.05,
-                    'categories' => ['beach'],
-                ],
-            ]]]),
-            'generativelanguage.googleapis.com/*' => Http::response(['error' => 'boom'], 500),
+            'api.geoapify.com/v2/place-details*' => $this->placeDetails(),
+            'generativelanguage.googleapis.com/*' => $gemini,
         ]);
 
         $response = $this->actingAs($admin)->post("/admin/candidates/{$candidate->place_candidates_id}/approve");
@@ -315,33 +321,6 @@ class CandidateReviewTest extends TestCase
         $this->assertFalse((bool) $place->category_tags_reviewed);
     }
 
-    public function test_a_gemini_timeout_still_leaves_the_place_promoted_instead_of_a_server_error(): void
-    {
-        Storage::fake('public');
-        $admin = User::factory()->create(['role' => 'admin']);
-        $candidate = $this->makeCandidate();
-        Http::fake([
-            'api.geoapify.com/v2/place-details*' => Http::response(['features' => [[
-                'properties' => [
-                    'feature_type' => 'details',
-                    'place_id' => 'osm:n2001',
-                    'name' => 'Pantai Kandidat Lengkap',
-                    'formatted' => 'Nongsa, Batam',
-                    'lat' => 1.15,
-                    'lon' => 104.05,
-                    'categories' => ['beach'],
-                ],
-            ]]]),
-            'generativelanguage.googleapis.com/*' => fn () => throw new ConnectionException('cURL error 28: Operation timed out'),
-        ]);
-
-        $response = $this->actingAs($admin)->post("/admin/candidates/{$candidate->place_candidates_id}/approve");
-
-        $response->assertRedirect();
-        $this->assertSame('approved', $candidate->fresh()->status);
-        $this->assertNotNull(Place::where('external_place_id', 'osm:n2001')->first());
-    }
-
     public function test_gemini_is_retried_after_a_temporary_high_demand_error(): void
     {
         Storage::fake('public');
@@ -349,17 +328,7 @@ class CandidateReviewTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin']);
         $candidate = $this->makeCandidate();
         Http::fake([
-            'api.geoapify.com/v2/place-details*' => Http::response(['features' => [[
-                'properties' => [
-                    'feature_type' => 'details',
-                    'place_id' => 'osm:n2001',
-                    'name' => 'Pantai Kandidat Lengkap',
-                    'formatted' => 'Nongsa, Batam',
-                    'lat' => 1.15,
-                    'lon' => 104.05,
-                    'categories' => ['beach'],
-                ],
-            ]]]),
+            'api.geoapify.com/v2/place-details*' => $this->placeDetails(),
             'generativelanguage.googleapis.com/*' => Http::sequence()
                 ->push(['error' => ['code' => 503, 'status' => 'UNAVAILABLE']], 503)
                 ->push(['candidates' => [['content' => ['parts' => [['text' => json_encode([
@@ -474,21 +443,6 @@ class CandidateReviewTest extends TestCase
 
     // --- bulk actions ---
 
-    public function test_candidates_can_be_bulk_rejected(): void
-    {
-        $admin = User::factory()->create(['role' => 'admin']);
-        $firstCandidate = $this->makeCandidate(['name' => 'A']);
-        $secondCandidate = $this->makeCandidate(['name' => 'B', 'external_place_id' => 'osm:n2003']);
-
-        $response = $this->actingAs($admin)->post('/admin/candidates/bulk-reject', [
-            'ids' => [$firstCandidate->place_candidates_id, $secondCandidate->place_candidates_id],
-        ]);
-
-        $response->assertRedirect();
-        $this->assertSame('rejected', $firstCandidate->fresh()->status);
-        $this->assertSame('rejected', $secondCandidate->fresh()->status);
-    }
-
     public function test_candidates_can_be_bulk_approved(): void
     {
         Storage::fake('public');
@@ -496,17 +450,7 @@ class CandidateReviewTest extends TestCase
         $firstCandidate = $this->makeCandidate(['name' => 'A', 'external_place_id' => 'osm:n2001']);
         $secondCandidate = $this->makeCandidate(['name' => 'B', 'external_place_id' => 'osm:n2002']);
         Http::fake([
-            'api.geoapify.com/v2/place-details*' => Http::response(['features' => [[
-                'properties' => [
-                    'feature_type' => 'details',
-                    'place_id' => 'osm:n2001',
-                    'name' => 'Promoted',
-                    'formatted' => 'Nongsa, Batam',
-                    'lat' => 1.15,
-                    'lon' => 104.05,
-                    'categories' => ['beach'],
-                ],
-            ]]]),
+            'api.geoapify.com/v2/place-details*' => $this->placeDetails(['name' => 'Promoted']),
             'generativelanguage.googleapis.com/*' => Http::response([
                 'candidates' => [['content' => ['parts' => [['text' => '{}']]]]],
             ]),

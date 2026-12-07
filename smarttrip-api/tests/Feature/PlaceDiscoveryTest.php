@@ -43,30 +43,19 @@ class PlaceDiscoveryTest extends TestCase
         ], $overrides));
     }
 
-    public function test_discovery_stores_a_new_candidate_from_the_search_results(): void
+    public function test_discovery_stores_a_new_candidate_once_with_its_area_and_type(): void
     {
+        // Every one of the 36 area x category searches answers with the same
+        // place, so a second insert of it would show here.
         $this->fakeSearchResult();
 
         app(PlaceDiscoveryService::class)->discoverAll();
 
-        $this->assertDatabaseHas('place_candidates', [
-            'external_place_id' => 'osm:n1001',
-            'name' => 'Pantai Test',
-            'status' => 'pending',
-        ]);
-    }
-
-    public function test_the_same_external_place_id_is_only_inserted_once_across_all_area_and_category_combinations(): void
-    {
-        // Http::fake dengan wildcard membalas request apapun dengan tempat
-        // yang sama persis - jadi ini juga sekalian membuktikan re-trigger
-        // Discovery (36 kombinasi area x kategori) tidak dobel-insert
-        // kandidat yang sama.
-        $this->fakeSearchResult();
-
-        app(PlaceDiscoveryService::class)->discoverAll();
-
-        $this->assertSame(1, PlaceCandidate::where('external_place_id', 'osm:n1001')->count());
+        $candidate = PlaceCandidate::where('external_place_id', 'osm:n1001')->sole();
+        $this->assertSame('Pantai Test', $candidate->name);
+        $this->assertSame('pending', $candidate->status);
+        $this->assertContains($candidate->search_area, array_keys(PlaceDiscoveryService::AREAS));
+        $this->assertContains($candidate->type, array_keys(PlaceDiscoveryService::CATEGORY_QUERIES));
     }
 
     public function test_discovery_skips_a_place_id_that_is_already_a_promoted_place(): void
@@ -117,17 +106,6 @@ class PlaceDiscoveryTest extends TestCase
         $this->artisan('places:discover')->assertExitCode(0);
 
         $this->assertDatabaseHas('place_candidates', ['external_place_id' => 'osm:n1001']);
-    }
-
-    public function test_discovery_records_the_search_area_and_category_type(): void
-    {
-        $this->fakeSearchResult();
-
-        app(PlaceDiscoveryService::class)->discoverAll();
-
-        $candidate = PlaceCandidate::where('external_place_id', 'osm:n1001')->first();
-        $this->assertContains($candidate->search_area, array_keys(PlaceDiscoveryService::AREAS));
-        $this->assertContains($candidate->type, array_keys(PlaceDiscoveryService::CATEGORY_QUERIES));
     }
 
     /**

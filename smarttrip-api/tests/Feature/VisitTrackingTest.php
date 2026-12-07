@@ -74,6 +74,7 @@ class VisitTrackingTest extends TestCase
         $url = "/api/itinerary-items/{$item->itinerary_items_id}/visit";
 
         $first = $this->withHeaders($headers)->postJson($url, ['visited' => true])->assertOk()->json('visited_at');
+        $this->travel(5)->minutes();
         $second = $this->withHeaders($headers)->postJson($url, ['visited' => true])->assertOk()->json('visited_at');
 
         $this->assertNotNull($first);

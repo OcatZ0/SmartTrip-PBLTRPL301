@@ -21,6 +21,7 @@ class AdminLoginTest extends TestCase
 
     public function test_the_bare_admin_address_leads_to_the_panel(): void
     {
+        $this->get('/')->assertRedirect('/admin/login');
         $this->get('/admin')->assertRedirect('/admin/dashboard');
         $this->get('/admin/dashboard')->assertRedirect(route('admin.login'));
         $this->actingAs($this->admin)->get('/admin')->assertRedirect('/admin/dashboard');

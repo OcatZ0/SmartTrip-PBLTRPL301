@@ -146,6 +146,18 @@ void main() {
       expect(day.lunchBreakMinute, 11 * 60 + 30);
     });
 
+    test('a day where only some stops have a server time uses its own clock for all of them', () {
+      final plan = ItineraryPdfPlan.of(_trip(title: 'T', items: [
+        _stop(1, 'Pantai Melur', 1.13, 104.13),
+        {..._stop(2, 'Museum', 1.13, 104.13), 'planned_start': '15:00'},
+      ]));
+      final day = plan.days.first;
+
+      expect(day.stops[0].arriveMinute, 8 * 60 + day.stops[0].leg!.minutes);
+      expect(day.stops[1].arriveMinute, day.stops[0].departMinute + 10);
+      expect(day.lunchBreakMinute, isNull);
+    });
+
     test('flags a day that runs past the daily end time', () {
       final plan = ItineraryPdfPlan.of(_trip(title: 'T', dailyEnd: '09:00:00', items: [
         _stop(1, 'A', 1.13, 104.03, minutes: 120),

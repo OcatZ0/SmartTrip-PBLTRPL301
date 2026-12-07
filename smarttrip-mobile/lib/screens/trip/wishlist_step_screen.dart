@@ -105,7 +105,7 @@ class _WishlistStepScreenState extends ConsumerState<WishlistStepScreen> {
         _hasMore = page.hasMore;
       });
     } catch (error) {
-      if (mounted) setState(() => _loadError = error);
+      if (mounted && query == _query && category == _categorySlug) setState(() => _loadError = error);
     } finally {
       if (mounted) {
         setState(() => _loading = false);

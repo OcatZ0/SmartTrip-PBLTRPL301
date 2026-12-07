@@ -56,6 +56,13 @@ class TopsisTest extends TestCase
         }
     }
 
+    public function test_all_zero_ratings_become_equal_weights(): void
+    {
+        $weights = Topsis::normalizeWeights(['kategori' => 0, 'jarak' => 0, 'anggaran' => 0, 'rating' => 0]);
+
+        $this->assertSame(['kategori' => 0.25, 'jarak' => 0.25, 'anggaran' => 0.25, 'rating' => 0.25], $weights);
+    }
+
     public function test_empty_matrix_returns_empty_scores(): void
     {
         $this->assertSame([], Topsis::rank([], ['rating' => 1.0], ['rating' => true]));

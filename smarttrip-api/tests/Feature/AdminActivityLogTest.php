@@ -31,9 +31,9 @@ class AdminActivityLogTest extends TestCase
         $response->assertSee('Pantai Melur');
     }
 
-    public function test_the_place_edit_page_shows_old_and_new_values_after_an_update(): void
+    public function test_the_place_edit_page_shows_old_and_new_values_and_the_admin_after_an_update(): void
     {
-        $admin = User::factory()->create(['role' => 'admin']);
+        $admin = User::factory()->create(['role' => 'admin', 'name' => 'Admin Satu']);
         $place = Place::create([
             'name' => 'Pantai Melur', 'type' => 'attraction', 'lat' => 1.15, 'lng' => 104.05,
             'address' => 'Nongsa, Batam', 'kecamatan' => 'Nongsa', 'source' => 'manual',
@@ -47,21 +47,6 @@ class AdminActivityLogTest extends TestCase
         $response->assertSee('Nongsa');
         $response->assertSee('Batam Kota');
         $response->assertSee('Diubah');
-    }
-
-    public function test_the_place_edit_page_shows_which_admin_made_the_change(): void
-    {
-        $admin = User::factory()->create(['role' => 'admin', 'name' => 'Admin Satu']);
-        $place = Place::create([
-            'name' => 'Pantai Melur', 'type' => 'attraction', 'lat' => 1.15, 'lng' => 104.05,
-            'address' => 'Nongsa, Batam', 'source' => 'manual',
-        ]);
-
-        $this->actingAs($admin)->put("/admin/places/{$place->places_id}", ['kecamatan' => 'Batam Kota'])->assertRedirect();
-
-        $response = $this->actingAs($admin)->get("/admin/places/{$place->places_id}/edit");
-
-        $response->assertOk();
         $response->assertSee('Admin Satu');
     }
 

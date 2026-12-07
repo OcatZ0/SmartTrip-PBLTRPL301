@@ -289,8 +289,8 @@
                                 'area' => $candidate->search_area,
                                 'lat' => (float) $candidate->lat,
                                 'lng' => (float) $candidate->lng,
-                                'found' => $candidate->created_at?->translatedFormat('d M Y, H:i'),
-                                'updated' => $candidate->updated_at?->translatedFormat('d M Y, H:i'),
+                                'found' => $candidate->created_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i'),
+                                'updated' => $candidate->updated_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i'),
                                 'status' => ['key' => $candidate->status] + $status,
                                 'can_approve' => $candidate->status !== 'approved',
                                 'can_reject' => $candidate->status === 'pending',
@@ -311,7 +311,7 @@
                             </td>
                             <td class="cd-c-type" data-label="Jenis"><span class="cd-type {{ $type['class'] }}"><i class="bi {{ $type['icon'] }}" aria-hidden="true"></i>{{ $type['label'] }}</span></td>
                             <td class="cd-muted cd-c-area" data-label="Kecamatan"><i class="bi bi-geo-alt me-1" aria-hidden="true"></i>{{ $candidate->search_area }}</td>
-                            <td class="cd-muted cd-c-found" data-label="Ditemukan">{{ $candidate->created_at?->format('d/m/Y') }}</td>
+                            <td class="cd-muted cd-c-found" data-label="Ditemukan">{{ $candidate->created_at?->timezone('Asia/Jakarta')->format('d/m/Y') }}</td>
                             <td class="cd-c-status"><span class="cd-status is-{{ $candidate->status }}"><i class="bi {{ $status['icon'] }}" aria-hidden="true"></i>{{ $status['label'] }}</span></td>
                             <td class="cd-c-actions">
                                 <div class="cd-actions">

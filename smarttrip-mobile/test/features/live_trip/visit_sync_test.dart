@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smarttrip_mobile/core/api/api_client.dart';
@@ -92,4 +93,36 @@ void main() {
     expect(repository.serverVisited[1], isTrue);
     expect(await sync.hasPending(), isFalse);
   });
+
+  test('a visit the server refuses is undone on screen and the error is passed on', () async {
+    final repository = _RefusingVisitRepository(tripWith([item(1)]));
+    final container = ProviderContainer(overrides: [tripServiceProvider.overrideWithValue(repository)]);
+    addTearDown(container.dispose);
+    final subscription = container.listen(tripDetailProvider(1), (_, __) {});
+    addTearDown(subscription.close);
+    await container.read(tripDetailProvider(1).future);
+
+    await expectLater(
+      container.read(tripDetailProvider(1).notifier).setVisited(item(1), visited: true),
+      throwsA(isA<ServerFailure>()),
+    );
+
+    final stop = container.read(tripDetailProvider(1)).requireValue.days.single.items.single;
+    expect(stop.isVisited, isFalse);
+  });
+}
+
+/// The stop was deleted on another device: the server answers 404.
+class _RefusingVisitRepository extends FakeVisitRepository {
+  _RefusingVisitRepository(this.trip);
+
+  final Trip trip;
+
+  @override
+  Future<Trip> fetchTrip(int tripsId) async => trip;
+
+  @override
+  Future<DateTime?> setVisit(int itineraryItemsId, {required bool visited}) async {
+    throw const ServerFailure(404);
+  }
 }

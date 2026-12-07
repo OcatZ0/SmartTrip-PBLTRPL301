@@ -16,6 +16,7 @@ import '../../services/itinerary_pdf_assets.dart';
 import '../../services/itinerary_pdf_plan.dart';
 import '../../services/itinerary_pdf_service.dart';
 import '../../services/polyline_codec.dart';
+import '../../services/live_tracking_service.dart';
 import '../../services/trip_service.dart';
 import '../../services/weather_service.dart';
 import '../../widgets/bottom_action_bar.dart';
@@ -63,16 +64,23 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
         _dayStep = (dayNumber - _selectedDayNumber).sign;
         _selectedDayNumber = dayNumber;
       });
-  bool _reminderScheduled = false;
+  // What the reminders were last scheduled from; a new start date, daily
+  // start time or set of stops (edit, swap, regenerate) schedules them again.
+  String? _reminderKey;
 
   @override
   void initState() {
     super.initState();
-    // Once per screen: a changed start date is picked up the next time.
     ref.listenManual(tripDetailProvider(widget.tripsId), (_, next) {
       final trip = next.valueOrNull;
-      if (widget.readOnly || trip == null || !trip.hasStops || _reminderScheduled) return;
-      _reminderScheduled = true;
+      if (widget.readOnly || trip == null || !trip.hasStops) return;
+      final key = [
+        trip.startDate.toIso8601String(),
+        trip.dailyStartTime,
+        for (final day in trip.days) day.items.map((item) => item.place?.placesId ?? item.itineraryItemsId).join(','),
+      ].join('|');
+      if (key == _reminderKey) return;
+      _reminderKey = key;
       _scheduleReminders(trip);
     }, fireImmediately: true);
   }
@@ -168,6 +176,8 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
         task: () async {
           await ref.read(tripServiceProvider).swapItineraryItem(item.itineraryItemsId, placesId);
           await ref.read(tripDetailProvider(widget.tripsId).notifier).refresh();
+          final trip = ref.read(tripDetailProvider(widget.tripsId)).valueOrNull;
+          if (trip != null) await ref.read(liveTrackingServiceProvider).retrack(trip);
         },
       );
       messenger

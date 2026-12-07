@@ -270,4 +270,9 @@ class PlaceCatalogTest extends TestCase
         // near_itinerary_day was public and sorted by a stranger's day stops.
         $this->getJson('/api/places?near_itinerary_day=99999')->assertOk();
     }
+
+    public function test_an_array_filter_is_refused_instead_of_crashing(): void
+    {
+        $this->getJson('/api/places?search[]=pantai')->assertUnprocessable()->assertJsonValidationErrors('search');
+    }
 }

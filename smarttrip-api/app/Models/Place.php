@@ -195,9 +195,10 @@ class Place extends Model
         return $this->hasMany(PlaceReview::class, 'places_id');
     }
 
-    public function wishlistedIn(): HasMany
+    // The heart button in the app (user_wishlist_place), not a trip's must-visit list.
+    public function wishlistedIn(): BelongsToMany
     {
-        return $this->hasMany(TripWishlistPlace::class, 'places_id');
+        return $this->belongsToMany(User::class, 'user_wishlist_place', 'places_id', 'users_id');
     }
 
     public function itineraryItems(): HasMany

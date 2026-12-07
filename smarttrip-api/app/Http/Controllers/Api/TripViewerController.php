@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Trip;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Knuckles\Scribe\Attributes\Endpoint;
@@ -73,9 +74,7 @@ class TripViewerController extends Controller
             ], 422);
         }
 
-        if (! $trip->viewers()->where('users.users_id', $invitee->users_id)->exists()) {
-            $trip->viewers()->attach($invitee->users_id, ['added_at' => now()]);
-        }
+        $this->addViewer($trip, $invitee->users_id);
 
         return response()->json([
             'users_id' => $invitee->users_id,
@@ -152,11 +151,24 @@ class TripViewerController extends Controller
 
         $user = $request->user();
 
-        if (! $trip->isOwnedBy($user) && ! $trip->viewers()->where('users.users_id', $user->users_id)->exists()) {
-            $trip->viewers()->attach($user->users_id, ['added_at' => now()]);
+        if (! $trip->isOwnedBy($user)) {
+            $this->addViewer($trip, $user->users_id);
         }
 
         // The app only needs the id; it opens the trip detail next.
         return response()->json(['trips_id' => $trip->trips_id]);
+    }
+
+    private function addViewer(Trip $trip, int $usersId): void
+    {
+        if ($trip->viewers()->where('users.users_id', $usersId)->exists()) {
+            return;
+        }
+
+        try {
+            $trip->viewers()->attach($usersId, ['added_at' => now()]);
+        } catch (UniqueConstraintViolationException) {
+            // A double tap: the other request added it first.
+        }
     }
 }

@@ -111,6 +111,23 @@ class LocalNotificationService {
     );
   }
 
+  /// A deleted trip: its weather and day reminders go.
+  Future<void> cancelTripReminders(int tripsId) async {
+    if (kIsWeb) return;
+    await _ensureInitialized();
+    final base = _tripIdBase + tripsId * 100;
+    for (var slot = 0; slot <= _maxDays; slot++) {
+      await _plugin.cancel(base + slot);
+    }
+  }
+
+  /// Logging out: nothing scheduled for this account may fire for the next.
+  Future<void> cancelAll() async {
+    if (kIsWeb) return;
+    await _ensureInitialized();
+    await _plugin.cancelAll();
+  }
+
   /// Android 13+ and iOS ask the user once; later calls return the answer.
   /// The plugin has no web implementation, so the web build never notifies.
   Future<bool> requestPermission() async {

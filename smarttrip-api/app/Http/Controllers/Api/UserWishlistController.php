@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\PlaceResource;
 use App\Models\Place;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Knuckles\Scribe\Attributes\Endpoint;
@@ -40,8 +41,12 @@ class UserWishlistController extends Controller
         ]);
 
         // Menyimpan tempat yang sama dua kali = no-op, bukan error.
-        $changes = $request->user()->wishlistPlaces()->syncWithoutDetaching([$data['places_id']]);
-        $added = $changes['attached'] !== [];
+        try {
+            $added = $request->user()->wishlistPlaces()->syncWithoutDetaching([$data['places_id']])['attached'] !== [];
+        } catch (UniqueConstraintViolationException) {
+            // A double tap: the other request saved it first.
+            $added = false;
+        }
 
         return response()->json(
             ['message' => $added ? 'Tempat disimpan ke wishlist.' : 'Tempat sudah ada di wishlist.'],

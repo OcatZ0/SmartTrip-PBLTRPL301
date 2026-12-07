@@ -6,6 +6,8 @@ import 'package:geofence_service/geofence_service.dart' hide LocationPermission;
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/auth/session_controller.dart';
+import '../core/error/api_failure.dart';
 import '../core/notifications/local_notification_service.dart';
 import '../l10n/app_localizations.dart';
 import '../models/trip.dart';
@@ -162,6 +164,20 @@ class LiveTrackingService {
     service.addGeofenceList(_geofencesFor(day));
   }
 
+  /// After a swap or regenerate of [trip]: fences the tracked day's new
+  /// stops, or stops tracking when that day is gone.
+  Future<void> retrack(Trip trip) async {
+    if (_service == null || trip.tripsId != _tripsId) return;
+
+    for (final day in trip.days) {
+      if (day.itineraryDaysId == _itineraryDaysId) {
+        refreshStops(day);
+        return;
+      }
+    }
+    await stop(forgetActiveDay: true);
+  }
+
   List<Geofence> _geofencesFor(ItineraryDay day) {
     return [
       for (final item in day.items)
@@ -201,7 +217,13 @@ class LiveTrackingService {
       );
     }
 
-    final change = await _visitSync.setVisited(item, visited: true);
+    final VisitChange change;
+    try {
+      change = await _visitSync.setVisited(item, visited: true);
+    } on ApiFailure catch (error) {
+      developer.log('Arrival visit refused: $error', name: 'LiveTracking');
+      return;
+    }
     _arrivals.add(VisitArrival(
       tripsId: tripsId,
       itineraryItemsId: item.itineraryItemsId,
@@ -255,5 +277,12 @@ final liveTrackingServiceProvider = Provider<LiveTrackingService>((ref) {
     notifications: ref.watch(localNotificationServiceProvider),
   );
   ref.onDispose(service.dispose);
+  // Logging out (or an expired token) ends the day being tracked: the next
+  // user on this phone must not be fenced on it or send visits for it.
+  ref.listen(sessionControllerProvider, (previous, next) {
+    if (previous?.valueOrNull != null && !next.isLoading && next.valueOrNull == null) {
+      service.stop(forgetActiveDay: true);
+    }
+  });
   return service;
 });

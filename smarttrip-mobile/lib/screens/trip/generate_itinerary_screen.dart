@@ -10,6 +10,7 @@ import '../../core/router/app_routes.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/trip.dart';
+import '../../services/live_tracking_service.dart';
 import '../../services/trip_service.dart';
 
 /// Runs `POST /api/trips/{id}/generate` every time the screen opens.
@@ -71,6 +72,8 @@ class _GenerateItineraryScreenState extends ConsumerState<GenerateItineraryScree
 
       ref.read(generatedFlagsProvider(widget.tripsId).notifier).state = result;
       ref.invalidate(tripDetailProvider(widget.tripsId));
+      final tracking = ref.read(liveTrackingServiceProvider);
+      ref.read(tripDetailProvider(widget.tripsId).future).then(tracking.retrack, onError: (_) {});
       context.go(AppRoutes.trip(widget.tripsId));
     });
 

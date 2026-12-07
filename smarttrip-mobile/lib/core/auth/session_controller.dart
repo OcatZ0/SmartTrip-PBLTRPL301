@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_client.dart';
 import '../api/providers.dart';
 import '../error/api_failure.dart';
+import '../notifications/local_notification_service.dart';
 import 'auth_session.dart';
 import 'auth_user.dart';
 
@@ -23,11 +24,11 @@ class SessionController extends AsyncNotifier<AuthUser?> {
           );
       return AuthUser.fromJson(response.data!);
     } on DioException catch (error) {
-      // Only an expired/revoked token clears the stored login. A network
-      // failure keeps it so the next launch can retry.
-      if (ApiFailure.fromDioException(error) is UnauthorizedFailure) {
-        await tokenStorage.clear();
-      }
+      // Only an expired/revoked token logs out. No signal or a server error
+      // keeps the login: the splash offers a retry instead of the login page.
+      final failure = ApiFailure.fromDioException(error);
+      if (failure is! UnauthorizedFailure) throw failure;
+      await tokenStorage.clear();
       return null;
     }
   }
@@ -72,6 +73,8 @@ class SessionController extends AsyncNotifier<AuthUser?> {
 
   Future<void> handleUnauthorized() async {
     await ref.read(tokenStorageProvider).clear();
+    // The trip reminders belong to this account.
+    ref.read(localNotificationServiceProvider).cancelAll().ignore();
     state = const AsyncData(null);
   }
 }

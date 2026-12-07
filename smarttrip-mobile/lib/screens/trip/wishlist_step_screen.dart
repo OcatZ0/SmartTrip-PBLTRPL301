@@ -107,7 +107,12 @@ class _WishlistStepScreenState extends ConsumerState<WishlistStepScreen> {
     } catch (error) {
       if (mounted) setState(() => _loadError = error);
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() => _loading = false);
+        // The search or filter changed while this page loaded, and that
+        // reload was skipped because a load was running: load it now.
+        if (query != _query || category != _categorySlug) _loadMore();
+      }
     }
   }
 

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smarttrip_mobile/core/api/api_client.dart';
 import 'package:smarttrip_mobile/core/api/providers.dart';
 import 'package:smarttrip_mobile/core/auth/session_controller.dart';
+import 'package:smarttrip_mobile/core/error/api_failure.dart';
 
 import '../../helpers/test_doubles.dart';
 
@@ -70,7 +71,7 @@ void main() {
     expect(tokenStorage.stored, isNull);
   });
 
-  test('a network failure logs out for now but keeps the stored token', () async {
+  test('a network failure keeps the login and the stored token, as an error to retry', () async {
     final tokenStorage = InMemoryTokenStorage(stored: 'abc');
     final adapter = FakeHttpClientAdapter(
       (options) => throw DioException.connectionError(
@@ -80,9 +81,8 @@ void main() {
     );
     final container = _container(tokenStorage, adapter);
 
-    final user = await container.read(sessionControllerProvider.future);
+    await expectLater(container.read(sessionControllerProvider.future), throwsA(isA<NetworkFailure>()));
 
-    expect(user, isNull);
     expect(tokenStorage.stored, 'abc');
   });
 

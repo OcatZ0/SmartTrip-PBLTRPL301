@@ -16,7 +16,9 @@ class TripService {
 
   /// Generate runs K-Means, TOPSIS and the Routes API in one request, so it
   /// gets more time than the client default (US4 target is ~15s).
-  static const _generateTimeout = Duration(seconds: 60);
+  // The server routes every day with stops and may take up to nginx's 120 s;
+  // giving up sooner shows an error while the server still saves.
+  static const _routingTimeout = Duration(seconds: 125);
 
   final ApiClient _apiClient;
 
@@ -139,6 +141,7 @@ class TripService {
     await _call(() => _dio.post<Map<String, dynamic>>(
           '/trips/$tripsId/hotel',
           data: {'places_id': placesId},
+          options: Options(receiveTimeout: _routingTimeout),
         ));
   }
 
@@ -159,6 +162,7 @@ class TripService {
             if (start != null) 'start': start,
             if (end != null) 'end': end else if (resetEnd) 'end': null,
           },
+          options: Options(receiveTimeout: _routingTimeout),
         ));
   }
 
@@ -171,13 +175,14 @@ class TripService {
     await _call(() => _dio.post<Map<String, dynamic>>(
           '/trips/$tripsId/hotel',
           data: {'custom_name': name, 'custom_lat': lat, 'custom_lng': lng},
+          options: Options(receiveTimeout: _routingTimeout),
         ));
   }
 
   Future<GenerateResult> generate(int tripsId) async {
     final body = await _call(() => _dio.post<Map<String, dynamic>>(
           '/trips/$tripsId/generate',
-          options: Options(receiveTimeout: _generateTimeout),
+          options: Options(receiveTimeout: _routingTimeout),
         ));
     return GenerateResult.fromJson(body);
   }
@@ -401,7 +406,13 @@ class TripDetailController extends AutoDisposeFamilyAsyncNotifier<Trip, int> {
   Future<VisitChange> setVisited(ItineraryItem item, {required bool visited}) async {
     applyVisit(item.itineraryItemsId, visited ? DateTime.now() : null);
 
-    final change = await ref.read(visitSyncProvider).setVisited(item, visited: visited);
+    final VisitChange change;
+    try {
+      change = await ref.read(visitSyncProvider).setVisited(item, visited: visited);
+    } on ApiFailure {
+      applyVisit(item.itineraryItemsId, item.visitedAt);
+      rethrow;
+    }
     if (change is VisitSynced) applyVisit(item.itineraryItemsId, change.visitedAt);
     return change;
   }

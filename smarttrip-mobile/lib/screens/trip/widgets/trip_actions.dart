@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/error/trip_error_message.dart';
+import '../../../core/notifications/local_notification_service.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../services/trip_service.dart';
 import '../../saved_trip/trip_tersimpan_screen.dart';
@@ -37,6 +38,7 @@ Future<bool> confirmDeleteTrip(
   try {
     await ref.read(tripServiceProvider).deleteTrip(tripsId);
     ref.invalidate(savedTripsProvider);
+    ref.read(localNotificationServiceProvider).cancelTripReminders(tripsId).ignore();
     messenger.showSnackBar(SnackBar(content: Text('Trip "$title" dihapus')));
     return true;
   } catch (error) {

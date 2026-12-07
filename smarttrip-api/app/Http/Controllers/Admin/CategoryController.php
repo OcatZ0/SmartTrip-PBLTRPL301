@@ -136,7 +136,7 @@ class CategoryController extends Controller
         // FK ON DELETE RESTRICT hanya menolak hard delete; soft delete adalah
         // UPDATE, jadi pemakaian harus dicek di sini (PRD audit 2026-10-10).
         // Pivot tables only: the admin DB role reads trips through v_trips_admin, not the table.
-        $inUse = $category->places()->withTrashed()->exists()
+        $inUse = $category->places()->exists()
             || DB::table('trip_interest_category')->where('categories_id', $category->categories_id)->exists()
             || DB::table('user_default_interest_category')->where('categories_id', $category->categories_id)->exists();
 
@@ -168,7 +168,7 @@ class CategoryController extends Controller
                     'id' => $act->id,
                     'event' => $act->event,
                     'causer' => $act->causer?->name ?? 'Admin Kurator',
-                    'created_at' => $act->created_at->format('d M Y, H:i'),
+                    'created_at' => $act->created_at->timezone('Asia/Jakarta')->format('d M Y, H:i'),
                     'human_time' => $act->created_at->diffForHumans(),
                     // activitylog v5 keeps the diff in attribute_changes.
                     'old' => $act->attribute_changes?->get('old') ?? [],

@@ -33,7 +33,7 @@
                     <div class="pe-entry-head">
                         <span><b>{{ $activity->causer?->name ?? 'Sistem' }}</b> {{ $describeActivity($activity) }}</span>
                         <span class="pe-entry-badge">{{ $event['label'] }}</span>
-                        <time datetime="{{ $activity->created_at->toIso8601String() }}">{{ $activity->created_at->translatedFormat('j M Y, H.i') }}</time>
+                        <time datetime="{{ $activity->created_at->toIso8601String() }}">{{ $activity->created_at->timezone('Asia/Jakarta')->translatedFormat('j M Y, H.i') }}</time>
                     </div>
 
                     @if ($activity->event === 'created')

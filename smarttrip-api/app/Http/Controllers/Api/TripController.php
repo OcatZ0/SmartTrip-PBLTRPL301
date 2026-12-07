@@ -38,6 +38,9 @@ class TripController extends Controller
      */
     private const MAX_DAYS = 30;
 
+    // trips.budget_total is a 4-byte integer on PostgreSQL.
+    private const MAX_BUDGET = 2_147_483_647;
+
     /**
      * F011: daftar trip yang pernah dibuat user login - punya sendiri saja
      * (bukan yang dibagikan ke dia - itu GET /api/trips/shared, F016).
@@ -142,12 +145,19 @@ class TripController extends Controller
         $data = $request->validate([
             'title' => ['nullable', 'string', 'max:255'],
             'num_days' => ['required', 'integer', 'min:1', 'max:'.self::MAX_DAYS],
-            'budget_total' => ['required', 'integer', 'min:1'],
+            'budget_total' => ['required', 'integer', 'min:1', 'max:'.self::MAX_BUDGET],
             'start_date' => ['required', 'date'],
             'daily_start_time' => ['nullable', 'date_format:H:i'],
-            'daily_end_time' => ['nullable', 'date_format:H:i', 'after:daily_start_time'],
+            'daily_end_time' => ['nullable', 'date_format:H:i'],
             'has_own_hotel' => ['sometimes', 'boolean'],
         ]);
+
+        // A time left out takes the column default, so it is checked against that.
+        if (($data['daily_end_time'] ?? '19:00') <= ($data['daily_start_time'] ?? '09:00')) {
+            throw ValidationException::withMessages([
+                'daily_end_time' => ['Jam selesai harus setelah jam mulai.'],
+            ]);
+        }
 
         $trip = $request->user()->trips()->create([
             'title' => $data['title'] ?? 'Trip Batam',
@@ -464,7 +474,7 @@ class TripController extends Controller
         $data = $request->validate([
             'title' => ['sometimes', 'string', 'max:255'],
             'num_days' => ['sometimes', 'integer', 'min:1', 'max:'.self::MAX_DAYS],
-            'budget_total' => ['sometimes', 'integer', 'min:1'],
+            'budget_total' => ['sometimes', 'integer', 'min:1', 'max:'.self::MAX_BUDGET],
             'start_date' => ['sometimes', 'date'],
             'daily_start_time' => ['sometimes', 'date_format:H:i'],
             'daily_end_time' => ['sometimes', 'date_format:H:i'],

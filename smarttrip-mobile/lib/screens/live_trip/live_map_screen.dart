@@ -7,6 +7,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/error/api_failure.dart';
 import '../../core/error/trip_error_message.dart';
 import '../../core/theme/app_colors.dart';
 import '../../l10n/app_localizations.dart';
@@ -154,7 +155,13 @@ class _LiveMapScreenState extends ConsumerState<LiveMapScreen> {
   Future<void> _toggleVisit(ItineraryItem item, AppLocalizations l10n) async {
     final willVisit = !item.isVisited;
     setState(() => _selectedItemId = item.itineraryItemsId);
-    final change = await _tripController.setVisited(item, visited: willVisit);
+    final VisitChange change;
+    try {
+      change = await _tripController.setVisited(item, visited: willVisit);
+    } on ApiFailure catch (error) {
+      if (mounted) _showSnackBar(tripErrorMessage(error, l10n));
+      return;
+    }
     if (!mounted) return;
 
     final day = _currentDay();

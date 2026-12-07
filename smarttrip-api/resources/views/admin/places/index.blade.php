@@ -1195,7 +1195,7 @@
                                 <label class="form-label-custom" for="apCost" id="apCostLabel">{{ $selectedPlaceType[2] }}</label>
                                 <div class="ap-affix @error('estimated_cost_idr') is-invalid @enderror">
                                     <span>Rp</span>
-                                    <input type="number" name="estimated_cost_idr" id="apCost" min="0" step="1000" inputmode="numeric" value="{{ old('estimated_cost_idr') }}" placeholder="0" aria-describedby="apCostHint">
+                                    <input type="number" name="estimated_cost_idr" id="apCost" min="0" step="1" inputmode="numeric" value="{{ old('estimated_cost_idr') }}" placeholder="0" aria-describedby="apCostHint">
                                 </div>
                                 <p class="ap-hint mb-0" id="apCostHint">{{ $selectedPlaceType[3] }}</p>
                                 @error('estimated_cost_idr') <div class="ap-error">{{ $message }}</div> @enderror
@@ -1203,7 +1203,7 @@
                             <div>
                                 <label class="form-label-custom" for="apMinutes">Lama kunjungan</label>
                                 <div class="ap-affix @error('estimated_visit_minutes') is-invalid @enderror">
-                                    <input type="number" name="estimated_visit_minutes" id="apMinutes" min="15" max="1440" step="15" inputmode="numeric" value="{{ old('estimated_visit_minutes', 60) }}">
+                                    <input type="number" name="estimated_visit_minutes" id="apMinutes" min="15" max="1440" step="1" inputmode="numeric" value="{{ old('estimated_visit_minutes', 60) }}">
                                     <span>menit</span>
                                 </div>
                                 @error('estimated_visit_minutes') <div class="ap-error">{{ $message }}</div> @enderror

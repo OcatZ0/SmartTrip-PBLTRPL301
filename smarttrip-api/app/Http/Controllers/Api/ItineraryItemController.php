@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\ItineraryItem;
 use App\Models\Place;
+use App\Models\PlaceReview;
 use App\Models\Trip;
 use App\Services\Itinerary\ItineraryGenerator;
 use App\Services\Itinerary\SwapCandidateFinder;
@@ -111,6 +112,9 @@ class ItineraryItemController extends Controller
                     'custom_visit_minutes' => null,
                 ]);
 
+                // The review was about the old place, not this stop any more.
+                PlaceReview::where('itinerary_items_id', $itineraryItem->itinerary_items_id)->update(['itinerary_items_id' => null]);
+
                 $generator->resequenceDay($trip, $day);
             });
         } catch (RuntimeException $exception) {
@@ -155,7 +159,7 @@ class ItineraryItemController extends Controller
 
         // With "visited" the call sets the state, so a retry or a second device
         // cannot undo it; without it (older app builds) it still toggles.
-        $isVisited = $data['visited'] ?? $itineraryItem->visited_at === null;
+        $isVisited = array_key_exists('visited', $data) ? $request->boolean('visited') : $itineraryItem->visited_at === null;
 
         if ($isVisited !== ($itineraryItem->visited_at !== null)) {
             $itineraryItem->update(['visited_at' => $isVisited ? Carbon::now() : null]);

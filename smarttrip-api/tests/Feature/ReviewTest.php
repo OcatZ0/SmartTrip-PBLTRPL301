@@ -245,4 +245,24 @@ class ReviewTest extends TestCase
         $this->assertSame('Mantap', $response->json('data.reviews.0.comment'));
         $this->assertEquals(5.0, $response->json('data.rating'));
     }
+
+    public function test_a_review_linked_to_a_stop_of_a_deleted_trip_is_refused(): void
+    {
+        $user = User::factory()->create();
+        $place = $this->makePlace();
+        $trip = Trip::create([
+            'users_id' => $user->users_id, 'title' => 'Trip', 'num_days' => 1,
+            'budget_total' => 500000, 'start_date' => now()->addWeek()->toDateString(),
+        ]);
+        $day = ItineraryDay::create(['trips_id' => $trip->trips_id, 'day_number' => 1]);
+        $item = ItineraryItem::create([
+            'itinerary_days_id' => $day->itinerary_days_id, 'places_id' => $place->places_id,
+            'visit_order' => 1, 'source' => 'wishlist',
+        ]);
+        $trip->delete();
+
+        $this->withHeaders($this->authHeader($user))
+            ->postJson("/api/places/{$place->places_id}/reviews", ['rating' => 5, 'itinerary_items_id' => $item->itinerary_items_id])
+            ->assertUnprocessable();
+    }
 }

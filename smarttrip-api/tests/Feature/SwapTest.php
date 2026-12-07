@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\ItineraryDay;
 use App\Models\ItineraryItem;
 use App\Models\Place;
+use App\Models\PlaceReview;
 use App\Models\Trip;
 use App\Models\User;
 use App\Services\Itinerary\EncodedPolyline;
@@ -489,5 +490,24 @@ class SwapTest extends TestCase
 
         $this->assertNotContains('Kafe Sore', $names);
         $this->assertContains('Warung Siang', $names);
+    }
+
+    public function test_swapping_a_reviewed_stop_unlinks_its_review(): void
+    {
+        $user = User::factory()->create();
+        ['item' => $item, 'category' => $category, 'original' => $original] = $this->tripWithOneItem($user);
+        $review = PlaceReview::create([
+            'places_id' => $original->places_id, 'users_id' => $user->users_id, 'rating' => 5,
+            'itinerary_items_id' => $item->itinerary_items_id,
+        ]);
+        $alt = $this->makePlace(['name' => 'Alternatif', 'lat' => 1.1311, 'lng' => 104.0311, 'external_place_id' => 'gp-alt']);
+        $alt->categories()->attach($category->categories_id);
+        $this->fakeRoutes();
+
+        $this->withHeaders($this->authHeader($user))
+            ->patchJson("/api/itinerary-items/{$item->itinerary_items_id}", ['places_id' => $alt->places_id])
+            ->assertOk();
+
+        $this->assertNull($review->fresh()->itinerary_items_id);
     }
 }

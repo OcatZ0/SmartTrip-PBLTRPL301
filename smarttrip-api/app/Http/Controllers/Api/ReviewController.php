@@ -112,7 +112,7 @@ class ReviewController extends Controller
     {
         $item = ItineraryItem::with('day.trip')->findOrFail($itineraryItemsId);
 
-        if ($item->places_id !== $place->places_id || ! $item->day->trip->isOwnedBy($user)) {
+        if ($item->places_id !== $place->places_id || $item->day->trip?->isOwnedBy($user) !== true) {
             abort(422, 'itinerary_items_id tidak valid untuk review ini.');
         }
     }

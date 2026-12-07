@@ -364,7 +364,7 @@
                         <label for="peCost" class="pe-label">{{ $costLabel }}</label>
                         <div class="pe-box">
                             <span class="pe-prefix" aria-hidden="true">Rp</span>
-                            <input id="peCost" type="number" name="estimated_cost_idr" min="0" step="1000" inputmode="numeric" placeholder="Belum ada"
+                            <input id="peCost" type="number" name="estimated_cost_idr" min="0" step="1" inputmode="numeric" placeholder="Belum ada"
                                 value="{{ old('estimated_cost_idr', $place->estimated_cost_idr) }}">
                         </div>
                         <span class="pe-hint">{{ $costHint }}</span>
@@ -373,8 +373,8 @@
                         <label for="peMinutes" class="pe-label">Lama kunjungan</label>
                         <div class="pe-box pe-stepper">
                             <button type="button" class="pe-step" data-step="-15" aria-label="Kurangi 15 menit">&minus;</button>
-                            <input id="peMinutes" type="number" name="estimated_visit_minutes" min="15" step="15" inputmode="numeric"
-                                value="{{ old('estimated_visit_minutes', $place->estimated_visit_minutes ?? 60) }}">
+                            <input id="peMinutes" type="number" name="estimated_visit_minutes" min="15" step="1" placeholder="Belum ada" inputmode="numeric"
+                                value="{{ old('estimated_visit_minutes', $place->estimated_visit_minutes) }}">
                             <span>menit</span>
                             <button type="button" class="pe-step" data-step="15" aria-label="Tambah 15 menit">+</button>
                         </div>
@@ -441,7 +441,7 @@
                         Tandai tag sudah dicek
                     </label>
                 </div>
-                @php $attachedIds = collect(old('category_ids', $place->categories->pluck('categories_id')->all()))->map(fn ($id) => (int) $id); @endphp
+                @php $attachedIds = collect($errors->any() ? old('category_ids', []) : $place->categories->pluck('categories_id')->all())->map(fn ($id) => (int) $id); @endphp
                 <div class="pe-chips">
                     @foreach ($categories as $category)
                         <label class="pe-chip">

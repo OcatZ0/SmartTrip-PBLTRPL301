@@ -144,4 +144,19 @@ class VisitTrackingTest extends TestCase
             ->postJson("/api/itinerary-items/{$item->itinerary_items_id}/visit")
             ->assertNotFound();
     }
+
+    public function test_visited_sent_as_1_does_not_move_the_visit_time(): void
+    {
+        $user = User::factory()->create();
+        ['item' => $item] = $this->tripWithOneItem($user);
+        $headers = $this->authHeader($user);
+        $url = "/api/itinerary-items/{$item->itinerary_items_id}/visit";
+
+        $first = $this->withHeaders($headers)->postJson($url, ['visited' => 1])->assertOk()->json('visited_at');
+        $this->travel(5)->minutes();
+        $second = $this->withHeaders($headers)->postJson($url, ['visited' => '1'])->assertOk()->json('visited_at');
+
+        $this->assertNotNull($first);
+        $this->assertSame($first, $second);
+    }
 }

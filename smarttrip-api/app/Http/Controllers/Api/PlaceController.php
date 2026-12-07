@@ -25,6 +25,12 @@ class PlaceController extends Controller
     #[Unauthenticated]
     public function index(Request $request)
     {
+        $request->validate([
+            'search' => ['nullable', 'string'],
+            'category' => ['nullable', 'string'],
+            'type' => ['nullable', 'string'],
+            'kecamatan' => ['nullable', 'string'],
+        ]);
         $perPage = min(max((int) $request->integer('per_page', 20), 1), 50);
 
         $query = Place::query()

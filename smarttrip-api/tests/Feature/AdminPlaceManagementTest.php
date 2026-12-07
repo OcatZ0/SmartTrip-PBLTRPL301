@@ -389,4 +389,17 @@ class AdminPlaceManagementTest extends TestCase
 
         $this->assertDatabaseHas('activity_log', ['event' => 'created', 'causer_id' => $admin->users_id]);
     }
+
+    public function test_the_edit_page_accepts_any_whole_price_and_leaves_an_unknown_visit_length_empty(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $place = Place::create(['name' => 'Pantai', 'type' => 'attraction', 'lat' => 1.1, 'lng' => 104.0, 'address' => 'Nongsa', 'source' => 'manual', 'estimated_cost_idr' => 12500]);
+
+        $response = $this->actingAs($admin)->get("/admin/places/{$place->places_id}/edit");
+
+        $response->assertOk();
+        $response->assertSee('name="estimated_cost_idr" min="0" step="1"', false);
+        $response->assertSee('name="estimated_visit_minutes" min="15" step="1" placeholder="Belum ada"', false);
+        $this->assertDoesNotMatchRegularExpression('/name="estimated_visit_minutes"[^>]*value="60"/s', $response->getContent());
+    }
 }

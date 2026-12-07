@@ -345,7 +345,7 @@ class PlaceController extends Controller
                     'id' => $act->id,
                     'event' => $act->event,
                     'causer' => $act->causer?->name ?? 'Admin Kurator',
-                    'created_at' => $act->created_at->format('d M Y, H:i'),
+                    'created_at' => $act->created_at->timezone('Asia/Jakarta')->format('d M Y, H:i'),
                     'human_time' => $act->created_at->diffForHumans(),
                     // activitylog v5 keeps the diff in attribute_changes.
                     'old' => $act->attribute_changes?->get('old') ?? [],

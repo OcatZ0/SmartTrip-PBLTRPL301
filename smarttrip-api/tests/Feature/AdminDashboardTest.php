@@ -313,14 +313,15 @@ class AdminDashboardTest extends TestCase
     public function test_it_lists_the_most_wishlisted_places_in_order(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
-        $owner = User::factory()->create();
-        $trip = Trip::create(['users_id' => $owner->users_id, 'title' => 'T', 'num_days' => 1, 'budget_total' => 500000, 'start_date' => now()->addWeek()->toDateString()]);
-        $anotherTrip = Trip::create(['users_id' => $owner->users_id, 'title' => 'T2', 'num_days' => 1, 'budget_total' => 500000, 'start_date' => now()->addWeek()->toDateString()]);
+        $user = User::factory()->create();
+        $anotherUser = User::factory()->create();
         $popular = $this->makePlace(['name' => 'Populer', 'estimated_cost_idr' => 0, 'category_tags_reviewed' => true]);
         $lessPopular = $this->makePlace(['name' => 'Kurang Populer', 'external_place_id' => 'gp-2', 'estimated_cost_idr' => 0, 'category_tags_reviewed' => true]);
         $this->makePlace(['name' => 'Tidak Pernah Diwishlist', 'external_place_id' => 'gp-3', 'estimated_cost_idr' => 0, 'category_tags_reviewed' => true]);
-        TripWishlistPlace::create(['trips_id' => $trip->trips_id, 'places_id' => $popular->places_id]);
-        TripWishlistPlace::create(['trips_id' => $anotherTrip->trips_id, 'places_id' => $popular->places_id]);
+        // The heart button in the app; a trip's must-visit list does not count.
+        $user->wishlistPlaces()->attach([$popular->places_id, $lessPopular->places_id]);
+        $anotherUser->wishlistPlaces()->attach($popular->places_id);
+        $trip = Trip::create(['users_id' => $user->users_id, 'title' => 'T', 'num_days' => 1, 'budget_total' => 500000, 'start_date' => now()->addWeek()->toDateString()]);
         TripWishlistPlace::create(['trips_id' => $trip->trips_id, 'places_id' => $lessPopular->places_id]);
 
         $response = $this->actingAs($admin)->get('/admin/dashboard');

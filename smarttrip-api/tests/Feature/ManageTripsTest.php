@@ -418,4 +418,25 @@ class ManageTripsTest extends TestCase
 
         $this->assertDatabaseCount('trips', 0);
     }
+
+    public function test_a_start_time_after_the_default_end_is_refused_without_an_end_time(): void
+    {
+        $user = User::factory()->create();
+
+        $this->withHeaders($this->authHeader($user))->postJson('/api/trips', [
+            'num_days' => 2, 'budget_total' => 500000, 'start_date' => now()->addWeek()->toDateString(),
+            'daily_start_time' => '20:00',
+        ])->assertUnprocessable()->assertJsonValidationErrors('daily_end_time');
+
+        $this->assertDatabaseCount('trips', 0);
+    }
+
+    public function test_a_budget_past_the_column_limit_is_refused(): void
+    {
+        $user = User::factory()->create();
+
+        $this->withHeaders($this->authHeader($user))->postJson('/api/trips', [
+            'num_days' => 2, 'budget_total' => 3000000000, 'start_date' => now()->addWeek()->toDateString(),
+        ])->assertUnprocessable()->assertJsonValidationErrors('budget_total');
+    }
 }

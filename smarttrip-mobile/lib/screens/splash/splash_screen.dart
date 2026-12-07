@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../core/auth/session_controller.dart';
+import '../../core/error/trip_error_message.dart';
 import '../../core/theme/app_tokens.dart';
+import '../../l10n/app_localizations.dart';
+import '../../widgets/load_error_view.dart';
 
 /// Becomes true once the splash animation has played through. The router
 /// keeps the app on the splash until both this and session restore are done,
@@ -105,6 +109,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
+    final session = ref.watch(sessionControllerProvider);
+    final splashDone = ref.watch(splashFinishedProvider);
     final wordmarkStyle = Theme.of(context).textTheme.titleLarge?.copyWith(
       color: tokens.accent,
       fontWeight: FontWeight.w800,
@@ -147,6 +153,16 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                     child: Text('SmartTrip', style: wordmarkStyle),
                   ),
                 ),
+                if (session.hasError && !session.isLoading && splashDone)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 48,
+                    child: LoadErrorView(
+                      message: tripErrorMessage(session.error!, AppLocalizations.of(context)),
+                      onRetry: () => ref.invalidate(sessionControllerProvider),
+                    ),
+                  ),
               ],
             ),
           );

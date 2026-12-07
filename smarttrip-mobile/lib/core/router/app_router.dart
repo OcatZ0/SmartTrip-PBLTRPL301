@@ -52,6 +52,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         return AppRoutes.isInvite(location) ? carrying(AppRoutes.splash, location) : AppRoutes.splash;
       }
 
+      // The stored login could not be checked (offline, server down): wait
+      // on the splash, which offers a retry.
+      if (session.hasError) {
+        return location == AppRoutes.splash ? null : AppRoutes.splash;
+      }
+
       // Let the launch animation finish before leaving the splash.
       if (location == AppRoutes.splash && !ref.read(splashFinishedProvider)) {
         return null;

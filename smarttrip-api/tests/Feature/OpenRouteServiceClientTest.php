@@ -7,6 +7,7 @@ use App\Services\Itinerary\OpenRouteServiceClient;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\RateLimiter;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -72,5 +73,59 @@ class OpenRouteServiceClientTest extends TestCase
         $this->expectExceptionMessage('Layanan rute sedang ramai, coba lagi dalam 1 menit.');
 
         (new OpenRouteServiceClient)->computeRoute([['lat' => 1.1, 'lng' => 104.0], ['lat' => 1.2, 'lng' => 104.1]]);
+    }
+
+    public function test_calls_past_the_servers_minute_quota_are_refused_without_asking(): void
+    {
+        Http::fake(['api.heigit.org/openrouteservice/*' => Http::response(['error' => 'unused'], 500)]);
+        for ($call = 0; $call < 38; $call++) {
+            RateLimiter::hit('openrouteservice', 60);
+        }
+
+        $this->expectExceptionMessage('Layanan rute sedang ramai, coba lagi dalam 1 menit.');
+
+        try {
+            (new OpenRouteServiceClient)->computeRoute([['lat' => 1.1, 'lng' => 104.0], ['lat' => 1.2, 'lng' => 104.1]]);
+        } finally {
+            Http::assertNothingSent();
+        }
+    }
+
+    public function test_several_routes_go_out_together_and_keep_their_keys(): void
+    {
+        Http::fake(function ($request) {
+            $first = $request->data()['coordinates'][0][1];
+
+            return $first === 1.5
+                ? Http::response(['error' => 'no route'], 404)
+                : Http::response(['features' => [['geometry' => ['coordinates' => [[104.0, $first], [104.1, 1.2]]],
+                    'properties' => ['segments' => [['duration' => 60]], 'way_points' => [0, 1]]]]]);
+        });
+
+        $routes = (new OpenRouteServiceClient)->computeRoutes([
+            3 => [['lat' => 1.1, 'lng' => 104.0], ['lat' => 1.2, 'lng' => 104.1]],
+            7 => [['lat' => 1.5, 'lng' => 104.0], ['lat' => 1.2, 'lng' => 104.1]],
+        ]);
+
+        $this->assertSame([3, 7], array_keys($routes));
+        $this->assertCount(1, $routes[3]);
+        $this->assertSame([], $routes[7]);
+        Http::assertSentCount(2);
+    }
+
+    public function test_a_batch_larger_than_the_quota_left_is_refused_without_asking(): void
+    {
+        Http::fake();
+        for ($call = 0; $call < 37; $call++) {
+            RateLimiter::hit('openrouteservice', 60);
+        }
+
+        $routes = (new OpenRouteServiceClient)->computeRoutes([
+            [['lat' => 1.1, 'lng' => 104.0], ['lat' => 1.2, 'lng' => 104.1]],
+            [['lat' => 1.3, 'lng' => 104.0], ['lat' => 1.2, 'lng' => 104.1]],
+        ]);
+
+        $this->assertContainsOnlyInstancesOf(RuntimeException::class, $routes);
+        Http::assertNothingSent();
     }
 }

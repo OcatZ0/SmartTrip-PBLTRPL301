@@ -114,4 +114,16 @@ class DiscoveryRunTest extends TestCase
 
         Queue::assertNothingPushed();
     }
+
+    public function test_a_run_already_marked_failed_does_not_start_when_the_worker_comes_back(): void
+    {
+        Http::fake();
+        $run = DiscoveryRun::create(['status' => 'failed', 'total_steps' => 36, 'error' => 'Worker queue tidak mengambil Discovery ini.']);
+
+        (new RunPlaceDiscovery($run))->handle(app(PlaceDiscoveryService::class));
+
+        $this->assertSame('failed', $run->fresh()->status);
+        $this->assertSame('Worker queue tidak mengambil Discovery ini.', $run->fresh()->error);
+        Http::assertNothingSent();
+    }
 }

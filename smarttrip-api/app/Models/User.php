@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Http\Request;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\URL;
 use Laravel\Sanctum\HasApiTokens;
@@ -74,6 +75,28 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $appends = ['has_password'];
+
+    // PostgreSQL compares text case-sensitively, so Andi@Gmail.com and andi@gmail.com would be two accounts.
+    protected function email(): Attribute
+    {
+        return Attribute::set(fn (?string $value) => self::normalizeEmail($value));
+    }
+
+    public static function normalizeEmail(?string $email): ?string
+    {
+        return $email === null ? null : mb_strtolower(trim($email));
+    }
+
+    /**
+     * Lowercases the request's email before it is validated or looked up, so
+     * every login, reset and invite finds the stored (lowercase) address.
+     */
+    public static function normalizeRequestEmail(Request $request): void
+    {
+        if ($request->has('email')) {
+            $request->merge(['email' => self::normalizeEmail((string) $request->input('email'))]);
+        }
+    }
 
     protected function hasPassword(): Attribute
     {
@@ -145,11 +168,6 @@ class User extends Authenticatable
     public function trips(): HasMany
     {
         return $this->hasMany(Trip::class, 'users_id');
-    }
-
-    public function placeReviews(): HasMany
-    {
-        return $this->hasMany(PlaceReview::class, 'users_id');
     }
 
     public function sharedTrips(): BelongsToMany

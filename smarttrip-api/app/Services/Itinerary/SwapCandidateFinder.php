@@ -111,15 +111,7 @@ class SwapCandidateFinder
             ];
         }
 
-        $weights = [
-            'kategori' => (float) $trip->weight_kategori,
-            'jarak' => (float) $trip->weight_jarak,
-            'anggaran' => (float) $trip->weight_anggaran,
-            'rating' => (float) $trip->weight_rating,
-        ];
-        $isBenefit = ['kategori' => true, 'jarak' => false, 'anggaran' => false, 'rating' => true];
-
-        $scores = Topsis::rank($matrix, $weights, $isBenefit);
+        $scores = Topsis::rank($matrix, $trip->topsisWeights(), Topsis::PLACE_IS_BENEFIT);
 
         return $candidates
             ->map(fn (Place $place) => ['place' => $place, 'topsis_score' => $scores[$place->places_id]])

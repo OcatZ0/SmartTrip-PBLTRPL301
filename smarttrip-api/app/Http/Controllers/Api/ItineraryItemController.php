@@ -8,6 +8,7 @@ use App\Models\Place;
 use App\Models\Trip;
 use App\Services\Itinerary\ItineraryGenerator;
 use App\Services\Itinerary\SwapCandidateFinder;
+use App\Services\Places\OpeningHours;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -84,6 +85,15 @@ class ItineraryItemController extends Controller
 
         $newPlace = Place::findOrFail($data['places_id']);
 
+        // Any place may be picked by hand (topsis_score null), but not one closed that day: the day's clock could not be planned.
+        $weekday = Carbon::parse($trip->start_date)->addDays($day->day_number - 1)->dayOfWeekIso;
+        if (OpeningHours::isOpenOn($newPlace->opening_hours, $weekday) === false) {
+            return response()->json([
+                'message' => 'Tempat ini tutup pada hari itu.',
+                'errors' => ['places_id' => ['Tempat ini tutup pada hari itu.']],
+            ], 422);
+        }
+
         $topsisScore = $finder->scoreFor($itineraryItem, $newPlace);
 
         try {
@@ -127,13 +137,12 @@ class ItineraryItemController extends Controller
      * F013 (docs/prd design spec Section 8 & 12) - tandai kunjungan sebuah
      * stop. Dipanggil otomatis dari mobile saat geofence entry terpicu, atau
      * manual (tombol/long-press di peta) kalau geofence tidak kepicu.
-     * Toggle: server tidak percaya body request untuk menentukan status -
-     * kalau sudah visited maka request ini membatalkannya (set null),
-     * kalau belum maka menandainya visited (set now()). Tidak ada
+     * Body {"visited": true|false} sets the state (safe to repeat); without
+     * it the call toggles, for app builds from before 2026-12-07. Tidak ada
      * verifikasi lokasi device di sisi server (bukan sistem anti-fraud,
      * cuma buat visualisasi progres - lihat Section 8).
      */
-    #[Endpoint('Tandai dikunjungi', 'Langkah 5. Bolak-balik: memanggil lagi membatalkan tanda kunjungan.')]
+    #[Endpoint('Tandai dikunjungi', 'Langkah 5. visited: true menandai, false membatalkan; aman diulang. Tanpa visited, memanggil lagi membatalkan tanda kunjungan.')]
     public function visit(Request $request, ItineraryItem $itineraryItem)
     {
         $trip = $this->tripOf($itineraryItem);
@@ -142,9 +151,15 @@ class ItineraryItemController extends Controller
             abort(403);
         }
 
-        $itineraryItem->update([
-            'visited_at' => $itineraryItem->visited_at ? null : Carbon::now(),
-        ]);
+        $data = $request->validate(['visited' => ['sometimes', 'boolean']]);
+
+        // With "visited" the call sets the state, so a retry or a second device
+        // cannot undo it; without it (older app builds) it still toggles.
+        $isVisited = $data['visited'] ?? $itineraryItem->visited_at === null;
+
+        if ($isVisited !== ($itineraryItem->visited_at !== null)) {
+            $itineraryItem->update(['visited_at' => $isVisited ? Carbon::now() : null]);
+        }
 
         return response()->json([
             'itinerary_items_id' => $itineraryItem->itinerary_items_id,

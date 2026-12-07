@@ -26,7 +26,9 @@ class GeminiKeywordSuggestionClient
     public function suggest(Place $place): array
     {
         $model = config('services.gemini.model');
-        $type = match ($place->type) { 'culinary' => 'tempat makan', 'lodging' => 'penginapan', default => 'tempat wisata' };
+        $type = match ($place->type) {
+            'culinary' => 'tempat makan', 'lodging' => 'penginapan', default => 'tempat wisata'
+        };
         $placeText = implode(', ', array_filter([$place->name, $place->kecamatan, 'Batam']));
         $categories = $place->categories->pluck('name_id')->join(', ');
         $description = trim((string) ($place->description_override ?: $place->description_id));

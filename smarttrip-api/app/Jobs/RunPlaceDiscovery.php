@@ -35,7 +35,16 @@ class RunPlaceDiscovery implements ShouldQueue
         set_time_limit($this->timeout);
 
         $run = $this->run;
-        $run->update(['status' => 'running', 'started_at' => now()]);
+        // Claimed only while still queued: a run already marked stale (worker was down) must not
+        // start late next to the one the admin started after it.
+        $isClaimed = DiscoveryRun::whereKey($run->getKey())->where('status', 'queued')
+            ->update(['status' => 'running', 'started_at' => now()]) === 1;
+        if (! $isClaimed) {
+            Log::warning('Discovery run skipped, no longer queued', ['discovery_runs_id' => $run->discovery_runs_id]);
+
+            return;
+        }
+        $run->refresh();
         Log::info('Discovery started', ['discovery_runs_id' => $run->discovery_runs_id]);
 
         $log = [];

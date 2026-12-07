@@ -54,6 +54,9 @@ class _LiveMapScreenState extends ConsumerState<LiveMapScreen> {
   bool _isStarting = false;
   bool _didResumeCheck = false;
 
+  // The map rebuilds on every GPS step; a road is decoded once.
+  final _decodedRoads = <String, List<LatLng>>{};
+
   LiveTrackingService get _tracking => ref.read(liveTrackingServiceProvider);
 
   @override
@@ -277,6 +280,8 @@ class _LiveMapScreenState extends ConsumerState<LiveMapScreen> {
     ];
   }
 
+  List<LatLng> _road(String encoded) => _decodedRoads.putIfAbsent(encoded, () => decodePolyline(encoded));
+
   List<Polyline> _polylines(ItineraryDay day, TripHotel? hotel) {
     final polylines = <Polyline>[];
     var previous = hotel == null ? null : LatLng(hotel.lat, hotel.lng);
@@ -288,7 +293,7 @@ class _LiveMapScreenState extends ConsumerState<LiveMapScreen> {
       final destination = LatLng(place.lat, place.lng);
       final encoded = item.polylineToHere;
       final hasRoute = encoded != null && encoded.isNotEmpty;
-      final points = hasRoute ? decodePolyline(encoded) : [?previous, destination];
+      final points = hasRoute ? _road(encoded) : [?previous, destination];
 
       if (points.length >= 2) {
         polylines.add(Polyline(
@@ -310,7 +315,7 @@ class _LiveMapScreenState extends ConsumerState<LiveMapScreen> {
       final hasRoute = toEnd != null && toEnd.isNotEmpty;
       final allVisited = day.items.every((item) => item.isVisited);
       polylines.add(Polyline(
-        points: hasRoute ? decodePolyline(toEnd) : [previous, LatLng(end.lat, end.lng)],
+        points: hasRoute ? _road(toEnd) : [previous, LatLng(end.lat, end.lng)],
         strokeWidth: 5,
         color: allVisited ? _visitedLine : AppColors.sea600.withValues(alpha: 0.55),
         pattern: hasRoute ? const StrokePattern.solid() : StrokePattern.dashed(segments: const [16, 10]),

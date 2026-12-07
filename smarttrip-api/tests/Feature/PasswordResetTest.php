@@ -174,4 +174,45 @@ class PasswordResetTest extends TestCase
         $this->assertStringContainsString('Buka aplikasi SmartTrip', $page);
         $this->assertStringNotContainsString('Masuk ke Panel Admin', $page);
     }
+
+    public function test_changing_the_password_logs_out_the_other_devices(): void
+    {
+        $user = User::factory()->create(['password' => bcrypt('oldpassword123')]);
+        $current = $user->createToken('this phone')->plainTextToken;
+        $user->createToken('lost phone');
+
+        $this->withToken($current)->putJson('/api/auth/password', [
+            'current_password' => 'oldpassword123',
+            'password' => 'newpassword123',
+            'password_confirmation' => 'newpassword123',
+        ])->assertOk();
+
+        $this->assertSame(['this phone'], $user->tokens()->pluck('name')->all());
+    }
+
+    public function test_resetting_the_password_logs_out_every_device(): void
+    {
+        Mail::fake();
+        $user = User::factory()->create(['email' => 'wisatawan@example.com']);
+        $user->createToken('lost phone');
+
+        $this->postJson('/api/auth/forgot-password', ['email' => 'Wisatawan@Example.com'])->assertOk();
+
+        $url = null;
+        Mail::assertSent(PasswordResetMail::class, function (PasswordResetMail $mail) use (&$url) {
+            $url = $mail->resetUrl;
+
+            return true;
+        });
+        parse_str(parse_url($url, PHP_URL_QUERY), $query);
+
+        $this->post('/auth/reset-password', [
+            'email' => $query['email'],
+            'token' => $query['token'],
+            'password' => 'brandnewpassword',
+            'password_confirmation' => 'brandnewpassword',
+        ])->assertOk();
+
+        $this->assertSame(0, $user->tokens()->count());
+    }
 }

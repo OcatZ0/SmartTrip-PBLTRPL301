@@ -203,7 +203,15 @@ class ItineraryGenerator
         // while OpenRouteService answers; a failure still writes nothing.
         $routed = [];
         foreach ($days as $dayNumber => $day) {
-            $routed[$dayNumber] = $this->routeDay($day, $starts[$dayNumber], $ends[$dayNumber]);
+            $routed[$dayNumber] = $this->orderDay($day, $starts[$dayNumber], $ends[$dayNumber]);
+        }
+        $routes = $this->routesClient->computeRoutes(array_filter(array_map(fn (array $day) => $day['waypoints'], $routed)));
+        foreach ($routed as $dayNumber => $day) {
+            $legs = $routes[$dayNumber] ?? [];
+            if ($legs instanceof RuntimeException) {
+                throw $legs;
+            }
+            $routed[$dayNumber]['legs'] = $legs;
         }
 
         // The day rows stay: they hold where each day starts and ends.
@@ -304,15 +312,7 @@ class ItineraryGenerator
             ];
         }
 
-        $weights = [
-            'kategori' => (float) $trip->weight_kategori,
-            'jarak' => (float) $trip->weight_jarak,
-            'anggaran' => (float) $trip->weight_anggaran,
-            'rating' => (float) $trip->weight_rating,
-        ];
-        $isBenefit = ['kategori' => true, 'jarak' => false, 'anggaran' => false, 'rating' => true];
-
-        $scores = Topsis::rank($matrix, $weights, $isBenefit);
+        $scores = Topsis::rank($matrix, $trip->topsisWeights(), Topsis::PLACE_IS_BENEFIT);
 
         $pool = $places->map(fn (Place $place) => [
             'places_id' => $place->places_id,
@@ -543,12 +543,7 @@ class ItineraryGenerator
             }
         }
 
-        if ($this->coversLunch($clock) && ! collect($stops)->contains('lunch', true)) {
-            $withRoom = $stops + [self::LUNCH_ROOM => self::lunchRoom()];
-            if ($this->plan($withRoom, $start, $end, $clock)['feasible']) {
-                $stops = $withRoom;
-            }
-        }
+        $stops = $this->withLunchRoomIfFits($stops, $start, $end, $clock);
 
         foreach ($candidates as $candidate) {
             if ($candidate['type'] === 'culinary' && $this->culinaryCount($stops) >= self::MAX_CULINARY_PER_DAY) {
@@ -572,6 +567,21 @@ class ItineraryGenerator
     private static function lunchRoom(): array
     {
         return ['lat' => null, 'lng' => null, 'visit_minutes' => self::LUNCH_MINUTES, 'opening_hours' => null, 'lunch' => true];
+    }
+
+    /**
+     * Adds a free lunch hour when the day covers lunch, no stop in it is
+     * lunch, and the day still plans on time with it.
+     */
+    private function withLunchRoomIfFits(array $stops, array $start, array $end, array $clock): array
+    {
+        if (! $this->coversLunch($clock) || collect($stops)->contains('lunch', true)) {
+            return $stops;
+        }
+
+        $withRoom = $stops + [self::LUNCH_ROOM => self::lunchRoom()];
+
+        return $this->plan($withRoom, $start, $end, $clock)['feasible'] ? $withRoom : $stops;
     }
 
     /**
@@ -666,6 +676,41 @@ class ItineraryGenerator
      */
     public function resequenceDay(Trip $trip, ItineraryDay $day): array
     {
+        $sequence = $this->sequence($trip, $day);
+
+        return $this->applySequence($trip, $day, $sequence, $sequence['waypoints'] === [] ? [] : $this->routesClient->computeRoute($sequence['waypoints']));
+    }
+
+    /**
+     * resequenceDay for several days, their routes asked for together (a
+     * new hotel or start point). A day whose route fails keeps its order and
+     * loses its roads, which start at the old point; the app then draws
+     * straight lines.
+     *
+     * @param  Collection<int, ItineraryDay>  $days
+     */
+    public function resequenceDays(Trip $trip, Collection $days): void
+    {
+        $sequences = $days->mapWithKeys(fn (ItineraryDay $day) => [$day->itinerary_days_id => $this->sequence($trip, $day)])->all();
+        $routes = $this->routesClient->computeRoutes(array_filter(array_map(fn (array $sequence) => $sequence['waypoints'], $sequences)));
+
+        foreach ($days as $day) {
+            $legs = $routes[$day->itinerary_days_id] ?? [];
+            if ($legs instanceof RuntimeException) {
+                $day->update(['polyline_to_end' => null]);
+                $day->items()->update(['polyline_to_here' => null]);
+
+                continue;
+            }
+            $this->applySequence($trip, $day, $sequences[$day->itinerary_days_id], $legs);
+        }
+    }
+
+    /**
+     * @return array{items: Collection<int, ItineraryItem>, order: array<int, int>, waypoints: array<int, array{lat: float, lng: float}>, wait_minutes: int, busy_minutes: int}
+     */
+    private function sequence(Trip $trip, ItineraryDay $day): array
+    {
         $day->loadMissing(['startPlace', 'endPlace']);
         $start = $day->startPoint();
         $end = $day->endPoint();
@@ -678,7 +723,16 @@ class ItineraryGenerator
         $busyMinutes = $schedule === null ? 0 : array_sum(array_column($schedule['stops'], 'visit_minutes'));
 
         $waypoints = $order === [] ? [] : array_merge([$start], array_map(fn ($key) => $keyed[$key], $order), [$end]);
-        $legs = $order === [] ? [] : $this->routesClient->computeRoute($waypoints);
+
+        return ['items' => $items, 'order' => $order, 'waypoints' => $waypoints, 'wait_minutes' => $waitMinutes, 'busy_minutes' => $busyMinutes];
+    }
+
+    /**
+     * @return array{padat: bool}
+     */
+    private function applySequence(Trip $trip, ItineraryDay $day, array $sequence, array $legs): array
+    {
+        ['items' => $items, 'order' => $order, 'wait_minutes' => $waitMinutes, 'busy_minutes' => $busyMinutes] = $sequence;
         $day->update(['polyline_to_end' => $legs[count($order)]['polyline'] ?? null]);
 
         $visitMinutesByItem = $items->keyBy('itinerary_items_id');
@@ -743,11 +797,8 @@ class ItineraryGenerator
         for ($round = 0; $round < 4; $round++) {
             unset($stops[self::LUNCH_ROOM]);
             $stops = $this->withLunch($stops, $start, $end, $clock);
-            if ($stops !== [] && $this->coversLunch($clock) && ! collect($stops)->contains('lunch', true)) {
-                $withRoom = $stops + [self::LUNCH_ROOM => self::lunchRoom()];
-                if ($this->plan($withRoom, $start, $end, $clock)['feasible']) {
-                    $stops = $withRoom;
-                }
+            if ($stops !== []) {
+                $stops = $this->withLunchRoomIfFits($stops, $start, $end, $clock);
             }
 
             $plan = $this->plan($stops, $start, $end, $clock);
@@ -773,21 +824,21 @@ class ItineraryGenerator
     }
 
     /**
-     * The day's stops in visiting order with their roads from OpenRouteService.
+     * The day's stops in visiting order and the waypoints to route them
+     * (none for a day without stops).
      *
-     * @return array{stops: array<int, array<string, mixed>>, legs: array<int, array{duration_seconds: int, polyline: string}>, wait_minutes: int}
+     * @return array{stops: array<int, array<string, mixed>>, waypoints: array<int, array{lat: float, lng: float}>, wait_minutes: int, busy_minutes: int}
      */
-    private function routeDay(array $day, array $start, array $end): array
+    private function orderDay(array $day, array $start, array $end): array
     {
         ['stops' => $settled, 'plan' => $plan] = $this->settledPlan($day['stops'], $start, $end, $day['clock']);
         $busyMinutes = array_sum(array_column($settled, 'visit_minutes'));
         unset($settled[self::LUNCH_ROOM]);
         $orderedStops = array_values($settled);
 
-        $waypoints = array_merge([$start], array_map(fn ($stop) => ['lat' => $stop['lat'], 'lng' => $stop['lng']], $orderedStops), [$end]);
-        $legs = $orderedStops === [] ? [] : $this->routesClient->computeRoute($waypoints);
+        $waypoints = $orderedStops === [] ? [] : array_merge([$start], array_map(fn ($stop) => ['lat' => $stop['lat'], 'lng' => $stop['lng']], $orderedStops), [$end]);
 
-        return ['stops' => $orderedStops, 'legs' => $legs, 'wait_minutes' => $plan['wait_minutes'], 'busy_minutes' => $busyMinutes];
+        return ['stops' => $orderedStops, 'waypoints' => $waypoints, 'wait_minutes' => $plan['wait_minutes'], 'busy_minutes' => $busyMinutes];
     }
 
     private function persistDay(Trip $trip, ItineraryDay $itineraryDay, bool $tidakMuat, array $routed): array

@@ -282,7 +282,7 @@ class TripController extends Controller
             ]);
         });
 
-        $this->resequenceDaysWithStops($trip, $generator);
+        $generator->resequenceDays($trip, $trip->days()->whereHas('items')->get());
 
         return response()->json($this->withDays($trip->fresh()));
     }
@@ -324,7 +324,7 @@ class TripController extends Controller
         $day->update($changes);
 
         if ($day->items()->exists()) {
-            $this->resequence($generator, $trip, $day);
+            $generator->resequenceDays($trip, collect([$day]));
         }
 
         return response()->json($this->withDays($trip->fresh()));
@@ -368,24 +368,6 @@ class TripController extends Controller
             "{$side}_lat" => $point['custom_lat'],
             "{$side}_lng" => $point['custom_lng'],
         ];
-    }
-
-    private function resequenceDaysWithStops(Trip $trip, ItineraryGenerator $generator): void
-    {
-        $trip->days()->whereHas('items')->get()->each(fn (ItineraryDay $day) => $this->resequence($generator, $trip, $day));
-    }
-
-    /**
-     * A failed route call leaves the day's order as it was; the new start and
-     * end are already saved and the next generate uses them.
-     */
-    private function resequence(ItineraryGenerator $generator, Trip $trip, ItineraryDay $day): void
-    {
-        try {
-            $generator->resequenceDay($trip, $day);
-        } catch (RuntimeException) {
-            // OpenRouteService unreachable or over quota.
-        }
     }
 
     /**

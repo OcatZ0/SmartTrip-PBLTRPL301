@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Password;
@@ -21,6 +22,8 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
+        User::normalizeRequestEmail($request);
+
         $credentials = $request->validate([
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
@@ -65,6 +68,7 @@ class AuthController extends Controller
      */
     public function sendResetLink(Request $request)
     {
+        User::normalizeRequestEmail($request);
         $request->validate(['email' => ['required', 'string', 'email']]);
 
         Password::sendResetLink($request->only('email'));

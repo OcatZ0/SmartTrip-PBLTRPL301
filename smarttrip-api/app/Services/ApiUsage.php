@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -40,7 +41,7 @@ class ApiUsage
     /**
      * When today's count starts again, for the dashboard.
      */
-    public static function resetsAt(string $api): \Illuminate\Support\Carbon
+    public static function resetsAt(string $api): Carbon
     {
         return now(self::TIME_ZONES[$api] ?? 'UTC')->addDay()->startOfDay();
     }

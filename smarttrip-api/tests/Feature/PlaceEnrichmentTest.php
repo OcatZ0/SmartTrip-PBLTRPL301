@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Place;
 use App\Services\Places\PlaceEnrichmentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use Tests\TestCase;
@@ -211,6 +212,23 @@ class PlaceEnrichmentTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_a_place_gemini_could_not_fill_is_not_asked_again_on_the_next_run(): void
+    {
+        $this->fakeGemini([
+            'description_id' => null, 'description_en' => null, 'category_tags' => [],
+            'estimated_visit_minutes' => null, 'is_outdoor' => null, 'estimated_cost_idr' => null,
+        ]);
+        $place = $this->makePlace(['name' => 'Warung Tak Dikenal']);
+
+        $this->artisan('places:enrich', ['--sleep' => 0])->assertExitCode(0);
+        $this->artisan('places:enrich', ['--sleep' => 0])
+            ->expectsOutput('Tidak ada tempat yang perlu di-enrich.')
+            ->assertExitCode(0);
+        $this->artisan('places:enrich', ['--sleep' => 0, '--place' => $place->places_id])->assertExitCode(0);
+
+        Http::assertSentCount(2);
+    }
+
     public function test_an_enriched_hotel_is_not_sent_to_gemini_again(): void
     {
         Http::fake();
@@ -394,7 +412,7 @@ class PlaceEnrichmentTest extends TestCase
     private function fakeGeminiAndGoogle(int $searchesLeft): void
     {
         config(['services.serpapi.api_key' => 'serp-key', 'services.serpapi.reserve' => 50]);
-        Http::fake(function (\Illuminate\Http\Client\Request $request) use ($searchesLeft) {
+        Http::fake(function (Request $request) use ($searchesLeft) {
             $url = $request->url();
             if (str_contains($url, 'serpapi.com/account')) {
                 return Http::response(['total_searches_left' => $searchesLeft]);

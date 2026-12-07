@@ -41,7 +41,6 @@ class AdminPlacePhotoTest extends TestCase
         return (string) ob_get_clean();
     }
 
-
     public function test_the_admin_can_upload_photos_and_the_first_becomes_the_catalog_thumbnail(): void
     {
         $response = $this->actingAs($this->admin)->post("/admin/places/{$this->place->places_id}/photos", [
@@ -71,8 +70,6 @@ class AdminPlacePhotoTest extends TestCase
         $response->assertSessionHasErrors('photos.0');
         $this->assertSame(0, $this->place->photos()->count());
     }
-
-
 
     private function googleImage(int $position): array
     {
@@ -224,6 +221,43 @@ class AdminPlacePhotoTest extends TestCase
         $this->assertSame($photo->photo_url, $this->place->fresh()->photo_url);
     }
 
+    public function test_a_redirect_to_the_local_network_is_refused(): void
+    {
+        Http::fake(['93.184.216.34/*' => Http::response('', 302, ['Location' => 'http://127.0.0.1/admin.jpg'])]);
+
+        $this->actingAs($this->admin)->post(route('admin.places.photos.link.store', $this->place), $this->linkPayload())
+            ->assertRedirect()
+            ->assertSessionHas('error', 'Alamat gambar harus dari internet, bukan jaringan lokal.');
+
+        Http::assertSentCount(1);
+        $this->assertSame(0, $this->place->photos()->count());
+    }
+
+    public function test_a_redirect_to_another_public_address_is_followed(): void
+    {
+        Http::fake([
+            '93.184.216.34/*' => Http::response('', 301, ['Location' => 'http://93.184.216.35/masjid.jpg']),
+            '93.184.216.35/*' => Http::response($this->jpegBytes(400, 300)),
+        ]);
+
+        $this->actingAs($this->admin)->post(route('admin.places.photos.link.store', $this->place), $this->linkPayload())
+            ->assertRedirect()
+            ->assertSessionHas('status');
+
+        $this->assertSame(1, $this->place->photos()->count());
+    }
+
+    public function test_an_image_with_too_many_pixels_is_refused_before_it_is_decoded(): void
+    {
+        // Only the PNG header: getimagesize reads the 30000 x 30000 size from it.
+        $header = "\x89PNG\r\n\x1a\n".pack('N', 13).'IHDR'.pack('NN', 30000, 30000)."\x08\x02\x00\x00\x00".pack('N', 0);
+        Http::fake(['93.184.216.34/*' => Http::response($header)]);
+
+        $this->actingAs($this->admin)->post(route('admin.places.photos.link.store', $this->place), $this->linkPayload())
+            ->assertRedirect()
+            ->assertSessionHas('error', 'Resolusi gambar terlalu besar, pilih gambar yang lebih kecil.');
+    }
+
     public function test_a_photo_from_a_link_needs_an_image_url(): void
     {
         Http::fake();
@@ -264,9 +298,6 @@ class AdminPlacePhotoTest extends TestCase
 
         $this->assertSame(0, $this->place->photos()->count());
     }
-
-
-
 
     public function test_saving_the_edit_form_with_a_new_main_photo_reorders_and_updates_the_thumbnail(): void
     {

@@ -26,13 +26,13 @@ class CandidateReviewTest extends TestCase
     }
 
     /** Geoapify details, Gemini, and SerpApi with Google Maps saying the place is permanently closed. */
-    private function fakeDetailsAndAClosedGoogleMapsPlace(): void
+    private function fakeDetailsAndAClosedGoogleMapsPlace(string $googleTitle = 'Pantai Kandidat Lengkap'): void
     {
         config(['services.serpapi.api_key' => 'serp-key', 'services.serpapi.reserve' => 50]);
         Http::fake([
             'serpapi.com/account*' => Http::response(['total_searches_left' => 200]),
             'serpapi.com/search*' => Http::response(['place_results' => [
-                'title' => 'Pantai Kandidat Lengkap', 'gps_coordinates' => ['latitude' => 1.15, 'longitude' => 104.05],
+                'title' => $googleTitle, 'gps_coordinates' => ['latitude' => 1.15, 'longitude' => 104.05],
                 'open_state' => 'Tutup permanen',
             ]]),
         ]);
@@ -190,6 +190,18 @@ class CandidateReviewTest extends TestCase
     }
 
     // --- approve ---
+
+    public function test_a_closed_business_nearby_with_another_name_does_not_reject_the_candidate(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $candidate = $this->makeCandidate();
+        $this->fakeDetailsAndAClosedGoogleMapsPlace('Warung Sebelah');
+
+        $this->actingAs($admin)->post("/admin/candidates/{$candidate->place_candidates_id}/approve")->assertRedirect();
+
+        $this->assertSame('approved', $candidate->fresh()->status);
+        $this->assertNotNull(Place::where('external_place_id', 'osm:n2001')->first());
+    }
 
     public function test_a_candidate_google_maps_lists_as_permanently_closed_is_not_added(): void
     {
@@ -587,17 +599,17 @@ class CandidateReviewTest extends TestCase
         $this->assertSame('pending', $unrelated->fresh()->status);
     }
 
-    public function test_bulk_approve_refuses_more_than_ten_candidates_at_once(): void
+    public function test_bulk_approve_refuses_more_than_three_candidates_at_once(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
-        $ids = collect(range(1, 11))->map(fn ($index) => $this->makeCandidate([
+        $ids = collect(range(1, 4))->map(fn ($index) => $this->makeCandidate([
             'external_place_id' => "osm:n30{$index}", 'name' => "Kandidat {$index}",
         ])->place_candidates_id)->all();
         Http::fake();
 
         $this->actingAs($admin)->from('/admin/candidates')->post('/admin/candidates/bulk-approve', ['ids' => $ids])
             ->assertRedirect('/admin/candidates')
-            ->assertSessionHasErrors(['ids' => 'Setujui maksimal 10 kandidat sekaligus.']);
+            ->assertSessionHasErrors(['ids' => 'Setujui maksimal 3 kandidat sekaligus.']);
 
         $this->assertSame(0, PlaceCandidate::where('status', 'approved')->count());
         Http::assertNothingSent();

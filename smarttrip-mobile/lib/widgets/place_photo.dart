@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_tokens.dart';
+import '../screens/catalog/widgets/catalog_photo.dart';
 
 /// Place photo from the API server, or a tinted placeholder icon when the
 /// place has no photo or it fails to load.
@@ -21,14 +22,6 @@ class PlacePhoto extends StatelessWidget {
     final photoUrl = url;
     if (photoUrl == null) return placeholder;
 
-    return Image.network(
-      photoUrl,
-      fit: BoxFit.cover,
-      // Web: the photo server sends no CORS headers, so fall back to a plain
-      // <img> element instead of failing. No effect on Android or iOS.
-      webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-      errorBuilder: (_, __, ___) => placeholder,
-      loadingBuilder: (_, child, progress) => progress == null ? child : placeholder,
-    );
+    return CatalogPhoto.network(photoUrl, placeholder: placeholder);
   }
 }

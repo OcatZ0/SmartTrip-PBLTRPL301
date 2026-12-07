@@ -199,9 +199,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get navProfile => 'Profil';
 
   @override
-  String get catalogHeaderSubtitle => 'Beranda';
-
-  @override
   String get catalogLogin => 'Masuk';
 
   @override
@@ -209,9 +206,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get catalogGreeting => 'Halo, mau ke mana hari ini?';
-
-  @override
-  String get catalogTagline => 'Temukan surga bahari & kuliner di Batam';
 
   @override
   String get catalogSearchHint => 'Cari pantai, jembatan barelang, seafood...';
@@ -360,26 +354,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get tripSetupHeader => 'Atur Trip';
 
   @override
-  String get tripSetupTitle => 'Rencanakan Trip-mu';
-
-  @override
-  String get tripSetupSubtitle =>
-      'Beri tahu preferensimu, kami susunkan itinerary terbaik.';
-
-  @override
-  String get tripDurationDecrease => 'Kurangi durasi';
-
-  @override
-  String get tripDurationIncrease => 'Tambah durasi';
-
-  @override
   String tripDays(int count) {
     return '$count Hari';
-  }
-
-  @override
-  String tripNights(int count) {
-    return '$count Malam';
   }
 
   @override
@@ -414,24 +390,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get validationBudgetRequired => 'Anggaran harus lebih dari 0';
 
   @override
-  String get tripStartTimeLabel => 'Jam Mulai';
-
-  @override
-  String get tripEndTimeLabel => 'Jam Selesai';
-
-  @override
   String get tripTimeZone => 'WIB';
 
   @override
   String get validationEndTimeAfterStart =>
       'Jam selesai harus setelah jam mulai';
-
-  @override
-  String get tripTipTitle => 'Tips SmartTrip:';
-
-  @override
-  String get tripTipBody =>
-      ' Waktu terbaik tiba di Batam Centre adalah sebelum jam 10:00 WIB agar itinerary maksimal.';
 
   @override
   String get tripSetupNext => 'Lanjut ke wishlist';
@@ -461,9 +424,6 @@ class AppLocalizationsId extends AppLocalizations {
   String tripWishlistRemove(String name) {
     return 'Hapus $name dari wishlist trip';
   }
-
-  @override
-  String get tripWishlistVisitLength => 'Lama kunjungan';
 
   @override
   String get tripWishlistVisitLengthHint => 'Berapa lama kamu di tempat ini?';
@@ -801,15 +761,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get liveMapTitle => 'Pelacakan Trip';
 
   @override
-  String liveMapSubtitle(int day) {
-    return 'SmartTrip • Hari $day';
-  }
-
-  @override
   String get liveMapStartDay => 'Mulai Hari Ini';
-
-  @override
-  String get liveMapStopTracking => 'Hentikan Pelacakan';
 
   @override
   String get liveMapTrackingActive => 'Tracking aktif';
@@ -899,13 +851,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get detailTitle => 'Detail Destinasi';
 
   @override
-  String get detailFactTicket => 'Tiket masuk';
-
-  @override
   String get detailFactVisit => 'Lama kunjungan';
-
-  @override
-  String get detailFactHours => 'Jam buka';
 
   @override
   String get detailFactDistance => 'Jarak';
@@ -1116,11 +1062,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get swapTitle => 'Ganti Tempat';
-
-  @override
-  String swapSubtitle(String name) {
-    return 'Pilih pengganti untuk $name.';
-  }
 
   @override
   String swapRainSubtitle(String name) {

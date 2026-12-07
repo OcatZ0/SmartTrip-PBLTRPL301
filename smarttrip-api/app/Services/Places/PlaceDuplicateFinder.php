@@ -64,14 +64,17 @@ class PlaceDuplicateFinder
             ->whereBetween('lat', [$lat - self::BOX_DEGREES, $lat + self::BOX_DEGREES])
             ->whereBetween('lng', [$lng - self::BOX_DEGREES, $lng + self::BOX_DEGREES])
             ->get()
-            ->first(fn (Model $other) => $this->sameName($name, $other->name)
+            ->first(fn (Model $other) => self::sameName($name, $other->name)
                 && Haversine::km($lat, $lng, (float) $other->lat, (float) $other->lng) * 1000 <= self::RADIUS_METERS);
     }
 
-    private function sameName(string $firstName, string $secondName): bool
+    /**
+     * One name contains the other word for word, ignoring case, accents and punctuation.
+     */
+    public static function sameName(string $firstName, string $secondName): bool
     {
-        $firstName = $this->normalize($firstName);
-        $secondName = $this->normalize($secondName);
+        $firstName = self::normalize($firstName);
+        $secondName = self::normalize($secondName);
 
         if ($firstName === '' || $secondName === '') {
             return false;
@@ -80,7 +83,7 @@ class PlaceDuplicateFinder
         return str_contains(" {$firstName} ", " {$secondName} ") || str_contains(" {$secondName} ", " {$firstName} ");
     }
 
-    private function normalize(string $name): string
+    private static function normalize(string $name): string
     {
         return trim(preg_replace('/[^a-z0-9]+/', ' ', Str::lower(Str::ascii($name))));
     }

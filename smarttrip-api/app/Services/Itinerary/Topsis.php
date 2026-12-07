@@ -9,6 +9,9 @@ namespace App\Services\Itinerary;
  */
 class Topsis
 {
+    // true: higher is better (benefit). false: lower is better (cost).
+    public const PLACE_IS_BENEFIT = ['kategori' => true, 'jarak' => false, 'anggaran' => false, 'rating' => true];
+
     /**
      * Four 0-10 slider ratings to weights that add up to 1; all zero means
      * equal weights (US1: an untouched screen still submits).

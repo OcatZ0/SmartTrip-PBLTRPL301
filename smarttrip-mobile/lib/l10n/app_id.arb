@@ -61,11 +61,9 @@
   "navWishlist": "Wishlist",
   "navTrips": "Trip Saya",
   "navProfile": "Profil",
-  "catalogHeaderSubtitle": "Beranda",
   "catalogLogin": "Masuk",
   "catalogEyebrow": "PANDUAN WISATA BATAM",
   "catalogGreeting": "Halo, mau ke mana hari ini?",
-  "catalogTagline": "Temukan surga bahari & kuliner di Batam",
   "catalogSearchHint": "Cari pantai, jembatan barelang, seafood...",
   "catalogClearSearch": "Hapus pencarian",
   "catalogFilterAll": "Semua",
@@ -168,20 +166,8 @@
     "placeholders": {"amount": {"type": "String"}}
   },
   "tripSetupHeader": "Atur Trip",
-  "tripSetupTitle": "Rencanakan Trip-mu",
-  "tripSetupSubtitle": "Beri tahu preferensimu, kami susunkan itinerary terbaik.",
-  "tripDurationDecrease": "Kurangi durasi",
-  "tripDurationIncrease": "Tambah durasi",
   "tripDays": "{count} Hari",
   "@tripDays": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "tripNights": "{count} Malam",
-  "@tripNights": {
     "placeholders": {
       "count": {
         "type": "int"
@@ -198,12 +184,8 @@
   "tripBudgetPremium": "Premium",
   "tripBudgetPremiumRange": "> 2.5 Jt",
   "validationBudgetRequired": "Anggaran harus lebih dari 0",
-  "tripStartTimeLabel": "Jam Mulai",
-  "tripEndTimeLabel": "Jam Selesai",
   "tripTimeZone": "WIB",
   "validationEndTimeAfterStart": "Jam selesai harus setelah jam mulai",
-  "tripTipTitle": "Tips SmartTrip:",
-  "tripTipBody": " Waktu terbaik tiba di Batam Centre adalah sebelum jam 10:00 WIB agar itinerary maksimal.",
   "tripSetupNext": "Lanjut ke wishlist",
   "tripCancelTitle": "Batalkan pembuatan trip?",
   "tripCancelBody": "Pengaturan yang belum disimpan akan hilang.",
@@ -216,7 +198,6 @@
   "@tripWishlistRemove": {
     "placeholders": {"name": {"type": "String"}}
   },
-  "tripWishlistVisitLength": "Lama kunjungan",
   "tripWishlistVisitLengthHint": "Berapa lama kamu di tempat ini?",
   "tripWishlistSave": "Simpan",
   "tripWishlistSummaryPlaces": "Tempat",
@@ -393,16 +374,7 @@
   },
   "itineraryUnknownPlace": "Tempat tidak tersedia",
   "liveMapTitle": "Pelacakan Trip",
-  "liveMapSubtitle": "SmartTrip • Hari {day}",
-  "@liveMapSubtitle": {
-    "placeholders": {
-      "day": {
-        "type": "int"
-      }
-    }
-  },
   "liveMapStartDay": "Mulai Hari Ini",
-  "liveMapStopTracking": "Hentikan Pelacakan",
   "liveMapTrackingActive": "Tracking aktif",
   "liveMapTrackingOff": "Tracking belum aktif",
   "liveMapCenter": "Pusatkan lokasi",
@@ -449,9 +421,7 @@
   },
   "notificationArrivedBody": "Kunjunganmu otomatis ditandai. Selamat menikmati!",
   "detailTitle": "Detail Destinasi",
-  "detailFactTicket": "Tiket masuk",
   "detailFactVisit": "Lama kunjungan",
-  "detailFactHours": "Jam buka",
   "detailFactDistance": "Jarak",
   "detailVisitMinutes": "±{minutes} menit",
   "@detailVisitMinutes": {
@@ -568,8 +538,6 @@
   "profileHeadline": "Atur trip sesuai gayamu",
   "profilePasswordGoogleOnly": "Akunmu dibuat lewat Google, jadi belum punya kata sandi. Buat kata sandi di sini supaya bisa masuk juga dengan email.",
   "swapTitle": "Ganti Tempat",
-  "swapSubtitle": "Pilih pengganti untuk {name}.",
-  "@swapSubtitle": {"placeholders": {"name": {"type": "String"}}},
   "swapRainSubtitle": "Hari ini diprediksi hujan. Tempat dalam ruangan untuk mengganti {name} ada di atas.",
   "@swapRainSubtitle": {"placeholders": {"name": {"type": "String"}}},
   "swapTabRecommended": "Rekomendasi",

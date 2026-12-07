@@ -69,6 +69,16 @@ class Trip extends Model
         return $this->hasMany(TripWishlistPlace::class, 'trips_id');
     }
 
+    public function topsisWeights(): array
+    {
+        return [
+            'kategori' => (float) $this->weight_kategori,
+            'jarak' => (float) $this->weight_jarak,
+            'anggaran' => (float) $this->weight_anggaran,
+            'rating' => (float) $this->weight_rating,
+        ];
+    }
+
     public function days(): HasMany
     {
         return $this->hasMany(ItineraryDay::class, 'trips_id');
@@ -122,10 +132,4 @@ class Trip extends Model
     /**
      * Every day knows where it starts, which generating the itinerary needs.
      */
-    public function hasDayStarts(): bool
-    {
-        $days = $this->days()->get();
-
-        return $days->count() >= $this->num_days && $days->every(fn (ItineraryDay $day) => $day->hasStart());
-    }
 }

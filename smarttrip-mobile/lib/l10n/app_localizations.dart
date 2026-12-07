@@ -464,12 +464,6 @@ abstract class AppLocalizations {
   /// **'Profil'**
   String get navProfile;
 
-  /// No description provided for @catalogHeaderSubtitle.
-  ///
-  /// In id, this message translates to:
-  /// **'Beranda'**
-  String get catalogHeaderSubtitle;
-
   /// No description provided for @catalogLogin.
   ///
   /// In id, this message translates to:
@@ -487,12 +481,6 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Halo, mau ke mana hari ini?'**
   String get catalogGreeting;
-
-  /// No description provided for @catalogTagline.
-  ///
-  /// In id, this message translates to:
-  /// **'Temukan surga bahari & kuliner di Batam'**
-  String get catalogTagline;
 
   /// No description provided for @catalogSearchHint.
   ///
@@ -746,41 +734,11 @@ abstract class AppLocalizations {
   /// **'Atur Trip'**
   String get tripSetupHeader;
 
-  /// No description provided for @tripSetupTitle.
-  ///
-  /// In id, this message translates to:
-  /// **'Rencanakan Trip-mu'**
-  String get tripSetupTitle;
-
-  /// No description provided for @tripSetupSubtitle.
-  ///
-  /// In id, this message translates to:
-  /// **'Beri tahu preferensimu, kami susunkan itinerary terbaik.'**
-  String get tripSetupSubtitle;
-
-  /// No description provided for @tripDurationDecrease.
-  ///
-  /// In id, this message translates to:
-  /// **'Kurangi durasi'**
-  String get tripDurationDecrease;
-
-  /// No description provided for @tripDurationIncrease.
-  ///
-  /// In id, this message translates to:
-  /// **'Tambah durasi'**
-  String get tripDurationIncrease;
-
   /// No description provided for @tripDays.
   ///
   /// In id, this message translates to:
   /// **'{count} Hari'**
   String tripDays(int count);
-
-  /// No description provided for @tripNights.
-  ///
-  /// In id, this message translates to:
-  /// **'{count} Malam'**
-  String tripNights(int count);
 
   /// No description provided for @tripDurationLongWarning.
   ///
@@ -842,18 +800,6 @@ abstract class AppLocalizations {
   /// **'Anggaran harus lebih dari 0'**
   String get validationBudgetRequired;
 
-  /// No description provided for @tripStartTimeLabel.
-  ///
-  /// In id, this message translates to:
-  /// **'Jam Mulai'**
-  String get tripStartTimeLabel;
-
-  /// No description provided for @tripEndTimeLabel.
-  ///
-  /// In id, this message translates to:
-  /// **'Jam Selesai'**
-  String get tripEndTimeLabel;
-
   /// No description provided for @tripTimeZone.
   ///
   /// In id, this message translates to:
@@ -865,18 +811,6 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Jam selesai harus setelah jam mulai'**
   String get validationEndTimeAfterStart;
-
-  /// No description provided for @tripTipTitle.
-  ///
-  /// In id, this message translates to:
-  /// **'Tips SmartTrip:'**
-  String get tripTipTitle;
-
-  /// No description provided for @tripTipBody.
-  ///
-  /// In id, this message translates to:
-  /// **' Waktu terbaik tiba di Batam Centre adalah sebelum jam 10:00 WIB agar itinerary maksimal.'**
-  String get tripTipBody;
 
   /// No description provided for @tripSetupNext.
   ///
@@ -931,12 +865,6 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Hapus {name} dari wishlist trip'**
   String tripWishlistRemove(String name);
-
-  /// No description provided for @tripWishlistVisitLength.
-  ///
-  /// In id, this message translates to:
-  /// **'Lama kunjungan'**
-  String get tripWishlistVisitLength;
 
   /// No description provided for @tripWishlistVisitLengthHint.
   ///
@@ -1526,23 +1454,11 @@ abstract class AppLocalizations {
   /// **'Pelacakan Trip'**
   String get liveMapTitle;
 
-  /// No description provided for @liveMapSubtitle.
-  ///
-  /// In id, this message translates to:
-  /// **'SmartTrip • Hari {day}'**
-  String liveMapSubtitle(int day);
-
   /// No description provided for @liveMapStartDay.
   ///
   /// In id, this message translates to:
   /// **'Mulai Hari Ini'**
   String get liveMapStartDay;
-
-  /// No description provided for @liveMapStopTracking.
-  ///
-  /// In id, this message translates to:
-  /// **'Hentikan Pelacakan'**
-  String get liveMapStopTracking;
 
   /// No description provided for @liveMapTrackingActive.
   ///
@@ -1694,23 +1610,11 @@ abstract class AppLocalizations {
   /// **'Detail Destinasi'**
   String get detailTitle;
 
-  /// No description provided for @detailFactTicket.
-  ///
-  /// In id, this message translates to:
-  /// **'Tiket masuk'**
-  String get detailFactTicket;
-
   /// No description provided for @detailFactVisit.
   ///
   /// In id, this message translates to:
   /// **'Lama kunjungan'**
   String get detailFactVisit;
-
-  /// No description provided for @detailFactHours.
-  ///
-  /// In id, this message translates to:
-  /// **'Jam buka'**
-  String get detailFactHours;
 
   /// No description provided for @detailFactDistance.
   ///
@@ -2095,12 +1999,6 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Ganti Tempat'**
   String get swapTitle;
-
-  /// No description provided for @swapSubtitle.
-  ///
-  /// In id, this message translates to:
-  /// **'Pilih pengganti untuk {name}.'**
-  String swapSubtitle(String name);
 
   /// No description provided for @swapRainSubtitle.
   ///

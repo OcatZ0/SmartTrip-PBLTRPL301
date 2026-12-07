@@ -198,9 +198,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navProfile => 'Profile';
 
   @override
-  String get catalogHeaderSubtitle => 'Home';
-
-  @override
   String get catalogLogin => 'Log in';
 
   @override
@@ -208,9 +205,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get catalogGreeting => 'Hi, where to today?';
-
-  @override
-  String get catalogTagline => 'Discover Batam\'s seaside spots and food';
 
   @override
   String get catalogSearchHint => 'Search beaches, Barelang bridge, seafood...';
@@ -366,36 +360,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tripSetupHeader => 'Trip Setup';
 
   @override
-  String get tripSetupTitle => 'Plan Your Trip';
-
-  @override
-  String get tripSetupSubtitle =>
-      'Tell us your preferences and we will build the best itinerary.';
-
-  @override
-  String get tripDurationDecrease => 'Decrease duration';
-
-  @override
-  String get tripDurationIncrease => 'Increase duration';
-
-  @override
   String tripDays(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other: '$count Days',
       one: '1 Day',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String tripNights(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count Nights',
-      one: '1 Night',
     );
     return '$_temp0';
   }
@@ -432,23 +402,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get validationBudgetRequired => 'Budget must be more than 0';
 
   @override
-  String get tripStartTimeLabel => 'Start Time';
-
-  @override
-  String get tripEndTimeLabel => 'End Time';
-
-  @override
   String get tripTimeZone => 'WIB';
 
   @override
   String get validationEndTimeAfterStart => 'End time must be after start time';
-
-  @override
-  String get tripTipTitle => 'SmartTrip tip:';
-
-  @override
-  String get tripTipBody =>
-      ' Arriving in Batam Centre before 10:00 WIB gets the most out of your itinerary.';
 
   @override
   String get tripSetupNext => 'Continue to wishlist';
@@ -478,9 +435,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String tripWishlistRemove(String name) {
     return 'Remove $name from the trip wishlist';
   }
-
-  @override
-  String get tripWishlistVisitLength => 'Visit length';
 
   @override
   String get tripWishlistVisitLengthHint => 'How long will you stay here?';
@@ -831,15 +785,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get liveMapTitle => 'Trip Tracking';
 
   @override
-  String liveMapSubtitle(int day) {
-    return 'SmartTrip • Day $day';
-  }
-
-  @override
   String get liveMapStartDay => 'Start Today';
-
-  @override
-  String get liveMapStopTracking => 'Stop Tracking';
 
   @override
   String get liveMapTrackingActive => 'Tracking on';
@@ -935,13 +881,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailTitle => 'Place Details';
 
   @override
-  String get detailFactTicket => 'Entry ticket';
-
-  @override
   String get detailFactVisit => 'Visit length';
-
-  @override
-  String get detailFactHours => 'Opening hours';
 
   @override
   String get detailFactDistance => 'Distance';
@@ -1152,11 +1092,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get swapTitle => 'Swap Place';
-
-  @override
-  String swapSubtitle(String name) {
-    return 'Pick a replacement for $name.';
-  }
 
   @override
   String swapRainSubtitle(String name) {

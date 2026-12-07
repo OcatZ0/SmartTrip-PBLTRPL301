@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Mail\RegistrationVerificationMail;
+use App\Models\Category;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -386,10 +387,24 @@ class AuthTest extends TestCase
 
         $this->withToken($token)->getJson('/api/user')->assertOk()->assertJsonPath('has_interests', false);
 
-        $category = \App\Models\Category::create(['name_id' => 'Pantai', 'name_en' => 'Beach', 'slug' => 'pantai']);
+        $category = Category::create(['name_id' => 'Pantai', 'name_en' => 'Beach', 'slug' => 'pantai']);
         $user->defaultInterestCategories()->attach($category->categories_id);
         $this->app['auth']->forgetGuards();
 
         $this->withToken($token)->getJson('/api/user')->assertOk()->assertJsonPath('has_interests', true);
+    }
+
+    public function test_an_email_typed_in_another_case_finds_the_same_account(): void
+    {
+        $url = $this->captureVerificationUrl('Andi@Gmail.com ', 'password123');
+        $this->get($url)->assertOk();
+
+        $this->assertDatabaseHas('users', ['email' => 'andi@gmail.com']);
+        $this->postJson('/api/auth/login', ['email' => 'ANDI@gmail.com', 'password' => 'password123'])->assertOk();
+
+        $this->fakeGoogleToken('andi@gmail.com', 'google-andi');
+        $this->postJson('/api/auth/google', ['id_token' => 'token'])->assertOk();
+
+        $this->assertSame(1, User::count());
     }
 }

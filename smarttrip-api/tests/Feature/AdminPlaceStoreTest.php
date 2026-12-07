@@ -56,6 +56,23 @@ class AdminPlaceStoreTest extends TestCase
         $this->assertSame([$category->categories_id], $place->categories->pluck('categories_id')->all());
     }
 
+    public function test_a_place_saved_without_categories_waits_for_its_tags_to_be_checked(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.places.store'), $this->payload());
+
+        $this->assertFalse((bool) Place::where('name', 'Pantai Viovio')->value('category_tags_reviewed'));
+    }
+
+    public function test_a_deleted_category_cannot_be_attached(): void
+    {
+        $category = Category::create(['slug' => 'lama', 'name_id' => 'Lama', 'name_en' => 'Old']);
+        $category->delete();
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.places.store'), $this->payload(['category_ids' => [$category->categories_id]]))
+            ->assertSessionHasErrors('category_ids.0');
+    }
+
     public function test_zero_is_free_and_empty_is_unknown(): void
     {
         $this->actingAs($this->admin)
@@ -112,7 +129,7 @@ class AdminPlaceStoreTest extends TestCase
             ->assertOk()
             ->assertJsonPath('results.0.kecamatan', 'Galang')
             ->assertJsonPath('results.0.lat', 0.8654)
-            ->assertJsonPath('results.1.kecamatan', 'Seibeduk')
+            ->assertJsonPath('results.1.kecamatan', 'Sungai Beduk')
             ->assertJsonPath('results.2.name', 'Jalan Tanpa Nama')
             ->assertJsonPath('results.2.kecamatan', null);
 

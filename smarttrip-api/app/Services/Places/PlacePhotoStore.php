@@ -5,7 +5,11 @@ namespace App\Services\Places;
 use App\Models\Place;
 use App\Models\PlacePhoto;
 use GdImage;
+use GuzzleHttp\Exception\TransferException;
+use GuzzleHttp\Psr7\Uri;
+use GuzzleHttp\Psr7\UriResolver;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -30,6 +34,13 @@ class PlacePhotoStore
 
     private const MAX_DOWNLOAD_BYTES = 15 * 1024 * 1024;
 
+    // GD holds 4 bytes a pixel while decoding; 40 MP is about 160 MB, a small PNG can claim far more.
+    private const MAX_PIXELS = 40_000_000;
+
+    private const MAX_REDIRECTS = 3;
+
+    private const TOO_BIG_MESSAGE = 'Gambar lebih dari 15 MB, pilih ukuran yang lebih kecil.';
+
     /**
      * Wikimedia and other image hosts throttle requests whose User-Agent has
      * no way to contact the operator.
@@ -47,19 +58,18 @@ class PlacePhotoStore
      */
     public function storeFromLink(Place $place, string $imageUrl): PlacePhoto
     {
-        $this->assertPublicUrl($imageUrl);
+        $url = $imageUrl;
 
-        try {
-            $response = Http::timeout(60)
-                ->withHeaders(['User-Agent' => self::USER_AGENT])
-                ->withOptions(['allow_redirects' => [
-                    'max' => 3,
-                    'protocols' => ['http', 'https'],
-                    'on_redirect' => fn ($request, $response, $uri) => $this->assertPublicUrl((string) $uri),
-                ]])
-                ->get($imageUrl);
-        } catch (ConnectionException $exception) {
-            throw new RuntimeException('Gambar tidak bisa diunduh dari alamat itu. Pastikan alamatnya mengarah langsung ke file gambar.', 0, $exception);
+        // Redirects are followed by hand: every hop is checked and pinned to the address that was checked.
+        for ($hop = 0; ; $hop++) {
+            $response = $this->download($url);
+            if (! $response->redirect()) {
+                break;
+            }
+            if ($hop >= self::MAX_REDIRECTS) {
+                throw new RuntimeException('Alamat gambar dialihkan terlalu banyak kali.');
+            }
+            $url = (string) UriResolver::resolve(new Uri($url), new Uri($response->header('Location')));
         }
 
         if ($response->failed()) {
@@ -68,10 +78,41 @@ class PlacePhotoStore
 
         $bytes = $response->body();
         if (strlen($bytes) > self::MAX_DOWNLOAD_BYTES) {
-            throw new RuntimeException('Gambar lebih dari 15 MB, pilih ukuran yang lebih kecil.');
+            throw new RuntimeException(self::TOO_BIG_MESSAGE);
         }
 
         return $this->save($place, $bytes);
+    }
+
+    private function download(string $url): Response
+    {
+        $address = $this->assertPublicUrl($url);
+        $parts = parse_url($url);
+        $port = $parts['port'] ?? (strtolower($parts['scheme']) === 'https' ? 443 : 80);
+        $pinnedIp = str_contains($address, ':') ? "[{$address}]" : $address;
+        $host = trim($parts['host'], '[]');
+
+        try {
+            return Http::timeout(60)
+                ->withHeaders(['User-Agent' => self::USER_AGENT])
+                ->withOptions([
+                    'allow_redirects' => false,
+                    // Connects to the address checked above, not to a second DNS answer (DNS rebinding).
+                    'curl' => [CURLOPT_RESOLVE => ["{$host}:{$port}:{$pinnedIp}"]],
+                    // Stops a huge file while it downloads instead of after it filled the memory.
+                    'progress' => function ($total, $downloaded) {
+                        if ($total > self::MAX_DOWNLOAD_BYTES || $downloaded > self::MAX_DOWNLOAD_BYTES) {
+                            throw new RuntimeException(self::TOO_BIG_MESSAGE);
+                        }
+                    },
+                ])
+                ->get($url);
+        } catch (ConnectionException $exception) {
+            throw new RuntimeException('Gambar tidak bisa diunduh dari alamat itu. Pastikan alamatnya mengarah langsung ke file gambar.', 0, $exception);
+        } catch (TransferException $exception) {
+            // The progress callback above aborted the download.
+            throw new RuntimeException(self::TOO_BIG_MESSAGE, 0, $exception);
+        }
     }
 
     /**
@@ -131,6 +172,11 @@ class PlacePhotoStore
 
     private function toJpeg(string $bytes): string
     {
+        $size = @getimagesizefromstring($bytes);
+        if ($size !== false && $size[0] * $size[1] > self::MAX_PIXELS) {
+            throw new RuntimeException('Resolusi gambar terlalu besar, pilih gambar yang lebih kecil.');
+        }
+
         $source = @imagecreatefromstring($bytes);
         if (! $source instanceof GdImage) {
             throw new RuntimeException('File bukan gambar JPG, PNG, atau WebP yang bisa dibaca.');
@@ -155,8 +201,9 @@ class PlacePhotoStore
     /**
      * The server fetches an admin-typed URL, so it must never reach this
      * machine or the internal network (checked again on every redirect).
+     * IPv4 and IPv6 answers are both checked; returns the address to connect to.
      */
-    private function assertPublicUrl(string $url): void
+    private function assertPublicUrl(string $url): string
     {
         $parts = parse_url($url);
         $scheme = strtolower($parts['scheme'] ?? '');
@@ -166,7 +213,10 @@ class PlacePhotoStore
             throw new RuntimeException('Alamat gambar harus diawali http:// atau https://.');
         }
 
-        $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : (gethostbynamel($host) ?: []);
+        $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : [
+            ...(gethostbynamel($host) ?: []),
+            ...array_column(@dns_get_record($host, DNS_AAAA) ?: [], 'ipv6'),
+        ];
         if ($ips === []) {
             throw new RuntimeException('Alamat gambar tidak ditemukan. Periksa lagi tautannya.');
         }
@@ -176,6 +226,8 @@ class PlacePhotoStore
                 throw new RuntimeException('Alamat gambar harus dari internet, bukan jaringan lokal.');
             }
         }
+
+        return $ips[0];
     }
 
     private function syncThumbnail(Place $place): void

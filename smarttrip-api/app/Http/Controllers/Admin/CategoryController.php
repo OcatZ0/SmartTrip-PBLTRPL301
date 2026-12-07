@@ -18,7 +18,6 @@ class CategoryController extends Controller
     public function index(Request $request)
     {
         $search = $request->string('search')->trim()->toString();
-        $editId = $request->integer('edit_id');
 
         // Up to 3 place names per category for the edit popup's note.
         $query = Category::query()
@@ -41,7 +40,7 @@ class CategoryController extends Controller
         $totalRelationsCount = DB::table('place_category')->count();
 
         // After a failed save the popup reopens on the category being edited.
-        $editId = $request->old('_category_id') ?: $editId;
+        $editId = $request->old('_category_id');
         $editCategory = $editId
             ? Category::withCount('places')
                 ->with(['places' => fn ($places) => $places->select('places.places_id', 'places.name')->orderBy('places.name')->limit(3)])
@@ -55,11 +54,6 @@ class CategoryController extends Controller
             'totalRelationsCount' => $totalRelationsCount,
             'editCategory' => $editCategory,
         ]);
-    }
-
-    public function create()
-    {
-        return redirect()->route('admin.categories.index');
     }
 
     public function store(Request $request)
@@ -86,11 +80,6 @@ class CategoryController extends Controller
 
         return redirect()->route('admin.categories.index')
             ->with('category_created_success', "\"{$category->name_id}\" berhasil ditambahkan.");
-    }
-
-    public function edit(Category $category)
-    {
-        return redirect()->route('admin.categories.index', ['edit_id' => $category->categories_id]);
     }
 
     public function update(Request $request, Category $category)

@@ -52,6 +52,7 @@ class TripViewerController extends Controller
             abort(403);
         }
 
+        User::normalizeRequestEmail($request);
         $data = $request->validate([
             'email' => ['required', 'email'],
         ]);

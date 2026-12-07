@@ -2,12 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Models\Trip;
-use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use App\Models\ItineraryDay;
 use App\Models\ItineraryItem;
 use App\Models\Place;
+use App\Models\Trip;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class ManageTripsTest extends TestCase
@@ -354,7 +355,7 @@ class ManageTripsTest extends TestCase
 
     public function test_the_status_follows_the_trip_dates_in_batam_time(): void
     {
-        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-09-13 10:00', 'Asia/Jakarta'));
+        $this->travelTo(Carbon::parse('2026-09-13 10:00', 'Asia/Jakarta'));
         $user = User::factory()->create();
         $place = $this->summaryPlace('Pantai', null);
 

@@ -57,7 +57,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/candidates/bulk-reject', [CandidateController::class, 'bulkReject'])->name('candidates.bulk-reject');
 
         Route::get('/places', [AdminPlaceController::class, 'index'])->name('places.index');
-        Route::get('/places/create', [AdminPlaceController::class, 'create'])->name('places.create');
         Route::post('/places', [AdminPlaceController::class, 'store'])->name('places.store');
         Route::get('/places/geocode', [AdminPlaceController::class, 'geocode'])->name('places.geocode');
         Route::get('/places/{place}/edit', [AdminPlaceController::class, 'edit'])->name('places.edit');
@@ -79,9 +78,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::delete('/places/{place}/photos/{photo}', [PlacePhotoController::class, 'destroy'])->name('places.photos.destroy');
 
         Route::get('/categories', [AdminCategoryController::class, 'index'])->name('categories.index');
-        Route::get('/categories/create', [AdminCategoryController::class, 'create'])->name('categories.create');
         Route::post('/categories', [AdminCategoryController::class, 'store'])->name('categories.store');
-        Route::get('/categories/{category}/edit', [AdminCategoryController::class, 'edit'])->name('categories.edit');
         Route::get('/categories/{category}/activities', [AdminCategoryController::class, 'activities'])->name('categories.activities');
         Route::put('/categories/{category}', [AdminCategoryController::class, 'update'])->name('categories.update');
         Route::delete('/categories/{category}', [AdminCategoryController::class, 'destroy'])->name('categories.destroy');

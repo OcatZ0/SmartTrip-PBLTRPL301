@@ -37,7 +37,7 @@ class EncodedPolyline
         $chunks = '';
 
         while ($value >= 0x20) {
-            $chunks .= chr((0x20 | ($value & 0x1f)) + 63);
+            $chunks .= chr((0x20 | ($value & 0x1F)) + 63);
             $value >>= 5;
         }
 

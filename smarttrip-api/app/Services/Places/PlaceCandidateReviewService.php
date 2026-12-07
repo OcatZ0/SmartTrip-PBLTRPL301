@@ -115,8 +115,9 @@ class PlaceCandidateReviewService
     {
         $rejected = 0;
 
+        // By id, not by offset: rejecting rows shrinks the pending set, so offset pages would skip some.
         PlaceCandidate::where('status', 'pending')
-            ->orderBy('place_candidates_id')
+            ->lazyById(1000, 'place_candidates_id')
             ->each(function (PlaceCandidate $candidate) use (&$rejected) {
                 [$externalPlaceId, $name, $lat, $lng] = [
                     $candidate->external_place_id, $candidate->name, (float) $candidate->lat, (float) $candidate->lng,

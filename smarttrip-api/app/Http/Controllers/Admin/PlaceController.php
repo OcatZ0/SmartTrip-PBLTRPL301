@@ -11,6 +11,7 @@ use App\Services\Places\GeminiPlaceDataClient;
 use App\Services\Places\GeoapifyPlacesClient;
 use App\Services\Places\GooglePlaceLookupClient;
 use App\Services\Places\OpeningHours;
+use App\Services\Places\PlaceDiscoveryService;
 use App\Services\Places\PlacePhotoStore;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -21,21 +22,6 @@ use RuntimeException;
  */
 class PlaceController extends Controller
 {
-    private const KECAMATAN_LIST = [
-        'Sagulung',
-        'Galang',
-        'Bengkong',
-        'Sekupang',
-        'Galang Selatan',
-        'Lubuk Baja',
-        'Batam Kota',
-        'Nongsa',
-        'Batu Ampar',
-        'Bulang',
-        'Belakang Padang',
-        'Seibeduk',
-    ];
-
     public function index(Request $request)
     {
         $search = $request->string('search')->trim()->toString();
@@ -109,14 +95,7 @@ class PlaceController extends Controller
             'butuhLengkapiCount' => $butuhLengkapiCount,
             'kandidatCount' => $kandidatCount,
             'categories' => $categories,
-            'kecamatanList' => self::KECAMATAN_LIST,
-        ]);
-    }
-
-    public function create()
-    {
-        return view('admin.places.create', [
-            'categories' => Category::orderBy('name_id')->get(),
+            'kecamatanList' => array_keys(PlaceDiscoveryService::AREAS),
         ]);
     }
 
@@ -131,7 +110,7 @@ class PlaceController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'type' => ['required', 'string', Rule::in(['attraction', 'culinary', 'lodging'])],
             'category_ids' => ['nullable', 'array'],
-            'category_ids.*' => ['integer', Rule::exists('categories', 'categories_id')],
+            'category_ids.*' => ['integer', Rule::exists('categories', 'categories_id')->whereNull('deleted_at')],
             'kecamatan' => ['nullable', 'string', 'max:255'],
             'lat' => ['required', 'numeric', 'between:-90,90'],
             'lng' => ['required', 'numeric', 'between:-180,180'],
@@ -167,7 +146,8 @@ class PlaceController extends Controller
             'estimated_cost_idr' => $data['estimated_cost_idr'] ?? null,
             'estimated_visit_minutes' => $data['estimated_visit_minutes'] ?? 60,
             'is_outdoor' => true,
-            'category_tags_reviewed' => true,
+            // With no category ticked it waits on the dashboard and places:enrich instead of never being recommended.
+            'category_tags_reviewed' => ! empty($data['category_ids']),
             'source' => 'manual',
         ]);
 
@@ -205,14 +185,15 @@ class PlaceController extends Controller
     }
 
     /**
-     * "Kecamatan Sei Beduk" and "Seibeduk" both match Seibeduk.
+     * "Kecamatan Sei Beduk" and "Seibeduk" both match Sungai Beduk.
      */
     private static function matchKecamatan(array $areas): ?string
     {
-        $normalize = fn (string $text) => preg_replace('/[^a-z]/', '', str_replace('kecamatan', '', mb_strtolower($text)));
+        // "Sei" is the usual short form of "Sungai" in Batam names.
+        $normalize = fn (string $text) => preg_replace('/[^a-z]/', '', preg_replace('/\bsei\b/', 'sungai', str_replace('kecamatan', '', mb_strtolower($text))));
 
         foreach ($areas as $area) {
-            foreach (self::KECAMATAN_LIST as $kecamatan) {
+            foreach (array_keys(PlaceDiscoveryService::AREAS) as $kecamatan) {
                 if ($normalize($area) === $normalize($kecamatan)) {
                     return $kecamatan;
                 }
@@ -244,8 +225,6 @@ class PlaceController extends Controller
             'lat' => ['nullable', 'numeric', 'between:-90,90'],
             'lng' => ['nullable', 'numeric', 'between:-180,180'],
             'address' => ['nullable', 'string', 'max:1000'],
-            'photo_url' => ['nullable', 'string', 'max:2000'],
-            'photo_file' => ['nullable', 'image', 'max:2048'],
             'description_override' => ['nullable', 'string'],
             'description_en' => ['nullable', 'string'],
             'estimated_cost_idr' => ['nullable', 'integer', 'min:0'],
@@ -265,27 +244,21 @@ class PlaceController extends Controller
             'primary_photo_id' => ['nullable', 'integer', Rule::exists('place_photos', 'place_photos_id')->where('places_id', $place->places_id)],
         ]);
 
-        // Raw value: the accessor's full URL must not be written back.
-        $photoUrl = $place->getRawOriginal('photo_url');
-        if ($request->hasFile('photo_file')) {
-            $photoUrl = $request->file('photo_file')->store('places', 'public');
-        } elseif (! empty($data['photo_url'])) {
-            $photoUrl = $data['photo_url'];
-        }
+        // A field sent empty is cleared (cost back to "not known yet"); one not sent keeps its value.
+        // lat, lng and address cannot be empty in the table, so an empty one keeps the old value.
+        $sentOrKept = fn (string $field) => array_key_exists($field, $data) ? $data[$field] : $place->$field;
 
         $updateData = [
-            'kecamatan' => $data['kecamatan'] ?? $place->kecamatan,
+            'kecamatan' => $sentOrKept('kecamatan'),
             'lat' => $data['lat'] ?? $place->lat,
             'lng' => $data['lng'] ?? $place->lng,
             'address' => $data['address'] ?? $place->address,
-            'photo_url' => $photoUrl,
             // A sent but emptied description clears the override, so the app falls back to the generated one.
-            'description_override' => array_key_exists('description_override', $data) ? $data['description_override'] : $place->description_override,
-            'description_en' => array_key_exists('description_en', $data) ? $data['description_en'] : $place->description_en,
-            'estimated_cost_idr' => $data['estimated_cost_idr'] ?? $place->estimated_cost_idr,
-            'estimated_visit_minutes' => $data['estimated_visit_minutes'] ?? $place->estimated_visit_minutes,
+            'description_override' => $sentOrKept('description_override'),
+            'description_en' => $sentOrKept('description_en'),
+            'estimated_cost_idr' => $sentOrKept('estimated_cost_idr'),
+            'estimated_visit_minutes' => $sentOrKept('estimated_visit_minutes'),
             'is_outdoor' => $request->has('is_outdoor') ? $request->boolean('is_outdoor') : $place->is_outdoor,
-            // The list popup has no checkbox, so saving there still counts as reviewing the tags.
             'category_tags_reviewed' => $request->has('category_tags_reviewed') ? $request->boolean('category_tags_reviewed') : true,
         ];
 
@@ -293,12 +266,11 @@ class PlaceController extends Controller
             $updateData['name'] = $data['name'];
         }
 
-        // Only the edit page sends keywords; the list popup leaves them alone.
         if ($request->exists('search_keywords')) {
             $updateData['search_keywords'] = Place::normalizeSearchKeywords($data['search_keywords']);
         }
 
-        // Also edit page only. Untouched rows keep what is stored.
+        // Untouched rows keep what is stored.
         if ($request->boolean('opening_hours_changed')) {
             $updateData['opening_hours'] = OpeningHours::fromForm($data['opening_hours'] ?? []);
         }
@@ -313,7 +285,6 @@ class PlaceController extends Controller
 
         $place->categories()->sync($request->input('category_ids', []));
 
-        // Back to the list popup or the full edit page, whichever sent it.
         return redirect()->back()
             ->with('status', "\"{$place->name}\" berhasil diperbarui.");
     }

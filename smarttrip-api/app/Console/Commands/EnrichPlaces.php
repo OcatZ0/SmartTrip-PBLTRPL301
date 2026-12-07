@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Place;
 use App\Services\Places\PlaceEnrichmentService;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 use RuntimeException;
 
 /**
@@ -22,13 +23,20 @@ class EnrichPlaces extends Command
 
     protected $description = 'Isi field kosong tempat di katalog (deskripsi, tag kategori, durasi, is_outdoor, perkiraan biaya) lewat Gemini';
 
+    private const TRIED_KEY = 'enrich-tried:';
+
+    private const RETRY_AFTER_DAYS = 30;
+
     public function handle(PlaceEnrichmentService $enrichment): int
     {
         $places = Place::query()
             ->when($this->option('place'), fn ($query, $placeId) => $query->whereKey($placeId))
             ->orderBy('places_id')
             ->get()
-            ->filter(fn (Place $place) => $enrichment->needsEnrichment($place))
+            // A place Gemini could not fill last time is skipped for a while, so each run does not pay
+            // for the same empty answer again; --place still asks.
+            ->filter(fn (Place $place) => $enrichment->needsEnrichment($place)
+                && ($this->option('place') || ! Cache::has(self::TRIED_KEY.$place->places_id)))
             ->values();
 
         if ($places->isEmpty()) {
@@ -56,6 +64,9 @@ class EnrichPlaces extends Command
 
                 $plan = $enrichment->plan($place);
                 $filled = $enrichment->apply($place, $plan);
+                if ($filled === []) {
+                    Cache::put(self::TRIED_KEY.$place->places_id, true, now()->addDays(self::RETRY_AFTER_DAYS));
+                }
                 $rows[] = [$place->places_id, $place->name, match (true) {
                     $plan['closed_permanently'] => 'TUTUP PERMANEN di Google Maps, periksa lalu hapus dari katalog',
                     $filled === [] => '-',

@@ -25,9 +25,8 @@ class VisitQueued extends VisitChange {
 /// Sends visit marks (F013) and keeps the ones made offline in a local queue
 /// (design spec Section 8: queued, retried, never dropped silently).
 ///
-/// The server endpoint is a toggle, so the queue stores the *wanted* state
-/// per item and a retry only toggles items whose server state still differs.
-/// Replaying a request that already reached the server can then never undo it.
+/// The queue stores the *wanted* state per item and the server sets exactly
+/// that state, so replaying a request that already reached it changes nothing.
 class VisitSync {
   VisitSync(this._repository);
 
@@ -39,10 +38,7 @@ class VisitSync {
     if (item.isVisited == visited) return VisitSynced(item.visitedAt);
 
     try {
-      var visitedAt = await _repository.toggleVisit(item.itineraryItemsId);
-      if ((visitedAt != null) != visited) {
-        visitedAt = await _repository.toggleVisit(item.itineraryItemsId);
-      }
+      final visitedAt = await _repository.setVisit(item.itineraryItemsId, visited: visited);
       await _dequeue([item.itineraryItemsId]);
       return VisitSynced(visitedAt);
     } on NetworkFailure {
@@ -69,16 +65,10 @@ class VisitSync {
     final done = <int>[];
 
     for (final entry in queue.entries) {
-      final item = items[entry.key];
-      if (item == null) continue;
-
-      if (item.isVisited == entry.value) {
-        done.add(entry.key);
-        continue;
-      }
+      if (!items.containsKey(entry.key)) continue;
 
       try {
-        changed[entry.key] = await _repository.toggleVisit(entry.key);
+        changed[entry.key] = await _repository.setVisit(entry.key, visited: entry.value);
         done.add(entry.key);
       } on NetworkFailure {
         break;

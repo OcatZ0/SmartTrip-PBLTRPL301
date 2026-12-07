@@ -4,9 +4,14 @@ namespace App\Services\Itinerary;
 
 use App\Services\ApiUsage;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use RuntimeException;
+use Throwable;
 
 /**
  * Road routing for design spec Section 7 langkah 6e, replacing the Google
@@ -23,7 +28,16 @@ class OpenRouteServiceClient
     // api.openrouteservice.org answers 410 since 2026-11-24 (moved to api.heigit.org).
     private const ENDPOINT = 'https://api.heigit.org/openrouteservice/v2/directions/driving-car/geojson';
 
-    private const TIMEOUT_SECONDS = 30;
+    // A generate asks once per day in one request; a slow answer must not hold it for minutes.
+    private const TIMEOUT_SECONDS = 10;
+
+    // The free plan allows 40 a minute for the whole server; a little room is left for clock drift.
+    private const CALLS_PER_MINUTE = 38;
+
+    private const BUSY_MESSAGE = 'Layanan rute sedang ramai, coba lagi dalam 1 menit.';
+
+    // Days are routed together, a few at a time, so a 30-day trip stays well under nginx's 120 s.
+    private const CONCURRENT_CALLS = 6;
 
     /**
      * @param  array<int, array{lat: float, lng: float}>  $waypoints  urut: titik awal ... titik akhir, minimal 2
@@ -31,28 +45,89 @@ class OpenRouteServiceClient
      */
     public function computeRoute(array $waypoints): array
     {
-        if (count($waypoints) < 2) {
-            throw new RuntimeException('computeRoute butuh minimal 2 waypoint.');
+        $legs = $this->computeRoutes([$waypoints])[0];
+        if ($legs instanceof RuntimeException) {
+            throw $legs;
         }
 
-        try {
-            // OpenSSL 3.5 sends a post-quantum key share by default; the
-            // larger TLS 1.3 hello is dropped on the path from the VM's
-            // network to Heidelberg, so the handshake times out.
-            // shortcut: classic curves only for this host, drop when that path passes MLKEM hellos.
-            $response = Http::withOptions(['curl' => [CURLOPT_SSL_EC_CURVES => 'X25519:prime256v1']])->withHeaders([
+        return $legs;
+    }
+
+    /**
+     * Several routes at once, e.g. one per day of a trip.
+     *
+     * @param  array<int|string, array<int, array{lat: float, lng: float}>>  $waypointLists
+     * @return array<int|string, array<int, array{duration_seconds: int, polyline: string}>|RuntimeException> keyed as given; a route that failed holds its error
+     */
+    public function computeRoutes(array $waypointLists): array
+    {
+        foreach ($waypointLists as $waypoints) {
+            if (count($waypoints) < 2) {
+                throw new RuntimeException('computeRoute butuh minimal 2 waypoint.');
+            }
+        }
+
+        if ($waypointLists === []) {
+            return [];
+        }
+
+        // Counted here, not per request: one long trip asks once per day.
+        if (RateLimiter::remaining('openrouteservice', self::CALLS_PER_MINUTE) < count($waypointLists)) {
+            Log::warning('OpenRouteService minute quota used up on our side');
+
+            return array_map(fn () => new RuntimeException(self::BUSY_MESSAGE), $waypointLists);
+        }
+        RateLimiter::increment('openrouteservice', 60, count($waypointLists));
+
+        $responses = Http::pool(fn (Pool $pool) => array_map(
+            fn ($key) => $this->request($pool->as((string) $key))->post(self::ENDPOINT, [
+                // ORS takes [lng, lat], the reverse of everything else here.
+                'coordinates' => array_map(fn (array $point) => [$point['lng'], $point['lat']], $waypointLists[$key]),
+            ]),
+            array_keys($waypointLists),
+        ), self::CONCURRENT_CALLS);
+
+        $routes = [];
+        foreach (array_keys($waypointLists) as $key) {
+            try {
+                $routes[$key] = $this->legs($responses[(string) $key]);
+            } catch (RuntimeException $exception) {
+                $routes[$key] = $exception;
+            }
+        }
+
+        return $routes;
+    }
+
+    private function request(PendingRequest $request): PendingRequest
+    {
+        // OpenSSL 3.5 sends a post-quantum key share by default; the
+        // larger TLS 1.3 hello is dropped on the path from the VM's
+        // network to Heidelberg, so the handshake times out.
+        // shortcut: classic curves only for this host, drop when that path passes MLKEM hellos.
+        return $request->withOptions(['curl' => [CURLOPT_SSL_EC_CURVES => 'X25519:prime256v1']])
+            ->withHeaders([
                 'Authorization' => (string) config('services.openrouteservice.api_key'),
                 'Content-Type' => 'application/json',
             ])
-                ->timeout(self::TIMEOUT_SECONDS)
-                ->post(self::ENDPOINT, [
-                    // ORS takes [lng, lat], the reverse of everything else here.
-                    'coordinates' => array_map(fn (array $point) => [$point['lng'], $point['lat']], $waypoints),
-                ]);
-        } catch (ConnectionException $exception) {
-            Log::error('OpenRouteService unreachable', ['error' => $exception->getMessage()]);
+            ->timeout(self::TIMEOUT_SECONDS);
+    }
 
-            throw new RuntimeException('Layanan rute tidak bisa dihubungi, coba lagi sebentar lagi.', 0, $exception);
+    /**
+     * @return array<int, array{duration_seconds: int, polyline: string}>
+     */
+    private function legs(Response|Throwable $response): array
+    {
+        if ($response instanceof ConnectionException) {
+            Log::error('OpenRouteService unreachable', ['error' => $response->getMessage()]);
+
+            throw new RuntimeException('Layanan rute tidak bisa dihubungi, coba lagi sebentar lagi.', 0, $response);
+        }
+
+        if ($response instanceof Throwable) {
+            Log::error('OpenRouteService request failed', ['error' => $response->getMessage()]);
+
+            throw new RuntimeException('Layanan rute sedang bermasalah, coba lagi sebentar lagi.', 0, $response);
         }
 
         // Counted for the dashboard's API quota; a 429 was refused, not used.
@@ -74,7 +149,7 @@ class OpenRouteServiceClient
         if ($response->status() === 429) {
             Log::warning('OpenRouteService rate limit reached');
 
-            throw new RuntimeException('Layanan rute sedang ramai, coba lagi dalam 1 menit.');
+            throw new RuntimeException(self::BUSY_MESSAGE);
         }
 
         if ($response->failed()) {

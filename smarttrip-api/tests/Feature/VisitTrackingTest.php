@@ -66,6 +66,23 @@ class VisitTrackingTest extends TestCase
         $this->assertNull($response->json('visited_at'));
     }
 
+    public function test_sending_visited_twice_keeps_the_stop_visited(): void
+    {
+        $user = User::factory()->create();
+        ['item' => $item] = $this->tripWithOneItem($user);
+        $headers = $this->authHeader($user);
+        $url = "/api/itinerary-items/{$item->itinerary_items_id}/visit";
+
+        $first = $this->withHeaders($headers)->postJson($url, ['visited' => true])->assertOk()->json('visited_at');
+        $second = $this->withHeaders($headers)->postJson($url, ['visited' => true])->assertOk()->json('visited_at');
+
+        $this->assertNotNull($first);
+        $this->assertSame($first, $second);
+
+        $this->withHeaders($headers)->postJson($url, ['visited' => false])->assertOk()->assertJsonPath('visited_at', null);
+        $this->withHeaders($headers)->postJson($url, ['visited' => false])->assertOk()->assertJsonPath('visited_at', null);
+    }
+
     public function test_a_non_owner_cannot_mark_a_stop_as_visited(): void
     {
         $owner = User::factory()->create();

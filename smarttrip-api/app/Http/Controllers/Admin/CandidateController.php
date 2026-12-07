@@ -9,6 +9,7 @@ use App\Models\PlaceCandidate;
 use App\Services\Places\PlaceCandidateReviewService;
 use App\Services\Places\PlaceDiscoveryService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
@@ -24,7 +25,8 @@ class CandidateController extends Controller
      */
     private const STALE_AFTER_MINUTES = 15;
 
-    public const BULK_APPROVE_LIMIT = 10;
+    // About 15 s per approval (Geoapify, two SerpApi searches, Gemini); 3 stays well inside nginx's 120 s.
+    public const BULK_APPROVE_LIMIT = 3;
 
     public function index(Request $request)
     {
@@ -72,18 +74,26 @@ class CandidateController extends Controller
      */
     public function discover(Request $request)
     {
-        $activeRun = $this->activeRun();
+        // Locked so two admins clicking at once cannot both pass the check and start two runs.
+        [$activeRun, $run] = Cache::lock('discovery-start', 10)->block(5, function () use ($request) {
+            $activeRun = $this->activeRun();
+            if ($activeRun !== null) {
+                return [$activeRun, null];
+            }
+
+            return [null, DiscoveryRun::create([
+                'users_id' => $request->user()->users_id,
+                'status' => 'queued',
+                'total_steps' => PlaceDiscoveryService::stepCount(),
+            ])];
+        });
+
         if ($activeRun !== null) {
             return $request->expectsJson()
                 ? response()->json(['message' => 'Discovery masih berjalan.', 'run' => $this->runPayload($activeRun)], 409)
                 : back()->with('error', 'Discovery masih berjalan, tunggu sampai selesai.');
         }
 
-        $run = DiscoveryRun::create([
-            'users_id' => $request->user()->users_id,
-            'status' => 'queued',
-            'total_steps' => PlaceDiscoveryService::stepCount(),
-        ]);
         RunPlaceDiscovery::dispatch($run);
 
         // With QUEUE_CONNECTION=sync the run has already finished here.

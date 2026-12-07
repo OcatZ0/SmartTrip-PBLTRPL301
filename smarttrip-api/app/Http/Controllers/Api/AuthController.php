@@ -19,6 +19,7 @@ use Illuminate\Validation\ValidationException;
 use Knuckles\Scribe\Attributes\Endpoint;
 use Knuckles\Scribe\Attributes\Group;
 use Knuckles\Scribe\Attributes\Unauthenticated;
+use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * F001-F004: registrasi (dengan verifikasi email), login (email/password +
@@ -46,6 +47,8 @@ class AuthController extends Controller
     #[Unauthenticated]
     public function register(Request $request)
     {
+        User::normalizeRequestEmail($request);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255'],
@@ -96,7 +99,7 @@ class AuthController extends Controller
 
     public function verifyRegistration(Request $request)
     {
-        $email = $request->query('email');
+        $email = User::normalizeEmail((string) $request->query('email'));
         $token = (string) $request->query('token');
 
         $pending = DB::table('pending_registrations')->where('email', $email)->first();
@@ -146,6 +149,8 @@ class AuthController extends Controller
     #[Unauthenticated]
     public function login(Request $request)
     {
+        User::normalizeRequestEmail($request);
+
         $credentials = $request->validate([
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
@@ -203,7 +208,7 @@ class AuthController extends Controller
         }
 
         $googleId = $payload['sub'];
-        $email = $payload['email'];
+        $email = User::normalizeEmail($payload['email']);
         $name = $payload['name'] ?? $email;
 
         $user = User::where('google_id', $googleId)->first();
@@ -264,6 +269,11 @@ class AuthController extends Controller
         }
 
         $user->forceFill(['password' => $data['password']])->save();
+        // Other devices are logged out; this one keeps its token (a cookie session has none to keep).
+        $currentToken = $user->currentAccessToken();
+        $user->tokens()
+            ->when($currentToken instanceof PersonalAccessToken, fn ($tokens) => $tokens->whereKeyNot($currentToken->getKey()))
+            ->delete();
 
         return response()->json(['message' => 'Kata sandi berhasil diubah.']);
     }
@@ -279,6 +289,7 @@ class AuthController extends Controller
     #[Unauthenticated]
     public function forgotPassword(Request $request)
     {
+        User::normalizeRequestEmail($request);
         $request->validate(['email' => ['required', 'string', 'email']]);
 
         Password::sendResetLink($request->only('email'));
@@ -298,6 +309,8 @@ class AuthController extends Controller
 
     public function submitResetPasswordForm(Request $request)
     {
+        User::normalizeRequestEmail($request);
+
         $data = $request->validate([
             'email' => ['required', 'string', 'email'],
             'token' => ['required', 'string'],
@@ -307,6 +320,8 @@ class AuthController extends Controller
         $resetUser = null;
         $status = Password::reset($data, function (User $user, string $password) use (&$resetUser) {
             $user->forceFill(['password' => $password])->save();
+            // A reset is how someone takes an account back: phones still logged in lose access.
+            $user->tokens()->delete();
             $resetUser = $user;
         });
 

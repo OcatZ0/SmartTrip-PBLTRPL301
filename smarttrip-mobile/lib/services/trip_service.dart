@@ -286,10 +286,12 @@ class TripService {
     return Trip.fromJson(body);
   }
 
-  /// Toggles `visited_at` on the server and returns the new value.
-  Future<DateTime?> toggleVisit(int itineraryItemsId) async {
+  /// Sets `visited_at` on the server and returns the new value. Sending the
+  /// same state again changes nothing, so a retry is always safe.
+  Future<DateTime?> setVisit(int itineraryItemsId, {required bool visited}) async {
     final body = await _call(() => _dio.post<Map<String, dynamic>>(
           '/itinerary-items/$itineraryItemsId/visit',
+          data: {'visited': visited},
         ));
     final visitedAt = body['visited_at'];
     return visitedAt == null ? null : DateTime.tryParse(visitedAt.toString());

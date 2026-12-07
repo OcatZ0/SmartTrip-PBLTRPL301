@@ -631,6 +631,32 @@ class ItineraryGenerationTest extends TestCase
         $reset->assertOk()->assertJsonPath('days.0.has_own_end', false)->assertJsonPath('days.0.end.name', 'Hotel Batam');
     }
 
+    public function test_a_day_whose_new_route_fails_loses_its_old_roads(): void
+    {
+        $user = User::factory()->create();
+        $trip = $this->readyTrip($user, 1);
+        $wishlist = $this->makePlace(['name' => 'Wishlist', 'lat' => 1.1310, 'lng' => 104.0310]);
+        $trip->wishlistPlaces()->create(['places_id' => $wishlist->places_id]);
+        $isBusy = false;
+        Http::fake(['api.heigit.org/openrouteservice/*' => function ($request) use (&$isBusy) {
+            return $isBusy
+                ? Http::response([], 429)
+                : Http::response(self::orsRoute(count($request['coordinates'])));
+        }]);
+        $headers = $this->authHeader($user);
+        $this->withHeaders($headers)->postJson("/api/trips/{$trip->trips_id}/generate")->assertOk();
+        $this->assertNotNull($trip->days()->first()->polyline_to_end);
+
+        $isBusy = true;
+        $this->withHeaders($headers)->postJson("/api/trips/{$trip->trips_id}/hotel", [
+            'custom_name' => 'Hotel Baru', 'custom_lat' => 1.1000, 'custom_lng' => 104.0000,
+        ])->assertOk();
+
+        $day = $trip->days()->with('items')->first();
+        $this->assertNull($day->polyline_to_end);
+        $this->assertSame([null], $day->items->pluck('polyline_to_here')->unique()->values()->all());
+    }
+
     public function test_day_points_are_validated(): void
     {
         $owner = User::factory()->create();

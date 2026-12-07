@@ -274,6 +274,19 @@ class AdminPlaceManagementTest extends TestCase
         $this->assertNull($place->description_en);
     }
 
+    public function test_emptying_the_cost_marks_it_unknown_and_a_field_not_sent_keeps_its_value(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $place = $this->makePlace(['estimated_cost_idr' => 50000, 'estimated_visit_minutes' => 90, 'kecamatan' => 'Nongsa']);
+
+        $this->actingAs($admin)->put("/admin/places/{$place->places_id}", ['estimated_cost_idr' => ''])->assertRedirect();
+
+        $place->refresh();
+        $this->assertNull($place->estimated_cost_idr);
+        $this->assertSame(90, $place->estimated_visit_minutes);
+        $this->assertSame('Nongsa', $place->kecamatan);
+    }
+
     public function test_the_edit_page_shows_the_curation_form_completeness_and_save_bar(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

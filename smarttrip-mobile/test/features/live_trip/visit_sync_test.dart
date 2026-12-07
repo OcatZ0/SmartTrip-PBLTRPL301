@@ -8,7 +8,7 @@ import 'package:smarttrip_mobile/services/visit_sync.dart';
 
 import '../../helpers/test_doubles.dart';
 
-/// Mimics the server toggle of `POST /itinerary-items/{id}/visit`.
+/// Mimics `POST /itinerary-items/{id}/visit` with a `visited` body.
 class FakeVisitRepository extends TripService {
   FakeVisitRepository({Map<int, bool>? serverVisited})
       : serverVisited = serverVisited ?? {},
@@ -16,14 +16,13 @@ class FakeVisitRepository extends TripService {
 
   final Map<int, bool> serverVisited;
   bool isOffline = false;
-  final toggled = <int>[];
+  final sent = <int>[];
 
   @override
-  Future<DateTime?> toggleVisit(int itineraryItemsId) async {
+  Future<DateTime?> setVisit(int itineraryItemsId, {required bool visited}) async {
     if (isOffline) throw const NetworkFailure();
 
-    toggled.add(itineraryItemsId);
-    final visited = !(serverVisited[itineraryItemsId] ?? false);
+    sent.add(itineraryItemsId);
     serverVisited[itineraryItemsId] = visited;
     return visited ? DateTime(2026, 10, 20, 10) : null;
   }
@@ -50,7 +49,7 @@ Trip tripWith(List<ItineraryItem> items) => Trip(
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  test('marking a stop online sends one toggle and nothing is queued', () async {
+  test('marking a stop online sends one request and nothing is queued', () async {
     final repository = FakeVisitRepository();
     final sync = VisitSync(repository);
 
@@ -58,7 +57,7 @@ void main() {
 
     expect(change, isA<VisitSynced>());
     expect((change as VisitSynced).visitedAt, isNotNull);
-    expect(repository.toggled, [1]);
+    expect(repository.sent, [1]);
     expect(await sync.hasPending(), isFalse);
   });
 
@@ -78,19 +77,18 @@ void main() {
     expect(await sync.hasPending(), isFalse);
   });
 
-  test('replaying a queued mark the server already has does not toggle it back', () async {
+  test('replaying a queued mark the server already has keeps it visited', () async {
     final repository = FakeVisitRepository()..isOffline = true;
     final sync = VisitSync(repository);
     await sync.setVisited(item(1), visited: true);
 
-    // The request actually reached the server before the connection dropped.
+    // The request actually reached the server before the connection dropped,
+    // and the trip the app still holds is older than that.
     repository
       ..isOffline = false
       ..serverVisited[1] = true;
-    final applied = await sync.flush(tripWith([item(1, visited: true)]));
+    await sync.flush(tripWith([item(1)]));
 
-    expect(applied, isEmpty);
-    expect(repository.toggled, isEmpty);
     expect(repository.serverVisited[1], isTrue);
     expect(await sync.hasPending(), isFalse);
   });

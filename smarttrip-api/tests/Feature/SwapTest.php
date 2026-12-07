@@ -410,6 +410,27 @@ class SwapTest extends TestCase
         $this->assertContains('Buka Sabtu', $names);
     }
 
+    public function test_a_place_closed_on_that_day_cannot_be_swapped_in(): void
+    {
+        $user = User::factory()->create();
+        ['trip' => $trip, 'item' => $item] = $this->tripWithOneItem($user);
+        $trip->update(['start_date' => now()->next(Carbon::SATURDAY)->toDateString()]);
+        $rows = [];
+        foreach (array_keys(OpeningHours::DAYS) as $day) {
+            $rows[$day] = $day === 'sat' ? ['state' => 'closed'] : ['state' => '24h'];
+        }
+        $closed = $this->makePlace(['name' => 'Tutup Sabtu', 'lat' => 1.1311, 'lng' => 104.0311, 'external_place_id' => 'gp-closed-sat',
+            'opening_hours' => OpeningHours::fromForm($rows)]);
+        $placeBefore = $item->places_id;
+
+        $this->withHeaders($this->authHeader($user))
+            ->patchJson("/api/itinerary-items/{$item->itinerary_items_id}", ['places_id' => $closed->places_id])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.places_id.0', 'Tempat ini tutup pada hari itu.');
+
+        $this->assertSame($placeBefore, $item->fresh()->places_id);
+    }
+
     public function test_swap_candidates_leave_out_places_the_day_cannot_reach_while_open(): void
     {
         $user = User::factory()->create();

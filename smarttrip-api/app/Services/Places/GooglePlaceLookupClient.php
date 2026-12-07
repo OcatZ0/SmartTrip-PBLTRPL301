@@ -137,6 +137,10 @@ class GooglePlaceLookupClient
 
         $best = null;
         foreach ($candidates as $result) {
+            // A nearby business with another name is not this place: its hours or "closed" state must not be copied.
+            if (! PlaceDuplicateFinder::sameName($place->name, (string) ($result['title'] ?? ''))) {
+                continue;
+            }
             $distance = $this->distanceKm($place, $result['gps_coordinates'] ?? null);
             if ($distance !== null && $distance > self::MAX_DISTANCE_KM) {
                 continue;

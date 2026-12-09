@@ -36,6 +36,33 @@ class User extends Authenticatable
     protected $rememberTokenName = '';
 
     /**
+     * What the admin database role may read: every column except google_id,
+     * which the admin panel never shows. Keep in step with its column GRANT.
+     */
+    public const ADMIN_COLUMNS = [
+        'users_id', 'name', 'email', 'email_verified_at', 'password', 'role', 'deleted_at',
+        'default_weight_kategori', 'default_weight_jarak', 'default_weight_anggaran', 'default_weight_rating',
+    ];
+
+    protected static function booted(): void
+    {
+        // On the admin connection `select *` is refused, since google_id is not granted there.
+        static::addGlobalScope('admin_columns', function ($query) {
+            $admin = config('database.actor_connections.admin');
+
+            // getQuery(), not getConnection(): the latter goes through toBase(), which applies this scope again.
+            $base = $query->getQuery();
+
+            // Also `exists (select * from users ...)` from whereHas, which PostgreSQL refuses the same way.
+            $all = $base->columns === null || in_array($base->columns, [['*'], ['users.*']], true);
+
+            if ($admin && $base->getConnection()->getName() === $admin && $all) {
+                $query->select(array_map(fn ($column) => $query->qualifyColumn($column), self::ADMIN_COLUMNS));
+            }
+        });
+    }
+
+    /**
      * The attributes that are mass assignable.
      *
      * @var list<string>

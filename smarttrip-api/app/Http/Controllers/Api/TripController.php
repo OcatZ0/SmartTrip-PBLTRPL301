@@ -159,18 +159,23 @@ class TripController extends Controller
             ]);
         }
 
-        $trip = $request->user()->trips()->create([
-            'title' => $data['title'] ?? 'Trip Batam',
-            'num_days' => $data['num_days'],
-            'budget_total' => $data['budget_total'],
-            'start_date' => $data['start_date'],
-            'has_own_hotel' => $data['has_own_hotel'] ?? false,
-            ...array_filter([
-                'daily_start_time' => $data['daily_start_time'] ?? null,
-                'daily_end_time' => $data['daily_end_time'] ?? null,
-            ]),
-        ]);
-        $trip->syncDays();
+        // A trip saved without its days would be left half made if syncDays fails.
+        $trip = DB::transaction(function () use ($request, $data) {
+            $trip = $request->user()->trips()->create([
+                'title' => $data['title'] ?? 'Trip Batam',
+                'num_days' => $data['num_days'],
+                'budget_total' => $data['budget_total'],
+                'start_date' => $data['start_date'],
+                'has_own_hotel' => $data['has_own_hotel'] ?? false,
+                ...array_filter([
+                    'daily_start_time' => $data['daily_start_time'] ?? null,
+                    'daily_end_time' => $data['daily_end_time'] ?? null,
+                ]),
+            ]);
+            $trip->syncDays();
+
+            return $trip;
+        });
 
         return response()->json($trip, 201);
     }

@@ -18,6 +18,32 @@ class Activity extends SpatieActivity
     public const SECURITY_LOG = 'security';
 
     /**
+     * Data changes logged by LogsActivity carry no request context, so add
+     * where (route, method, ip_address, request_id) and the result. Artisan
+     * commands and queue jobs have no request and are marked as console.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (self $activity) {
+            if ($activity->log_name === self::SECURITY_LOG) {
+                return;
+            }
+
+            $request = request();
+            $where = app()->runningInConsole() && ! app()->runningUnitTests()
+                ? ['route' => 'console']
+                : [
+                    'route' => $request->path(),
+                    'method' => $request->method(),
+                    'ip_address' => $request->ip(),
+                    'request_id' => $request->header('X-Request-ID'),
+                ];
+
+            $activity->properties = collect($activity->properties)->merge($where)->put('result', 'SUCCESS');
+        });
+    }
+
+    /**
      * Audit trail for a security event (LOGIN_SUCCESS, LOGIN_FAILED,
      * UNAUTHORIZED_ACTION): who (causer), what (event), when (created_at),
      * where (route, method, ip_address, request_id) and the result. Never

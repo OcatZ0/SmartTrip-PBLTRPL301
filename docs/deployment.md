@@ -32,6 +32,17 @@ queue.
 Role `admin` tidak bisa membaca tabel `trips` secara langsung; kode admin membacanya lewat view
 `v_trips_admin`.
 
+Hak pada tabel `users` diberikan per kolom:
+
+- `wisatawan` hanya boleh UPDATE `name`, `password`, `email_verified_at`, `google_id`, dan keempat
+  `default_weight_*`, sehingga `role` dan `email` tidak dapat diubah dari API.
+- `admin` boleh SELECT semua kolom kecuali `google_id`. Karena `select *` ditolak, model `User`
+  membaca kolom satu per satu di koneksi admin (`User::ADMIN_COLUMNS`).
+- `admin` tidak punya DELETE pada `places` dan `categories`; keduanya memakai soft delete.
+
+Bila menambah kolom ke `users`, tambahkan juga GRANT kolomnya dan, bila admin perlu membacanya,
+`User::ADMIN_COLUMNS`.
+
 ### IP asli pengguna
 
 Laravel tidak memakai TrustProxies. IP asli pengguna sampai ke `$request->ip()` karena kedua hop

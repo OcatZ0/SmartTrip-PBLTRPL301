@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Activity;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -30,17 +31,20 @@ class AuthController extends Controller
         ]);
 
         // No "Ingat saya": an admin session ends when it expires or on Keluar.
-        if (! Auth::attempt($credentials)) {
+        // A non-admin is never logged in, so the audit shows a denial instead of LOGIN_SUCCESS.
+        if (! Auth::attemptWhen($credentials, fn (User $user) => $user->isAdmin())) {
+            $user = Auth::getLastAttempted();
+
+            if ($user && Auth::getProvider()->validateCredentials($user, $credentials)) {
+                Activity::recordSecurityEvent('UNAUTHORIZED_ACTION', $user, 'DENIED', 403, ['reason' => 'not_admin']);
+
+                throw ValidationException::withMessages([
+                    'email' => ['Akun ini bukan akun admin.'],
+                ]);
+            }
+
             throw ValidationException::withMessages([
                 'email' => ['Email atau kata sandi salah.'],
-            ]);
-        }
-
-        if (! Auth::user()->isAdmin()) {
-            Auth::logout();
-
-            throw ValidationException::withMessages([
-                'email' => ['Akun ini bukan akun admin.'],
             ]);
         }
 

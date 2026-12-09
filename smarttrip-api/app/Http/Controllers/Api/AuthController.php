@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Mail\RegistrationVerificationMail;
+use App\Models\Activity;
 use App\Models\User;
 use App\Services\EmailJs;
 use Illuminate\Http\Request;
@@ -192,10 +193,20 @@ class AuthController extends Controller
             'id_token' => $data['id_token'],
         ]);
 
-        if ($response->failed()) {
-            throw ValidationException::withMessages([
+        // Google sign-in does not go through Auth::attempt, so its result is logged here.
+        $refuse = function (?string $email = null) {
+            Activity::recordSecurityEvent('LOGIN_FAILED', null, 'FAILURE', 422, [
+                'provider' => 'google',
+                'email' => Activity::maskEmail($email),
+            ]);
+
+            return ValidationException::withMessages([
                 'id_token' => ['Token Google tidak valid.'],
             ]);
+        };
+
+        if ($response->failed()) {
+            throw $refuse();
         }
 
         $payload = $response->json();
@@ -209,9 +220,7 @@ class AuthController extends Controller
         $emailVerified = filter_var($payload['email_verified'] ?? false, FILTER_VALIDATE_BOOLEAN);
 
         if (! in_array($payload['aud'] ?? null, $clientIds, true) || ! $emailVerified || empty($payload['sub']) || empty($payload['email'])) {
-            throw ValidationException::withMessages([
-                'id_token' => ['Token Google tidak valid.'],
-            ]);
+            throw $refuse($payload['email'] ?? null);
         }
 
         $googleId = $payload['sub'];
@@ -241,6 +250,8 @@ class AuthController extends Controller
                 ]);
             }
         }
+
+        Activity::recordSecurityEvent('LOGIN_SUCCESS', $user, 'SUCCESS', 200, ['provider' => 'google']);
 
         return response()->json([
             'user' => $user->withAccountFlags(),

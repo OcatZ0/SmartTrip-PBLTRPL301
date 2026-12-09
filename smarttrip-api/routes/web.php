@@ -10,7 +10,7 @@ use App\Http\Controllers\Api\AuthController;
 use Illuminate\Support\Facades\Route;
 
 // The site root is the admin panel's way in; the Flutter app only uses /api.
-Route::redirect('/', '/admin/login');
+Route::view('/', 'landing')->name('landing');
 
 // Public registration/account-link verification link opened from the email
 // client (see AuthController::register / verifyRegistration). Not a signed

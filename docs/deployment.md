@@ -115,5 +115,14 @@ Update keamanan Debian dipasang otomatis oleh `unattended-upgrades` (`apt-daily-
 
 Aplikasi mobile tidak ikut proses deploy di atas. Alamat API bawaan ada di
 `smarttrip-mobile/lib/core/config/app_config.dart` (`https://smarttrips.my.id/api`) dan dapat
-diganti saat build dengan `--dart-define=API_BASE_URL=...`. Perubahan Flutter baru sampai ke
-pengguna setelah APK di-build ulang dan dibagikan.
+diganti saat build dengan `--dart-define=API_BASE_URL=...`.
+
+Setiap push ke `master` yang mengubah `smarttrip-mobile/` menjalankan workflow
+`.github/workflows/android-release.yml`: tes Flutter, build APK release, lalu GitHub Release baru
+`android-<nomor>`. APK terbaru selalu ada di
+https://github.com/OcatZ0/SmartTrip-PBLTRPL301/releases/latest/download/SmartTrip.apk. Workflow
+juga dapat dijalankan manual dari tab Actions.
+
+versionCode APK release memakai nomor run workflow, sehingga tiap release bisa dipasang menimpa
+versi sebelumnya. APK yang di-build di laptop memakai versionCode 1, jadi tidak bisa dipasang
+menimpa APK dari GitHub; hapus dulu aplikasinya bila perlu memasang build laptop.

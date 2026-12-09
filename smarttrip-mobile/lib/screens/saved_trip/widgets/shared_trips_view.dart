@@ -39,7 +39,7 @@ class _SharedTripsViewState extends ConsumerState<SharedTripsView> {
 
   Future<void> _join() async {
     if (_linkCtrl.text.trim().isEmpty) {
-      setState(() => _linkError = 'Tempel tautan undangan dari pemilik trip.');
+      setState(() => _linkError = AppLocalizations.of(context).sharedTripsLinkRequired);
       return;
     }
     setState(() {
@@ -55,7 +55,7 @@ class _SharedTripsViewState extends ConsumerState<SharedTripsView> {
     } on ServerFailure catch (failure) {
       if (!mounted) return;
       setState(() => _linkError = failure.statusCode == 404
-          ? 'Tautan undangan tidak valid atau sudah dimatikan pemilik trip.'
+          ? AppLocalizations.of(context).sharedTripsLinkInvalid
           : tripErrorMessage(failure, AppLocalizations.of(context)));
     } catch (error) {
       if (mounted) setState(() => _linkError = tripErrorMessage(error, AppLocalizations.of(context)));
@@ -91,7 +91,7 @@ class _SharedTripsViewState extends ConsumerState<SharedTripsView> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 32),
               child: Text(
-                'Belum ada trip yang dibagikan kepadamu.',
+                l10n.sharedTripsEmpty,
                 textAlign: TextAlign.center,
                 style: appText(13, FontWeight.w600, AppColors.inkMuted, height: 18),
               ),
@@ -120,7 +120,7 @@ class _JoinCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Punya tautan undangan?', style: appText(14, FontWeight.w800, AppColors.ink)),
+          Text(AppLocalizations.of(context).sharedTripsHaveLink, style: appText(14, FontWeight.w800, AppColors.ink)),
           const SizedBox(height: 8),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -132,7 +132,7 @@ class _JoinCard extends StatelessWidget {
                   onSubmitted: (_) => onJoin(),
                   style: appText(13, FontWeight.w600, AppColors.ink),
                   decoration: InputDecoration(
-                    hintText: 'Tempel tautan di sini',
+                    hintText: AppLocalizations.of(context).sharedTripsLinkHint,
                     hintStyle: appText(13, FontWeight.w500, AppColors.inkMuted),
                     errorText: error,
                     errorMaxLines: 2,
@@ -154,7 +154,7 @@ class _JoinCard extends StatelessWidget {
                 ),
                 child: joining
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Text('Gabung'),
+                    : Text(AppLocalizations.of(context).sharedTripsJoin),
               ),
             ],
           ),
@@ -171,11 +171,11 @@ class _SharedTripCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final languageCode = Localizations.localeOf(context).languageCode;
     final start = trip.startDate;
-    final dates = start == null
-        ? '${trip.numDays} hari'
-        : '${DateFormat('d MMM y', languageCode).format(start)} · ${trip.numDays} hari';
+    final days = l10n.tripCardDays(trip.numDays);
+    final dates = start == null ? days : '${DateFormat('d MMM y', languageCode).format(start)} · $days';
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -200,13 +200,13 @@ class _SharedTripCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(trip.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: appText(15, FontWeight.w800, AppColors.ink)),
+                      Text(tripTitle(trip.title, AppLocalizations.of(context)), maxLines: 1, overflow: TextOverflow.ellipsis, style: appText(15, FontWeight.w800, AppColors.ink)),
                       const SizedBox(height: 2),
                       Text(dates, style: appText(12, FontWeight.w600, AppColors.inkMuted, height: 16)),
                       if (trip.ownerName.isNotEmpty)
-                        Text('Dari ${trip.ownerName}', style: appText(12, FontWeight.w600, AppColors.sea600, height: 16)),
+                        Text(l10n.sharedTripsFrom(trip.ownerName), style: appText(12, FontWeight.w600, AppColors.sea600, height: 16)),
                       if (!trip.hasItinerary)
-                        Text('Itinerary belum dibuat', style: appText(12, FontWeight.w500, AppColors.inkMuted, height: 16)),
+                        Text(l10n.sharedTripsNoItinerary, style: appText(12, FontWeight.w500, AppColors.inkMuted, height: 16)),
                     ],
                   ),
                 ),

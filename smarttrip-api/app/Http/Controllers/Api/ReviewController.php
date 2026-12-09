@@ -69,7 +69,7 @@ class ReviewController extends Controller
     private function alreadyReviewed(?PlaceReview $existing)
     {
         return response()->json([
-            'message' => 'Kamu sudah pernah memberi ulasan untuk tempat ini. Ubah ulasan yang sudah ada.',
+            'message' => __('Kamu sudah pernah memberi ulasan untuk tempat ini. Ubah ulasan yang sudah ada.'),
             'errors' => ['place_reviews_id' => [$existing?->place_reviews_id]],
         ], 422);
     }
@@ -100,7 +100,7 @@ class ReviewController extends Controller
 
         $review->delete();
 
-        return response()->json(['message' => 'Ulasan dihapus.']);
+        return response()->json(['message' => __('Ulasan dihapus.')]);
     }
 
     /**
@@ -113,7 +113,7 @@ class ReviewController extends Controller
         $item = ItineraryItem::with('day.trip')->findOrFail($itineraryItemsId);
 
         if ($item->places_id !== $place->places_id || $item->day->trip?->isOwnedBy($user) !== true) {
-            abort(422, 'itinerary_items_id tidak valid untuk review ini.');
+            abort(422, __('itinerary_items_id tidak valid untuk review ini.'));
         }
     }
 }

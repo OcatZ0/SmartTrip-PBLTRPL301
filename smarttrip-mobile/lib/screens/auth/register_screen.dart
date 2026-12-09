@@ -37,9 +37,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   // Fields, not created in build: a recognizer has to be disposed.
   late final _termsRecognizer = TapGestureRecognizer()
-    ..onTap = () => _showInfoDialog(AppLocalizations.of(context).registerTerms, 'Syarat & Ketentuan SmartTrip.');
+    ..onTap = () => _showInfoDialog(AppLocalizations.of(context).registerTerms, AppLocalizations.of(context).registerTermsBody);
   late final _privacyRecognizer = TapGestureRecognizer()
-    ..onTap = () => _showInfoDialog(AppLocalizations.of(context).registerPrivacy, 'Kebijakan Privasi SmartTrip.');
+    ..onTap = () => _showInfoDialog(AppLocalizations.of(context).registerPrivacy, AppLocalizations.of(context).registerPrivacyBody);
 
   @override
   void dispose() {

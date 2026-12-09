@@ -49,7 +49,7 @@ class UserWishlistController extends Controller
         }
 
         return response()->json(
-            ['message' => $added ? 'Tempat disimpan ke wishlist.' : 'Tempat sudah ada di wishlist.'],
+            ['message' => $added ? __('Tempat disimpan ke wishlist.') : __('Tempat sudah ada di wishlist.')],
             $added ? 201 : 200
         );
     }
@@ -59,6 +59,6 @@ class UserWishlistController extends Controller
     {
         $request->user()->wishlistPlaces()->detach($place->places_id);
 
-        return response()->json(['message' => 'Tempat dihapus dari wishlist.']);
+        return response()->json(['message' => __('Tempat dihapus dari wishlist.')]);
     }
 }

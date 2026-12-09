@@ -43,7 +43,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/trips/{trip}/generate', [TripController::class, 'generate'])->middleware('throttle:routes');
 
     Route::get('/trips/{trip}/viewers', [TripViewerController::class, 'index']);
-    Route::post('/trips/{trip}/viewers', [TripViewerController::class, 'store']);
+    Route::post('/trips/{trip}/viewers', [TripViewerController::class, 'store'])->middleware('throttle:invite-email');
     Route::delete('/trips/{trip}/viewers/{viewer}', [TripViewerController::class, 'destroy']);
     Route::post('/trips/{trip}/viewer-invite-link', [TripViewerController::class, 'storeInviteLink']);
     Route::delete('/trips/{trip}/viewer-invite-link', [TripViewerController::class, 'destroyInviteLink']);

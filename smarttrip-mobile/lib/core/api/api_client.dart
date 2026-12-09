@@ -5,6 +5,10 @@ import '../config/app_config.dart';
 
 /// Thin Dio wrapper for the Laravel Sanctum REST API (PRD Section 11).
 class ApiClient {
+  /// The language the app shows, set by the app's builder; the API answers
+  /// its messages in it (Accept-Language).
+  static String languageCode = 'id';
+
   ApiClient({
     required TokenStorage tokenStorage,
     void Function()? onUnauthorized,
@@ -22,6 +26,7 @@ class ApiClient {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
+          options.headers['Accept-Language'] = languageCode;
           final token = await _tokenStorage.read();
           if (token != null) {
             options.headers['Authorization'] = 'Bearer $token';

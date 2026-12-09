@@ -11,7 +11,9 @@ import '../../models/trip.dart';
 import '../../services/trip_service.dart';
 import '../../services/wishlist_service.dart';
 import '../../widgets/app_bottom_bar.dart';
+import '../../widgets/bottom_action_bar.dart';
 import '../../widgets/horizontal_swipe.dart';
+import '../../widgets/tab_entrance.dart';
 import '../../widgets/category_icons.dart';
 import '../../widgets/load_error_view.dart';
 import '../../widgets/panorama_header.dart';
@@ -88,13 +90,15 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
   void _showSnackBar(String message, {SnackBarAction? action}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
+      ..showSnackBar(
+        SnackBar(
           content: Text(message),
           behavior: SnackBarBehavior.floating,
           action: action,
           // An action would otherwise keep the toast on screen until tapped.
           persist: false,
-        ));
+        ),
+      );
   }
 
   void _toggleSelected(int placesId) {
@@ -254,57 +258,56 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
           setState(() => _query = '');
         },
       ),
+      bottomHeight: 52,
     );
 
     return Scaffold(
       backgroundColor: AppColors.surface,
-      body: HorizontalSwipe(
-        onSwipe: _isSelecting ? null : (step) => AppBottomBar.swipe(AppTab.wishlist, step, _selectTab),
-        child: RefreshIndicator(
-          color: AppColors.primary,
-          onRefresh: () => ref.refresh(userWishlistPlacesControllerProvider.future),
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-            slivers: [
-              SliverToBoxAdapter(child: header),
-              const SliverToBoxAdapter(child: SizedBox(height: 14)),
-              if (!isLoggedIn)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: _Message(
-                    icon: Icons.lock_outline_rounded,
-                    title: l10n.wishlistGuestTitle,
-                    body: l10n.wishlistGuestBody,
-                    actionLabel: l10n.catalogLogin,
-                    // go, not push: see CatalogScreen._goToLogin.
-                    onAction: () => context.go(AppRoutes.login),
-                  ),
-                )
-              else if (placesState.isLoading && !placesState.hasValue)
-                const SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
-                )
-              else if (placesState.hasError && !placesState.hasValue)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: LoadErrorView(
-                    message: l10n.wishlistLoadFailed,
-                    onRetry: () => ref.invalidate(userWishlistPlacesControllerProvider),
-                  ),
-                )
-              else
-                ..._buildList(l10n, placesState.valueOrNull ?? const [], bottomSpace),
-            ],
+      body: TabEntrance(
+        child: HorizontalSwipe(
+          onSwipe: _isSelecting ? null : (step) => AppBottomBar.swipe(AppTab.wishlist, step, _selectTab),
+          child: RefreshIndicator(
+            color: AppColors.primary,
+            onRefresh: () => ref.refresh(userWishlistPlacesControllerProvider.future),
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+              slivers: [
+                header,
+                const SliverToBoxAdapter(child: SizedBox(height: 14)),
+                if (!isLoggedIn)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: _Message(
+                      icon: Icons.lock_outline_rounded,
+                      title: l10n.wishlistGuestTitle,
+                      body: l10n.wishlistGuestBody,
+                      actionLabel: l10n.catalogLogin,
+                      // go, not push: see CatalogScreen._goToLogin.
+                      onAction: () => context.go(AppRoutes.login),
+                    ),
+                  )
+                else if (placesState.isLoading && !placesState.hasValue)
+                  const SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+                  )
+                else if (placesState.hasError && !placesState.hasValue)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: LoadErrorView(
+                      message: l10n.wishlistLoadFailed,
+                      onRetry: () => ref.invalidate(userWishlistPlacesControllerProvider),
+                    ),
+                  )
+                else
+                  ..._buildList(l10n, placesState.valueOrNull ?? const [], bottomSpace),
+              ],
+            ),
           ),
         ),
       ),
       bottomNavigationBar: _isSelecting
-          ? _SelectionBar(
-              count: _selected.length,
-              onRemove: _removeSelected,
-              onAddToTrip: _addSelectedToTrip,
-            )
+          ? _SelectionBar(count: _selected.length, onRemove: _removeSelected, onAddToTrip: _addSelectedToTrip)
           : AppBottomBar(
               current: AppTab.wishlist,
               onSelect: _selectTab,
@@ -378,7 +381,10 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
           child: Row(
             children: [
               Expanded(
-                child: Text(l10n.wishlistSavedCount(places.length), style: appText(13, FontWeight.w700, AppColors.sea600)),
+                child: Text(
+                  l10n.wishlistSavedCount(places.length),
+                  style: appText(13, FontWeight.w700, AppColors.sea600),
+                ),
               ),
               TextButton.icon(
                 onPressed: _pickSort,
@@ -427,7 +433,8 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                 place: place,
                 isSelecting: _isSelecting,
                 isSelected: _selected.contains(place.placesId),
-                onTap: () => _isSelecting ? _toggleSelected(place.placesId) : context.push(AppRoutes.place(place.placesId)),
+                onTap: () =>
+                    _isSelecting ? _toggleSelected(place.placesId) : context.push(AppRoutes.place(place.placesId)),
                 onLongPress: () {
                   if (!_isSelecting) setState(() => _isSelecting = true);
                   _toggleSelected(place.placesId);
@@ -443,7 +450,13 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
 
 /// Guest, empty and no-match states: an icon, a line or two and a button.
 class _Message extends StatelessWidget {
-  const _Message({required this.icon, required this.title, this.body, required this.actionLabel, required this.onAction});
+  const _Message({
+    required this.icon,
+    required this.title,
+    this.body,
+    required this.actionLabel,
+    required this.onAction,
+  });
 
   final IconData icon;
   final String title;
@@ -470,7 +483,11 @@ class _Message extends StatelessWidget {
           Text(title, textAlign: TextAlign.center, style: appText(17, FontWeight.w800, AppColors.ink, height: 24)),
           if (body != null) ...[
             const SizedBox(height: 8),
-            Text(body, textAlign: TextAlign.center, style: appText(13.5, FontWeight.w500, AppColors.inkMuted, height: 20)),
+            Text(
+              body,
+              textAlign: TextAlign.center,
+              style: appText(13.5, FontWeight.w500, AppColors.inkMuted, height: 20),
+            ),
           ],
           const SizedBox(height: 20),
           FilledButton(
@@ -502,13 +519,7 @@ class _SelectionBar extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     const danger = Color(0xFFC0392B);
 
-    return Container(
-      padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + MediaQuery.paddingOf(context).bottom),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        boxShadow: AppColors.cardShadow,
-      ),
+    return BottomActionBar(
       child: Row(
         children: [
           Expanded(

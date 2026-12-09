@@ -44,25 +44,25 @@ class _PlaceReviewsSectionState extends ConsumerState<PlaceReviewsSection> {
         Row(
           children: [
             Expanded(
-              child: Text(l10n.detailReviews, style: appText(18, FontWeight.w700, Colors.white, height: 24)),
+              child: Text(l10n.detailReviews, style: appText(18, FontWeight.w700, AppColors.ink, height: 24)),
             ),
             if (canExpand)
               TextButton(
                 onPressed: () => setState(() => _showAll = !_showAll),
-                style: TextButton.styleFrom(foregroundColor: AppColors.sun400),
+                style: TextButton.styleFrom(foregroundColor: AppColors.primary),
                 child: Text(
                   _showAll ? l10n.detailShowFewerReviews : l10n.detailSeeAllReviews,
-                  style: appText(13, FontWeight.w700, AppColors.sun400),
+                  style: appText(13, FontWeight.w700, AppColors.primary),
                 ),
               ),
           ],
         ),
         const SizedBox(height: 8),
         Material(
-          color: Colors.white.withValues(alpha: 0.06),
+          color: Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
-            side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
+            side: const BorderSide(color: AppColors.line),
           ),
           child: InkWell(
             borderRadius: BorderRadius.circular(14),
@@ -76,7 +76,7 @@ class _PlaceReviewsSectionState extends ConsumerState<PlaceReviewsSection> {
                 children: [
                   Icon(hasOwnReview ? Icons.edit_outlined : Icons.star_rounded, size: 20, color: AppColors.sun400),
                   const SizedBox(width: 8),
-                  Text(hasOwnReview ? 'Ubah Ulasanmu' : 'Beri Ulasan', style: appText(14, FontWeight.w700, Colors.white)),
+                  Text(hasOwnReview ? l10n.reviewEditOwn : l10n.reviewWrite, style: appText(14, FontWeight.w700, AppColors.ink)),
                 ],
               ),
             ),
@@ -87,7 +87,7 @@ class _PlaceReviewsSectionState extends ConsumerState<PlaceReviewsSection> {
           _GlassCard(
             child: Text(
               l10n.detailNoReviews,
-              style: appText(14, FontWeight.w500, Colors.white.withValues(alpha: 0.85), height: 22),
+              style: appText(14, FontWeight.w500, AppColors.inkSoft, height: 22),
             ),
           )
         else
@@ -120,13 +120,13 @@ class _Summary extends StatelessWidget {
               children: [
                 Text(
                   rating?.toStringAsFixed(1) ?? '-',
-                  style: appText(36, FontWeight.w800, Colors.white, height: 40),
+                  style: appText(36, FontWeight.w800, AppColors.ink, height: 40),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   l10n.detailReviewCount(NumberFormat.compact(locale: languageCode).format(detail.summary.reviewCount)),
                   textAlign: TextAlign.center,
-                  style: appText(12, FontWeight.w500, Colors.white.withValues(alpha: 0.7), height: 16),
+                  style: appText(12, FontWeight.w500, AppColors.inkMuted, height: 16),
                 ),
               ],
             ),
@@ -166,7 +166,7 @@ class _StarBar extends StatelessWidget {
       children: [
         SizedBox(
           width: 10,
-          child: Text('$star', style: appText(11, FontWeight.w600, Colors.white.withValues(alpha: 0.7))),
+          child: Text('$star', style: appText(11, FontWeight.w600, AppColors.inkMuted)),
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -176,7 +176,7 @@ class _StarBar extends StatelessWidget {
               height: 6,
               child: Stack(
                 children: [
-                  Positioned.fill(child: ColoredBox(color: Colors.white.withValues(alpha: 0.12))),
+                  const Positioned.fill(child: ColoredBox(color: AppColors.field)),
                   FractionallySizedBox(
                     widthFactor: share.clamp(0, 1),
                     heightFactor: 1,
@@ -234,12 +234,12 @@ class _ReviewCard extends StatelessWidget {
                       name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: appText(14, FontWeight.w700, Colors.white, height: 20),
+                      style: appText(14, FontWeight.w700, AppColors.ink, height: 20),
                     ),
                     if (review.createdAt != null)
                       Text(
                         _relativeDate(context, review.createdAt!),
-                        style: appText(11, FontWeight.w500, Colors.white.withValues(alpha: 0.7), height: 14),
+                        style: appText(11, FontWeight.w500, AppColors.inkMuted, height: 14),
                       ),
                   ],
                 ),
@@ -266,7 +266,7 @@ class _ReviewCard extends StatelessWidget {
           ),
           if (comment.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(comment, style: appText(13, FontWeight.w400, Colors.white.withValues(alpha: 0.85), height: 20)),
+            Text(comment, style: appText(13, FontWeight.w400, AppColors.inkSoft, height: 20)),
           ],
         ],
       ),
@@ -287,7 +287,7 @@ class _ReviewCard extends StatelessWidget {
   }
 }
 
-/// Translucent card on the dark detail screen.
+/// White card on the detail screen.
 class _GlassCard extends StatelessWidget {
   const _GlassCard({required this.child, this.radius = 20, this.padding = 16});
 
@@ -300,9 +300,9 @@ class _GlassCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(padding),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.06),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+        border: Border.all(color: AppColors.line),
       ),
       child: child,
     );

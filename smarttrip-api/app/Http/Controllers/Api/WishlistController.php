@@ -73,8 +73,8 @@ class WishlistController extends Controller
 
         if (! $alreadyListed && $trip->wishlistPlaces()->count() >= self::MAX_ITEMS) {
             return response()->json([
-                'message' => 'Wishlist trip ini sudah berisi '.self::MAX_ITEMS.' tempat, hapus beberapa dulu.',
-                'errors' => ['places_id' => ['Wishlist trip ini sudah berisi '.self::MAX_ITEMS.' tempat, hapus beberapa dulu.']],
+                'message' => __('Wishlist trip ini sudah berisi :max tempat, hapus beberapa dulu.', ['max' => self::MAX_ITEMS]),
+                'errors' => ['places_id' => [__('Wishlist trip ini sudah berisi :max tempat, hapus beberapa dulu.', ['max' => self::MAX_ITEMS])]],
             ], 422);
         }
 
@@ -114,6 +114,6 @@ class WishlistController extends Controller
 
         $wishlist->delete();
 
-        return response()->json(['message' => 'Item wishlist dihapus.']);
+        return response()->json(['message' => __('Item wishlist dihapus.')]);
     }
 }

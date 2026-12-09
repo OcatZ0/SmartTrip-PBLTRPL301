@@ -155,7 +155,7 @@ class TripController extends Controller
         // A time left out takes the column default, so it is checked against that.
         if (($data['daily_end_time'] ?? '19:00') <= ($data['daily_start_time'] ?? '09:00')) {
             throw ValidationException::withMessages([
-                'daily_end_time' => ['Jam selesai harus setelah jam mulai.'],
+                'daily_end_time' => [__('Jam selesai harus setelah jam mulai.')],
             ]);
         }
 
@@ -316,7 +316,7 @@ class TripController extends Controller
         }
 
         if ($dayNumber < 1 || $dayNumber > $trip->num_days) {
-            abort(404, 'Hari tidak ditemukan.');
+            abort(404, __('Hari tidak ditemukan.'));
         }
 
         $request->validate([
@@ -404,7 +404,7 @@ class TripController extends Controller
         try {
             $options = $recommender->topThree($trip);
         } catch (RuntimeException $exception) {
-            throw ValidationException::withMessages(['hotel' => [$exception->getMessage()]]);
+            throw ValidationException::withMessages(['hotel' => [__($exception->getMessage())]]);
         }
 
         return response()->json([
@@ -435,7 +435,7 @@ class TripController extends Controller
         try {
             $result = $generator->generate($trip);
         } catch (RuntimeException $exception) {
-            throw ValidationException::withMessages(['trip' => [$exception->getMessage()]]);
+            throw ValidationException::withMessages(['trip' => [__($exception->getMessage())]]);
         }
 
         return response()->json([
@@ -490,7 +490,7 @@ class TripController extends Controller
 
         if ($dailyEnd <= $dailyStart) {
             throw ValidationException::withMessages([
-                'daily_end_time' => ['Jam selesai harus setelah jam mulai.'],
+                'daily_end_time' => [__('Jam selesai harus setelah jam mulai.')],
             ]);
         }
 
@@ -536,6 +536,6 @@ class TripController extends Controller
 
         $trip->delete();
 
-        return response()->json(['message' => 'Trip dihapus.']);
+        return response()->json(['message' => __('Trip dihapus.')]);
     }
 }

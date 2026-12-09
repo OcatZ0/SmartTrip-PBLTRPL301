@@ -10,6 +10,7 @@ import '../../models/saved_trip.dart';
 import '../../services/trip_service.dart';
 import '../../widgets/app_bottom_bar.dart';
 import '../../widgets/horizontal_swipe.dart';
+import '../../widgets/tab_entrance.dart';
 import '../../widgets/panorama_header.dart';
 import '../../widgets/load_error_view.dart';
 import 'widgets/shared_trips_view.dart';
@@ -44,12 +45,7 @@ class _TripTersimpanScreenState extends ConsumerState<TripTersimpanScreen> {
     TripStatus.draft: Icons.edit_note_rounded,
   };
 
-  static const _tabs = [
-    TripStatus.berlangsung,
-    TripStatus.akanDatang,
-    TripStatus.selesai,
-    TripStatus.draft,
-  ];
+  static const _tabs = [TripStatus.berlangsung, TripStatus.akanDatang, TripStatus.selesai, TripStatus.draft];
 
   // Peta tab -> halaman utama agar dapat dipanggil otomatis.
   void _selectTab(AppTab tab) {
@@ -77,45 +73,53 @@ class _TripTersimpanScreenState extends ConsumerState<TripTersimpanScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.surface,
-      body: HorizontalSwipe(
-        onSwipe: (step) => AppBottomBar.swipe(AppTab.trips, step, _selectTab),
-        child: RefreshIndicator(
-          color: AppColors.primary,
-          onRefresh: () => _sharedTab ? ref.refresh(sharedTripsProvider.future) : ref.refresh(savedTripsProvider.future),
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-            slivers: [
-              SliverToBoxAdapter(child: PanoramaHeader(eyebrow: 'PERJALANANMU', title: 'Trip Tersimpan', bottom: _buildTabBar(allTrips, activeTab, sharedCount))),
-              const SliverToBoxAdapter(child: SizedBox(height: 18)),
-              if (_sharedTab)
-                SliverPadding(
-                  padding: EdgeInsets.only(bottom: bottomSpace),
-                  sliver: const SliverToBoxAdapter(child: SharedTripsView()),
-                )
-              else if (tripsState.isLoading && !tripsState.hasValue)
-                const SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
-                )
-              else if (tripsState.hasError && !tripsState.hasValue)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: LoadErrorView(
-                    message: tripErrorMessage(tripsState.error!, l10n),
-                    onRetry: () => ref.invalidate(savedTripsProvider),
-                  ),
-                )
-              else if (trips.isEmpty)
-                SliverFillRemaining(hasScrollBody: false, child: _buildEmptyState(activeTab))
-              else
-                SliverPadding(
-                  padding: EdgeInsets.only(bottom: bottomSpace),
-                  sliver: SliverList.builder(
-                    itemCount: trips.length,
-                    itemBuilder: (_, i) => TripCard(trip: trips[i]),
-                  ),
+      body: TabEntrance(
+        child: HorizontalSwipe(
+          onSwipe: (step) => AppBottomBar.swipe(AppTab.trips, step, _selectTab),
+          child: RefreshIndicator(
+            color: AppColors.primary,
+            onRefresh: () =>
+                _sharedTab ? ref.refresh(sharedTripsProvider.future) : ref.refresh(savedTripsProvider.future),
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+              slivers: [
+                PanoramaHeader(
+                  eyebrow: l10n.savedTripsEyebrow,
+                  title: l10n.savedTripsTitle,
+                  bottom: _buildTabBar(l10n, allTrips, activeTab, sharedCount),
+                  bottomHeight: 62,
                 ),
-            ],
+                const SliverToBoxAdapter(child: SizedBox(height: 18)),
+                if (_sharedTab)
+                  SliverPadding(
+                    padding: EdgeInsets.only(bottom: bottomSpace),
+                    sliver: const SliverToBoxAdapter(child: SharedTripsView()),
+                  )
+                else if (tripsState.isLoading && !tripsState.hasValue)
+                  const SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+                  )
+                else if (tripsState.hasError && !tripsState.hasValue)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: LoadErrorView(
+                      message: tripErrorMessage(tripsState.error!, l10n),
+                      onRetry: () => ref.invalidate(savedTripsProvider),
+                    ),
+                  )
+                else if (trips.isEmpty)
+                  SliverFillRemaining(hasScrollBody: false, child: _buildEmptyState(l10n, activeTab))
+                else
+                  SliverPadding(
+                    padding: EdgeInsets.only(bottom: bottomSpace),
+                    sliver: SliverList.builder(
+                      itemCount: trips.length,
+                      itemBuilder: (_, i) => TripCard(trip: trips[i]),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -125,6 +129,13 @@ class _TripTersimpanScreenState extends ConsumerState<TripTersimpanScreen> {
         current: AppTab.trips,
         onSelect: _selectTab,
         onCreateTrip: () => context.push(AppRoutes.newTrip),
+        labels: {
+          AppTab.home: l10n.navHome,
+          AppTab.wishlist: l10n.navWishlist,
+          AppTab.trips: l10n.navTrips,
+          AppTab.profile: l10n.navProfile,
+        },
+        createLabel: l10n.catalogCreateTrip,
       ),
     );
   }
@@ -139,7 +150,7 @@ class _TripTersimpanScreenState extends ConsumerState<TripTersimpanScreen> {
   // ── Status tabs: four equal segments on a white bar over the header ─────
   // An icon with the count as a small badge above a short label, so all
   // five (four statuses + Dibagikan) fit on a phone without scrolling.
-  Widget _buildTabBar(List<TripModel> trips, TripStatus activeTab, int sharedCount) {
+  Widget _buildTabBar(AppLocalizations l10n, List<TripModel> trips, TripStatus activeTab, int sharedCount) {
     return Container(
       height: 62,
       padding: const EdgeInsets.all(5),
@@ -154,7 +165,7 @@ class _TripTersimpanScreenState extends ConsumerState<TripTersimpanScreen> {
             Expanded(
               child: _StatusTab(
                 icon: _tabIcons[status]!,
-                label: status.label,
+                label: tripStatusLabel(l10n, status),
                 count: trips.where((trip) => trip.status == status).length,
                 isActive: !_sharedTab && status == activeTab,
                 onTap: () => setState(() {
@@ -167,7 +178,7 @@ class _TripTersimpanScreenState extends ConsumerState<TripTersimpanScreen> {
           Expanded(
             child: _StatusTab(
               icon: Icons.group_rounded,
-              label: 'Dibagikan',
+              label: l10n.savedTripsShared,
               count: sharedCount,
               isActive: _sharedTab,
               onTap: () => setState(() => _sharedTab = true),
@@ -179,7 +190,7 @@ class _TripTersimpanScreenState extends ConsumerState<TripTersimpanScreen> {
   }
 
   // ── Empty State ───────────────────────────────────────────────────────────
-  Widget _buildEmptyState(TripStatus activeTab) {
+  Widget _buildEmptyState(AppLocalizations l10n, TripStatus activeTab) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(40, 24, 40, 140),
       child: Column(
@@ -192,13 +203,13 @@ class _TripTersimpanScreenState extends ConsumerState<TripTersimpanScreen> {
           ),
           const SizedBox(height: 16),
           Text(
-            'Belum ada trip ${activeTab.label.toLowerCase()}',
+            l10n.savedTripsEmptyTitle(tripStatusLabel(l10n, activeTab).toLowerCase()),
             textAlign: TextAlign.center,
             style: appText(16, FontWeight.w800, AppColors.ink),
           ),
           const SizedBox(height: 6),
           Text(
-            'Trip pertamamu tinggal 1 tap lagi!',
+            l10n.savedTripsEmptyBody,
             textAlign: TextAlign.center,
             style: appText(13, FontWeight.w500, AppColors.inkMuted),
           ),
@@ -230,7 +241,7 @@ class _StatusTab extends StatelessWidget {
     return Semantics(
       selected: isActive,
       button: true,
-      label: '$label, $count trip',
+      label: AppLocalizations.of(context).savedTripsTabSemantics(label, count),
       child: Material(
         color: Colors.transparent,
         child: InkWell(

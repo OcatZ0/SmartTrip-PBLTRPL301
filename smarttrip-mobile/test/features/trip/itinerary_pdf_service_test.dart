@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show Locale;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:smarttrip_mobile/l10n/app_localizations.dart';
 import 'package:smarttrip_mobile/models/trip.dart';
 import 'package:smarttrip_mobile/models/weather.dart';
 import 'package:smarttrip_mobile/services/itinerary_pdf_assets.dart';
@@ -67,6 +69,8 @@ Map<String, dynamic> _stop(int id, String name, double lat, double lng,
         'opening_hours': hours,
       },
     };
+
+final _id = lookupAppLocalizations(const Locale('id'));
 
 void main() {
   setUpAll(() => initializeDateFormatting('id'));
@@ -173,11 +177,12 @@ void main() {
         DateTime(2026, 12, 1): DayForecast(date: DateTime(2026, 12, 1), weatherCode: 61, maxTemperature: 31, minTemperature: 25, rainChance: 80),
       };
 
-      final items = ItineraryPdfService.checklist(plan, rainy);
+      final items = ItineraryPdfService.checklist(plan, rainy, _id);
       expect(items, contains('Payung atau jas hujan'));
       expect(items, contains('Tabir surya, topi, dan air minum'));
       expect(items, contains('Baju ganti dan sandal untuk pantai'));
-      expect(ItineraryPdfService.checklist(plan, const {}), isNot(contains('Payung atau jas hujan')));
+      expect(ItineraryPdfService.checklist(plan, const {}, _id), isNot(contains('Payung atau jas hujan')));
+      expect(ItineraryPdfService.checklist(plan, rainy, lookupAppLocalizations(const Locale('en'))), contains('Umbrella or raincoat'));
     });
   });
 
@@ -199,7 +204,7 @@ void main() {
 
   group('build', () {
     test('builds a PDF with every day, including a day without stops', () async {
-      final bytes = await const ItineraryPdfService().build(_trip(title: 'Liburan Batam', items: [
+      final bytes = await const ItineraryPdfService().build(l10n: _id, _trip(title: 'Liburan Batam', items: [
         _stop(10, 'Jembatan Barelang', 1.0, 104.0, cost: 0),
         {'itinerary_items_id': 11, 'visit_order': 2, 'source': 'wishlist', 'custom_name': 'Rumah Teman', 'custom_lat': 1.2, 'custom_lng': 104.1},
       ]));
@@ -209,7 +214,7 @@ void main() {
     });
 
     test('text outside Latin-1 does not break the export', () async {
-      final bytes = await const ItineraryPdfService().build(_trip(title: 'Trip “Keluarga” – Batam 🌴', items: []));
+      final bytes = await const ItineraryPdfService().build(l10n: _id, _trip(title: 'Trip “Keluarga” – Batam 🌴', items: []));
 
       expect(latin1.decode(bytes.sublist(0, 5)), '%PDF-');
     });
@@ -233,7 +238,7 @@ void main() {
         },
       );
 
-      final bytes = await const ItineraryPdfService().build(trip, assets: assets, now: DateTime(2026, 11, 25));
+      final bytes = await const ItineraryPdfService().build(trip, l10n: _id, assets: assets, now: DateTime(2026, 11, 25));
 
       expect(frames, hasLength(2), reason: 'the overview and the one day with stops');
       expect(latin1.decode(bytes.sublist(0, 5)), '%PDF-');

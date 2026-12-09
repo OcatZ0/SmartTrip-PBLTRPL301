@@ -17,6 +17,7 @@ import '../../services/auth_service.dart';
 import '../../services/trip_service.dart';
 import '../../widgets/app_bottom_bar.dart';
 import '../../widgets/horizontal_swipe.dart';
+import '../../widgets/tab_entrance.dart';
 import '../../widgets/category_icons.dart';
 import '../../widgets/load_error_view.dart';
 import '../trip/trip_preferences_screen.dart' show TripPreferencesData, tripPreferencesDataProvider;
@@ -57,51 +58,53 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       child: Scaffold(
         backgroundColor: AppColors.surface,
         extendBody: true,
-        body: HorizontalSwipe(
-          onSwipe: (step) => AppBottomBar.swipe(AppTab.profile, step, _selectTab),
-          child: CustomScrollView(
-            slivers: [
-              SliverPersistentHeader(
-                pinned: true,
-                delegate: _ProfileHeaderDelegate(
-                  name: user?.name ?? '',
-                  email: user?.email ?? '',
-                  eyebrow: l10n.profileEyebrow,
-                  headline: l10n.profileHeadline,
-                  topInset: MediaQuery.paddingOf(context).top,
-                ),
-              ),
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  16,
-                  24,
-                  16,
-                  AppBottomBar.barHeight + AppBottomBar.fabRise + 24 + MediaQuery.paddingOf(context).bottom,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      data.when(
-                        data: (value) => _PreferencesForm(data: value),
-                        loading: () => const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 48),
-                          child: Center(child: CircularProgressIndicator(color: AppColors.sea600)),
-                        ),
-                        error: (error, _) => _Card(
-                          child: LoadErrorView(
-                            message: '${l10n.profileLoadFailed} ${tripErrorMessage(error, l10n)}',
-                            onRetry: () => ref.invalidate(tripPreferencesDataProvider),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 22),
-                      const _AccountSection(),
-                    ],
+        body: TabEntrance(
+          child: HorizontalSwipe(
+            onSwipe: (step) => AppBottomBar.swipe(AppTab.profile, step, _selectTab),
+            child: CustomScrollView(
+              slivers: [
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: _ProfileHeaderDelegate(
+                    name: user?.name ?? '',
+                    email: user?.email ?? '',
+                    eyebrow: l10n.profileEyebrow,
+                    headline: l10n.profileHeadline,
+                    topInset: MediaQuery.paddingOf(context).top,
                   ),
                 ),
-              ),
-            ],
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    24,
+                    16,
+                    AppBottomBar.barHeight + AppBottomBar.fabRise + 24 + MediaQuery.paddingOf(context).bottom,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        data.when(
+                          data: (value) => _PreferencesForm(data: value),
+                          loading: () => const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 48),
+                            child: Center(child: CircularProgressIndicator(color: AppColors.sea600)),
+                          ),
+                          error: (error, _) => _Card(
+                            child: LoadErrorView(
+                              message: '${l10n.profileLoadFailed} ${tripErrorMessage(error, l10n)}',
+                              onRetry: () => ref.invalidate(tripPreferencesDataProvider),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+                        const _AccountSection(),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         bottomNavigationBar: AppBottomBar(
@@ -463,6 +466,15 @@ class _AccountSection extends ConsumerWidget {
           children: [
             for (final (code, name) in const [('id', 'Indonesia'), ('en', 'English')])
               ListTile(
+                leading: ClipRRect(
+                  borderRadius: BorderRadius.circular(3),
+                  child: SvgPicture.asset(
+                    code == 'id' ? 'assets/images/flag_id.svg' : 'assets/images/flag_gb.svg',
+                    width: 30,
+                    height: 20,
+                    fit: BoxFit.cover,
+                  ),
+                ),
                 title: Text(
                   name,
                   style: appText(15, code == current ? FontWeight.w700 : FontWeight.w500, AppColors.ink),
@@ -503,6 +515,7 @@ class _AccountSection extends ConsumerWidget {
 
     Widget row(
       String label, {
+      required IconData icon,
       String? value,
       Color color = AppColors.ink,
       bool last = false,
@@ -518,6 +531,8 @@ class _AccountSection extends ConsumerWidget {
           ),
           child: Row(
             children: [
+              Icon(icon, size: 20, color: color == AppColors.ink ? AppColors.sea600 : color),
+              const SizedBox(width: 12),
               Expanded(child: Text(label, style: appText(14, FontWeight.w600, color))),
               if (value != null) Text(value, style: appText(13, FontWeight.w500, AppColors.inkMuted)),
             ],
@@ -534,6 +549,7 @@ class _AccountSection extends ConsumerWidget {
         children: [
           row(
             l10n.profileChangePassword,
+            icon: Icons.lock_outline_rounded,
             value: '›',
             onTap: () => showModalBottomSheet<void>(
               context: context,
@@ -543,8 +559,19 @@ class _AccountSection extends ConsumerWidget {
               builder: (_) => const _ChangePasswordSheet(),
             ),
           ),
-          row(l10n.profileLanguage, value: '${l10n.profileLanguageName} ›', onTap: () => _pickLanguage(context, ref)),
-          row(l10n.profileLogout, color: _danger, last: true, onTap: () => _logout(context, ref)),
+          row(
+            l10n.profileLanguage,
+            icon: Icons.translate_rounded,
+            value: '${l10n.profileLanguageName} ›',
+            onTap: () => _pickLanguage(context, ref),
+          ),
+          row(
+            l10n.profileLogout,
+            icon: Icons.logout_rounded,
+            color: _danger,
+            last: true,
+            onTap: () => _logout(context, ref),
+          ),
         ],
       ),
     );
@@ -614,9 +641,10 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
-    InputDecoration decoration(String label, {String? helper, String? error}) {
+    InputDecoration decoration(String label, IconData icon, {String? helper, String? error}) {
       return InputDecoration(
         labelText: label,
+        prefixIcon: Icon(icon, color: AppColors.inkMuted),
         helperText: helper,
         helperMaxLines: 2,
         errorText: error,
@@ -642,7 +670,7 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
                   TextFormField(
                     controller: _current,
                     obscureText: true,
-                    decoration: decoration(l10n.profilePasswordCurrent, error: _currentError),
+                    decoration: decoration(l10n.profilePasswordCurrent, Icons.lock_outline_rounded, error: _currentError),
                     validator: (value) => value == null || value.isEmpty ? l10n.validationPasswordRequired : null,
                   ),
                   const SizedBox(height: 12),
@@ -669,7 +697,7 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
                 TextFormField(
                   controller: _password,
                   obscureText: true,
-                  decoration: decoration(l10n.profilePasswordNew, error: _passwordError),
+                  decoration: decoration(l10n.profilePasswordNew, Icons.lock_reset_rounded, error: _passwordError),
                   validator: (value) {
                     if (value == null || value.isEmpty) return l10n.validationPasswordRequired;
                     if (value.length < 8) return l10n.validationPasswordMinLength;
@@ -680,7 +708,7 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
                 TextFormField(
                   controller: _confirmation,
                   obscureText: true,
-                  decoration: decoration(l10n.profilePasswordConfirm),
+                  decoration: decoration(l10n.profilePasswordConfirm, Icons.verified_user_outlined),
                   validator: (value) => value == _password.text ? null : l10n.validationConfirmPasswordMismatch,
                 ),
                 if (_formError case final error?) ...[

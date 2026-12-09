@@ -174,8 +174,8 @@ class StopDetailSheet extends ConsumerWidget {
             if (placesId != null)
               _ActionRow(
                 icon: Icons.star_outline_rounded,
-                title: 'Beri Ulasan',
-                subtitle: 'Nilai tempat ini setelah berkunjung',
+                title: AppLocalizations.of(context).reviewWrite,
+                subtitle: AppLocalizations.of(context).reviewStopHint,
                 tint: const Color(0xFFFEF3C7),
                 iconColor: const Color(0xFFB45309),
                 onTap: openReview,

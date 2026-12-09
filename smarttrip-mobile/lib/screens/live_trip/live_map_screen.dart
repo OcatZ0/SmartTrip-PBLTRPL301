@@ -555,7 +555,7 @@ class _TrackingBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [AppColors.navy700, AppColors.navy900]),
+        color: AppColors.primary,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(

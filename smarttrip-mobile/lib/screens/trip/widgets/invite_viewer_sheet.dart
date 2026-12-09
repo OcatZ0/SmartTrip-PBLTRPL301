@@ -72,7 +72,7 @@ class _InviteViewerSheetState extends ConsumerState<InviteViewerSheet> {
   Future<void> _invite() async {
     final email = _emailCtrl.text.trim();
     if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
-      setState(() => _emailError = 'Masukkan email yang valid.');
+      setState(() => _emailError = AppLocalizations.of(context).inviteEmailInvalid);
       return;
     }
     setState(() {
@@ -80,14 +80,13 @@ class _InviteViewerSheetState extends ConsumerState<InviteViewerSheet> {
       _busy = true;
     });
     try {
-      final viewer = await _trips.inviteViewer(widget.tripsId, email);
+      final token = await _trips.inviteViewer(widget.tripsId, email);
       if (!mounted) return;
-      setState(() {
-        final current = _viewers ?? [];
-        _viewers = [...current.where((v) => v.usersId != viewer.usersId), viewer];
-      });
+      setState(() => _inviteToken = token);
       _emailCtrl.clear();
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${viewer.name} sekarang dapat melihat trip ini')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).inviteSent(email))),
+      );
     } on ValidationFailure catch (failure) {
       if (mounted) setState(() => _emailError = failure.firstError('email') ?? failure.message);
     } catch (error) {
@@ -112,18 +111,20 @@ class _InviteViewerSheetState extends ConsumerState<InviteViewerSheet> {
         if (!mounted) return;
         setState(() => _inviteToken = null);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Tautan undangan dimatikan. Viewer yang sudah bergabung tetap punya akses.')),
+          SnackBar(content: Text(AppLocalizations.of(context).inviteLinkDisabled)),
         );
       });
 
   Future<void> _copyLink(String link) async {
     final messenger = ScaffoldMessenger.of(context);
+    final copied = AppLocalizations.of(context).inviteLinkCopied;
     await Clipboard.setData(ClipboardData(text: link));
-    messenger.showSnackBar(const SnackBar(content: Text('Tautan undangan disalin')));
+    messenger.showSnackBar(SnackBar(content: Text(copied)));
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final token = _inviteToken;
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
@@ -132,10 +133,10 @@ class _InviteViewerSheetState extends ConsumerState<InviteViewerSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Undang ke Itinerary', style: appText(18, FontWeight.w800, AppColors.ink, height: 24)),
+            Text(l10n.inviteTitle, style: appText(18, FontWeight.w800, AppColors.ink, height: 24)),
             const SizedBox(height: 4),
             Text(
-              'Viewer hanya dapat melihat trip ini, tidak dapat mengubahnya.',
+              l10n.inviteSubtitle,
               style: appText(13, FontWeight.w500, AppColors.inkMuted, height: 18),
             ),
             const SizedBox(height: 16),
@@ -146,7 +147,7 @@ class _InviteViewerSheetState extends ConsumerState<InviteViewerSheet> {
               onSubmitted: (_) => _invite(),
               style: appText(14, FontWeight.w600, AppColors.ink),
               decoration: InputDecoration(
-                hintText: 'Email pengguna SmartTrip',
+                hintText: l10n.inviteEmailHint,
                 hintStyle: appText(14, FontWeight.w500, AppColors.inkMuted),
                 errorText: _emailError,
                 prefixIcon: const Icon(Icons.mail_outline_rounded, color: AppColors.inkMuted),
@@ -156,12 +157,12 @@ class _InviteViewerSheetState extends ConsumerState<InviteViewerSheet> {
               ),
             ),
             const SizedBox(height: 12),
-            PrimaryButton(label: 'Undang sebagai Viewer', isLoading: _busy, onPressed: _busy ? null : _invite),
+            PrimaryButton(label: l10n.inviteSend, isLoading: _busy, onPressed: _busy ? null : _invite),
             const SizedBox(height: 20),
-            Text('Tautan undangan', style: appText(14, FontWeight.w800, AppColors.ink)),
+            Text(l10n.inviteLinkTitle, style: appText(14, FontWeight.w800, AppColors.ink)),
             const SizedBox(height: 4),
             Text(
-              'Penerima perlu login, lalu otomatis menjadi viewer.',
+              l10n.inviteLinkHint,
               style: appText(12, FontWeight.w500, AppColors.inkMuted, height: 16),
             ),
             const SizedBox(height: 8),
@@ -169,7 +170,7 @@ class _InviteViewerSheetState extends ConsumerState<InviteViewerSheet> {
               OutlinedButton.icon(
                 onPressed: _busy ? null : _createLink,
                 icon: const Icon(Icons.link_rounded),
-                label: const Text('Buat tautan undangan'),
+                label: Text(l10n.inviteLinkCreate),
               )
             else ...[
               _InviteLinkField(link: AppConfig.viewerInviteUrl(token), onCopy: _copyLink),
@@ -177,12 +178,12 @@ class _InviteViewerSheetState extends ConsumerState<InviteViewerSheet> {
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: _busy ? null : _disableLink,
-                  child: const Text('Matikan tautan'),
+                  child: Text(l10n.inviteLinkDisable),
                 ),
               ),
             ],
             const SizedBox(height: 16),
-            Text('Yang dapat melihat', style: appText(14, FontWeight.w800, AppColors.ink)),
+            Text(l10n.inviteViewersTitle, style: appText(14, FontWeight.w800, AppColors.ink)),
             const SizedBox(height: 4),
             _ViewerList(viewers: _viewers, error: _loadError, busy: _busy, onRemove: _remove),
           ],
@@ -211,7 +212,7 @@ class _InviteLinkField extends StatelessWidget {
             child: Text(link, maxLines: 1, overflow: TextOverflow.ellipsis, style: appText(13, FontWeight.w600, AppColors.ink)),
           ),
           IconButton(
-            tooltip: 'Salin tautan',
+            tooltip: AppLocalizations.of(context).inviteLinkCopy,
             icon: const Icon(Icons.copy_rounded, size: 18, color: AppColors.sea600),
             onPressed: () => onCopy(link),
           ),
@@ -240,7 +241,7 @@ class _ViewerList extends StatelessWidget {
         child: Center(child: CircularProgressIndicator()),
       );
     }
-    if (list.isEmpty) return Text('Belum ada viewer.', style: muted);
+    if (list.isEmpty) return Text(AppLocalizations.of(context).inviteViewersEmpty, style: muted);
     return Column(
       children: [
         for (final viewer in list)
@@ -253,8 +254,8 @@ class _ViewerList extends StatelessWidget {
             title: Text(viewer.name, style: appText(14, FontWeight.w700, AppColors.ink)),
             subtitle: Text(viewer.email, style: muted),
             trailing: IconButton(
-              tooltip: 'Cabut akses',
-              icon: const Icon(Icons.person_remove_outlined, color: AppColors.inkMuted),
+              tooltip: AppLocalizations.of(context).inviteRevoke,
+              icon: Icon(Icons.person_remove_outlined, color: Theme.of(context).colorScheme.error),
               onPressed: busy ? null : () => onRemove(viewer),
             ),
           ),

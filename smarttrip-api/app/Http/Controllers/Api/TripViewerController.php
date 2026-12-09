@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Mail\TripInviteMail;
 use App\Models\Trip;
 use App\Models\User;
+use App\Services\EmailJs;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -13,7 +15,7 @@ use Knuckles\Scribe\Attributes\Group;
 
 /**
  * F015+F016 (docs/prd design spec Section 9 & 12) - Trip Viewer.
- * F015 (sisi pemilik): undang by email, list/cabut viewer, generate/
+ * F015 (sisi pemilik): kirim link undangan lewat email, list/cabut viewer, generate/
  * matikan link undangan (viewer_invite_token). F016 (sisi penerima):
  * klaim akses lewat link (join()) - daftar "Dibagikan ke Saya"
  * (GET /api/trips/shared) ada di TripController::shared().
@@ -41,15 +43,17 @@ class TripViewerController extends Controller
     }
 
     /**
-     * US16: cuma jalan buat user yang sudah terdaftar - email yang tidak
-     * ketemu ditolak dengan pesan jelas, bukan diam-diam diabaikan.
-     * Mengundang orang yang sudah jadi viewer = no-op (idempotent, bukan
-     * error), sama seperti pola tambah wishlist duplikat (F007).
+     * Only emails the trip's invite link: the invitee becomes a viewer when
+     * they open it and join (join()), so nobody is added to a trip without
+     * their own action. The answer is the same whether the email belongs to
+     * an account or not, so it cannot be used to find out who has one, and
+     * only an account that is not a viewer yet gets the email.
      */
-    #[Endpoint('Undang viewer lewat email', 'Email harus milik pengguna terdaftar.')]
+    #[Endpoint('Undang viewer lewat email', 'Mengirim link undangan ke email; penerima menjadi viewer setelah membuka link.')]
     public function store(Request $request, Trip $trip)
     {
-        if (! $trip->isOwnedBy($request->user())) {
+        $owner = $request->user();
+        if (! $trip->isOwnedBy($owner)) {
             abort(403);
         }
 
@@ -58,29 +62,24 @@ class TripViewerController extends Controller
             'email' => ['required', 'email'],
         ]);
 
+        if ($data['email'] === $owner->email) {
+            return response()->json([
+                'message' => __('Tidak bisa mengundang diri sendiri sebagai viewer.'),
+                'errors' => ['email' => [__('Tidak bisa mengundang diri sendiri sebagai viewer.')]],
+            ], 422);
+        }
+
+        $token = $this->inviteToken($trip);
         $invitee = User::whereNull('deleted_at')->where('email', $data['email'])->first();
 
-        if (! $invitee) {
-            return response()->json([
-                'message' => 'Tidak ada user terdaftar dengan email ini.',
-                'errors' => ['email' => ['Tidak ada user terdaftar dengan email ini.']],
-            ], 422);
+        if ($invitee && ! $trip->viewers()->where('users.users_id', $invitee->users_id)->exists()) {
+            $this->sendInviteEmail($trip, $owner, $invitee, route('trip.invite', $token));
         }
-
-        if ($invitee->users_id === $request->user()->users_id) {
-            return response()->json([
-                'message' => 'Tidak bisa mengundang diri sendiri sebagai viewer.',
-                'errors' => ['email' => ['Tidak bisa mengundang diri sendiri sebagai viewer.']],
-            ], 422);
-        }
-
-        $this->addViewer($trip, $invitee->users_id);
 
         return response()->json([
-            'users_id' => $invitee->users_id,
-            'name' => $invitee->name,
-            'email' => $invitee->email,
-        ], 201);
+            'message' => __('Undangan dikirim jika email tersebut terdaftar di SmartTrip.'),
+            'viewer_invite_token' => $token,
+        ], 202);
     }
 
     #[Endpoint('Cabut akses viewer', 'Hanya pemilik trip.')]
@@ -96,7 +95,7 @@ class TripViewerController extends Controller
 
         $trip->viewers()->detach($viewer);
 
-        return response()->json(['message' => 'Akses viewer dicabut.']);
+        return response()->json(['message' => __('Akses viewer dicabut.')]);
     }
 
     /**
@@ -110,13 +109,7 @@ class TripViewerController extends Controller
             abort(403);
         }
 
-        if ($trip->viewer_invite_token === null) {
-            // 40 random characters never collide in practice; the unique index
-            // still guards the column.
-            $trip->update(['viewer_invite_token' => Str::random(40)]);
-        }
-
-        return response()->json(['viewer_invite_token' => $trip->viewer_invite_token]);
+        return response()->json(['viewer_invite_token' => $this->inviteToken($trip)]);
     }
 
     /**
@@ -132,7 +125,7 @@ class TripViewerController extends Controller
 
         $trip->update(['viewer_invite_token' => null]);
 
-        return response()->json(['message' => 'Link undangan dimatikan.']);
+        return response()->json(['message' => __('Link undangan dimatikan.')]);
     }
 
     /**
@@ -170,5 +163,31 @@ class TripViewerController extends Controller
         } catch (UniqueConstraintViolationException) {
             // A double tap: the other request added it first.
         }
+    }
+
+    private function inviteToken(Trip $trip): string
+    {
+        if ($trip->viewer_invite_token === null) {
+            // 40 random characters never collide in practice; the unique index
+            // still guards the column.
+            $trip->update(['viewer_invite_token' => Str::random(40)]);
+        }
+
+        return $trip->viewer_invite_token;
+    }
+
+    /** A failed send is logged by EmailJs; the owner can still share the link. */
+    private function sendInviteEmail(Trip $trip, User $owner, User $invitee, string $inviteUrl): void
+    {
+        $subject = "{$owner->name} mengundangmu ke trip SmartTrip";
+
+        EmailJs::deliver($invitee->email, new TripInviteMail($subject, $owner->name, $trip->title, $inviteUrl), [
+            'subject' => $subject,
+            'heading' => 'Kamu diundang melihat trip',
+            'message' => "Halo {$invitee->name}, {$owner->name} mengundangmu melihat trip \"{$trip->title}\" di SmartTrip Batam. Tekan tombol di bawah ini untuk bergabung sebagai viewer.",
+            'action_label' => 'Lihat Trip',
+            'action_url' => $inviteUrl,
+            'note' => 'Kamu baru bisa melihat trip ini setelah membuka tautan di atas, dan hanya bisa melihat, tidak mengubahnya. Abaikan email ini jika kamu tidak mengenal pengirimnya.',
+        ]);
     }
 }

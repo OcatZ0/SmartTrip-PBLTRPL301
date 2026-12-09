@@ -325,11 +325,12 @@ class TripService {
     return (body['data'] as List? ?? const []).cast<Map<String, dynamic>>().map(TripViewer.fromJson).toList();
   }
 
-  /// Only registered users can be invited; the API answers 422 with an
-  /// `email` error otherwise (thrown as [ValidationFailure]).
-  Future<TripViewer> inviteViewer(int tripsId, String email) async {
+  /// Emails the trip's invite link; nobody becomes a viewer until they open
+  /// it. The API answers the same for any email (it does not tell whether the
+  /// address has an account) and returns the link token it used.
+  Future<String> inviteViewer(int tripsId, String email) async {
     final body = await _call(() => _dio.post<Map<String, dynamic>>('/trips/$tripsId/viewers', data: {'email': email}));
-    return TripViewer.fromJson(body);
+    return body['viewer_invite_token'] as String;
   }
 
   Future<void> removeViewer(int tripsId, int usersId) async {

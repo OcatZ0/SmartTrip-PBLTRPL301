@@ -62,7 +62,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $tooMany = function (Request $request, array $headers) {
             $minutes = (int) ceil(((int) ($headers['Retry-After'] ?? 60)) / 60);
-            $message = "Terlalu banyak percobaan. Coba lagi dalam {$minutes} menit.";
+            $message = __('Terlalu banyak percobaan. Coba lagi dalam :minutes menit.', ['minutes' => $minutes]);
 
             if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json(['message' => $message, 'errors' => ['email' => [$message]]], 429, $headers);
@@ -85,12 +85,18 @@ class AppServiceProvider extends ServiceProvider
             Limit::perHour(20)->by('auth-email-ip:'.$request->ip())->response($tooMany),
         ]);
 
+        // Trip invites email other people, so one account cannot flood
+        // inboxes or the shared EmailJS quota.
+        RateLimiter::for('invite-email', fn (Request $request) => Limit::perHour(10)
+            ->by('invite-email:'.$request->user()?->getAuthIdentifier())
+            ->response($tooMany));
+
         // Generating, swapping and moving a day's points call OpenRouteService,
         // whose free plan allows 40 requests a minute for the whole server.
         RateLimiter::for('routes', fn (Request $request) => Limit::perMinute(10)
             ->by('routes:'.($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response(fn (Request $request, array $headers) => response()->json(
-                ['message' => 'Terlalu banyak permintaan rute. Coba lagi dalam 1 menit.'],
+                ['message' => __('Terlalu banyak permintaan rute. Coba lagi dalam 1 menit.')],
                 429,
                 $headers,
             )));

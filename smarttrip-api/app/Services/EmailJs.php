@@ -9,7 +9,8 @@ use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /**
- * Sends the app's emails (registration verification, password reset) through
+ * Sends the app's emails (registration verification, password reset, trip
+ * viewer invite) through
  * the EmailJS REST API with the "SmartTrip - Email Aksi" template
  * (resources/views/emails/emailjs-template.html). The server calls the API with
  * the private key, so links with tokens never pass through the mobile app.

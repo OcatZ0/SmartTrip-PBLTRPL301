@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureUserIsAdmin;
+use App\Http\Middleware\SetLocaleFromHeader;
 use App\Http\Middleware\UseActorDatabaseConnection;
 use App\Models\Activity;
 use Illuminate\Foundation\Application;
@@ -20,6 +21,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Must run before auth/sanctum resolve the user, so the lookup itself
         // already goes through the actor's connection.
         $middleware->prepend(UseActorDatabaseConnection::class);
+
+        // The mobile app sends Accept-Language so API messages follow its language.
+        $middleware->api(prepend: [SetLocaleFromHeader::class]);
 
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,

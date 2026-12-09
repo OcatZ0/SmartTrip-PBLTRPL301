@@ -5,7 +5,9 @@ import 'package:intl/intl.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../models/saved_trip.dart';
+import '../../../models/trip.dart' show tripTitle;
 import '../../../widgets/place_photo.dart';
 import '../../trip/widgets/trip_actions.dart';
 
@@ -19,9 +21,10 @@ class TripCard extends ConsumerWidget {
   static const _radius = 20.0;
 
   void _open(BuildContext context) {
+    // An ongoing trip opens the itinerary too, so its menu (PDF, invite) stays
+    // reachable; the "Lihat Live Map" button below goes straight to the map.
     switch (trip.status) {
       case TripStatus.berlangsung:
-        context.push(AppRoutes.liveMap(trip.id, trip.currentDay));
       case TripStatus.akanDatang:
       case TripStatus.selesai:
         context.push(AppRoutes.trip(trip.id));
@@ -53,7 +56,7 @@ class TripCard extends ConsumerWidget {
                   _PhotoHeader(
                     trip: trip,
                     onEdit: () => context.push(AppRoutes.tripEdit(trip.id)),
-                    onDelete: () => confirmDeleteTrip(context, ref, tripsId: trip.id, title: trip.title),
+                    onDelete: () => confirmDeleteTrip(context, ref, tripsId: trip.id, title: tripTitle(trip.title, AppLocalizations.of(context))),
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
@@ -111,17 +114,24 @@ class _PhotoHeader extends StatelessWidget {
               children: [
                 _StatusBadge(status: trip.status),
                 const Spacer(),
-                _GlassPill(text: _dayLabel()),
+                _GlassPill(text: _dayLabel(AppLocalizations.of(context))),
                 // F011: edit or delete the trip without opening it.
                 PopupMenuButton<String>(
-                  tooltip: 'Kelola trip',
+                  tooltip: AppLocalizations.of(context).tripMenuManage,
                   icon: const Icon(Icons.more_vert_rounded, color: Colors.white),
                   padding: EdgeInsets.zero,
                   color: Colors.white,
                   onSelected: (value) => value == 'edit' ? onEdit() : onDelete(),
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'edit', child: Text('Ubah Trip')),
-                    PopupMenuItem(value: 'delete', child: Text('Hapus Trip')),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  itemBuilder: (menuContext) => [
+                    tripMenuItem(menuContext, 'edit', Icons.edit_outlined, AppLocalizations.of(context).tripMenuEdit),
+                    tripMenuItem(
+                      menuContext,
+                      'delete',
+                      Icons.delete_outline_rounded,
+                      AppLocalizations.of(context).tripMenuDelete,
+                      destructive: true,
+                    ),
                   ],
                 ),
               ],
@@ -132,10 +142,10 @@ class _PhotoHeader extends StatelessWidget {
     );
   }
 
-  String _dayLabel() => switch (trip.status) {
-        TripStatus.berlangsung => 'Hari ${trip.currentDay}/${trip.numDays}',
-        TripStatus.draft => 'Belum dijadwalkan',
-        _ => '${trip.numDays} hari',
+  String _dayLabel(AppLocalizations l10n) => switch (trip.status) {
+        TripStatus.berlangsung => l10n.tripCardDayOf(trip.currentDay, trip.numDays),
+        TripStatus.draft => l10n.tripCardUnscheduled,
+        _ => l10n.tripCardDays(trip.numDays),
       };
 }
 
@@ -205,13 +215,7 @@ class _NoPhoto extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.navy700, AppColors.navy900],
-        ),
-      ),
+      decoration: const BoxDecoration(color: AppColors.primary),
       child: Center(
         child: Icon(Icons.luggage_outlined, size: 40, color: Colors.white.withValues(alpha: 0.5)),
       ),
@@ -243,7 +247,9 @@ class _StatusBadge extends StatelessWidget {
           icon,
           const SizedBox(width: 5),
           Text(
-            status == TripStatus.berlangsung ? 'Sedang berjalan' : status.label,
+            status == TripStatus.berlangsung
+                ? AppLocalizations.of(context).tripCardLive
+                : tripStatusLabel(AppLocalizations.of(context), status),
             style: appText(11, FontWeight.w700, color),
           ),
         ],
@@ -312,11 +318,12 @@ class _Body extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          trip.title,
+          tripTitle(trip.title, l10n),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: appText(16, FontWeight.w800, AppColors.ink, height: 22, letterSpacing: -0.2),
@@ -328,9 +335,9 @@ class _Body extends StatelessWidget {
           children: [
             _Fact(icon: Icons.calendar_today_rounded, text: _dateRange(context)),
             if (trip.status == TripStatus.draft)
-              _Fact(icon: Icons.favorite_border_rounded, text: '${trip.wishlistCount} di wishlist')
+              _Fact(icon: Icons.favorite_border_rounded, text: l10n.tripCardWishlistCount(trip.wishlistCount))
             else
-              _Fact(icon: Icons.place_outlined, text: '${trip.numDestinations} tempat'),
+              _Fact(icon: Icons.place_outlined, text: l10n.tripCardPlaces(trip.numDestinations)),
           ],
         ),
         if (trip.status == TripStatus.berlangsung) ...[
@@ -351,7 +358,7 @@ extension on _Body {
   String _dateRange(BuildContext context) {
     final start = trip.startDate;
     final end = trip.endDate;
-    if (start == null || end == null) return 'Tanggal belum diatur';
+    if (start == null || end == null) return AppLocalizations.of(context).tripCardNoDates;
 
     final language = Localizations.localeOf(context).languageCode;
     final full = DateFormat('d MMM y', language);
@@ -390,6 +397,7 @@ class _Progress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final fraction = trip.numDestinations > 0 ? (trip.visitedCount / trip.numDestinations).clamp(0.0, 1.0) : 0.0;
 
     return Column(
@@ -397,10 +405,10 @@ class _Progress extends StatelessWidget {
       children: [
         Row(
           children: [
-            Text('Progres kunjungan', style: appText(12, FontWeight.w600, AppColors.inkMuted)),
+            Text(l10n.tripCardProgress, style: appText(12, FontWeight.w600, AppColors.inkMuted)),
             const Spacer(),
             Text(
-              '${trip.visitedCount}/${trip.numDestinations} tempat',
+              l10n.tripCardVisited(trip.visitedCount, trip.numDestinations),
               style: appText(12, FontWeight.w700, AppColors.ink),
             ),
           ],
@@ -427,17 +435,30 @@ class _Footer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final (String label, String value, String? total, String action, String route) = switch (trip.status) {
       TripStatus.berlangsung => (
-          'Terpakai',
+          l10n.tripCardSpent,
           trip.budgetSpentLabel,
           trip.budgetTotalLabel,
-          'Lihat Live Map',
+          l10n.tripCardOpenLiveMap,
           AppRoutes.liveMap(trip.id, trip.currentDay),
         ),
-      TripStatus.akanDatang => ('Anggaran', trip.budgetTotalLabel, null, 'Lihat detail', AppRoutes.trip(trip.id)),
-      TripStatus.selesai => ('Terpakai', trip.budgetSpentLabel, null, 'Beri ulasan', AppRoutes.trip(trip.id)),
-      TripStatus.draft => ('Langkah berikutnya', 'Atur preferensi', null, 'Lanjutkan', AppRoutes.tripPreferences(trip.id)),
+      TripStatus.akanDatang => (
+          l10n.tripCardBudget,
+          trip.budgetTotalLabel,
+          null,
+          l10n.tripCardSeeDetail,
+          AppRoutes.trip(trip.id),
+        ),
+      TripStatus.selesai => (l10n.tripCardSpent, trip.budgetSpentLabel, null, l10n.tripCardReview, AppRoutes.trip(trip.id)),
+      TripStatus.draft => (
+          l10n.tripCardNextStep,
+          l10n.tripCardSetPreferences,
+          null,
+          l10n.tripCardContinue,
+          AppRoutes.tripPreferences(trip.id),
+        ),
     };
 
     return Row(
@@ -486,3 +507,10 @@ class _Footer extends StatelessWidget {
     );
   }
 }
+
+String tripStatusLabel(AppLocalizations l10n, TripStatus status) => switch (status) {
+      TripStatus.berlangsung => l10n.tripStatusOngoing,
+      TripStatus.akanDatang => l10n.tripStatusUpcoming,
+      TripStatus.selesai => l10n.tripStatusDone,
+      TripStatus.draft => l10n.tripStatusDraft,
+    };

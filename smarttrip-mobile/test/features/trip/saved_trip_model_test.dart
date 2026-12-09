@@ -33,7 +33,7 @@ void main() {
     final trip = TripModel.fromJson({'trips_id': 1, 'title': null, 'num_days': 1});
 
     expect(trip.status, TripStatus.draft);
-    expect(trip.title, 'Trip tanpa judul');
+    expect(trip.title, isEmpty);
     expect(trip.currentDay, 1);
     expect(trip.photoUrls, isEmpty);
   });

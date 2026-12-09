@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../l10n/app_localizations.dart';
 import '../models/trip.dart';
 import '../models/weather.dart';
 import 'itinerary_pdf_assets.dart';
@@ -71,16 +72,16 @@ class ItineraryPdfService {
 
   Future<Uint8List> build(
     Trip trip, {
-    String languageCode = 'id',
+    required AppLocalizations l10n,
     ItineraryPdfAssets assets = ItineraryPdfAssets.none,
     DateTime? now,
   }) {
     final plan = ItineraryPdfPlan.of(trip);
     final text = _Text(assets.hasFont);
-    final fmt = _Formats(languageCode);
+    final fmt = _Formats(l10n);
 
     final doc = pw.Document(
-      title: text.clean(trip.title),
+      title: text.clean(tripTitle(trip.title, l10n)),
       creator: 'SmartTrip Batam',
       theme: assets.hasFont ? pw.ThemeData.withFont(base: assets.regular, bold: assets.bold) : null,
     );
@@ -95,8 +96,8 @@ class ItineraryPdfService {
           child: pw.Row(
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
-              pw.Text('SmartTrip Batam ${text.dot} ${text.clean(trip.title)}', style: const pw.TextStyle(fontSize: 7.5, color: _muted)),
-              pw.Text('Halaman ${context.pageNumber} dari ${context.pagesCount}', style: const pw.TextStyle(fontSize: 7.5, color: _muted)),
+              pw.Text('SmartTrip Batam ${text.dot} ${text.clean(tripTitle(trip.title, l10n))}', style: const pw.TextStyle(fontSize: 7.5, color: _muted)),
+              pw.Text(l10n.pdfPage(context.pageNumber, context.pagesCount), style: const pw.TextStyle(fontSize: 7.5, color: _muted)),
             ],
           ),
         ),
@@ -132,32 +133,33 @@ class ItineraryPdfService {
             pw.Text('SMARTTRIP BATAM ${text.dot} ITINERARY',
                 style: pw.TextStyle(fontSize: 8, color: _sun, fontWeight: pw.FontWeight.bold, letterSpacing: 1.2)),
             pw.SizedBox(height: 6),
-            pw.Text(text.clean(trip.title), style: pw.TextStyle(fontSize: 22, color: PdfColors.white, fontWeight: pw.FontWeight.bold)),
+            pw.Text(text.clean(tripTitle(trip.title, fmt.l10n)), style: pw.TextStyle(fontSize: 22, color: PdfColors.white, fontWeight: pw.FontWeight.bold)),
             pw.SizedBox(height: 4),
             pw.Text(
               '${fmt.shortDate.format(trip.startDate)} - ${fmt.shortDate.format(lastDay)} ${text.dot} '
-              'jam harian ${_hhmm(trip.dailyStartTime)} - ${_hhmm(trip.dailyEndTime)}',
+              '${fmt.l10n.pdfDailyHours(_hhmm(trip.dailyStartTime), _hhmm(trip.dailyEndTime))}',
               style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey300),
             ),
             if (hotel != null)
-              pw.Text('Titik awal: ${text.clean(hotel.name)}', style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey300)),
+              pw.Text(fmt.l10n.pdfStartPoint(text.clean(hotel.name)), style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey300)),
           ],
         ),
       ),
       pw.SizedBox(height: 12),
       pw.Row(children: [
-        _stat('${trip.numDays}', 'hari'),
-        _stat('${plan.stops.length}', 'tempat'),
-        _stat('${fmt.km(plan.km)} km', 'jarak tempuh'),
-        _stat(fmt.duration(plan.travelMinutes), 'di perjalanan'),
+        _stat('${trip.numDays}', fmt.l10n.pdfStatDays),
+        _stat('${plan.stops.length}', fmt.l10n.pdfStatPlaces),
+        _stat('${fmt.km(plan.km)} km', fmt.l10n.pdfStatDistance),
+        _stat(fmt.duration(plan.travelMinutes), fmt.l10n.pdfStatTravel),
       ]),
       pw.SizedBox(height: 10),
       _budget(plan, fmt),
       pw.SizedBox(height: 12),
-      _sectionTitle('Peta perjalanan'),
+      _sectionTitle(fmt.l10n.pdfRouteMap),
       pw.SizedBox(height: 6),
       _overviewFrame(plan).build(
         tiles: assets.tiles,
+        offlineNote: fmt.l10n.pdfMapOffline,
         routes: [
           for (final day in plan.days)
             for (final leg in day.legs) PdfMapRoute(leg.path, dayColor(day.day.dayNumber), dashed: !leg.isRoad),
@@ -175,15 +177,15 @@ class ItineraryPdfService {
             pw.Row(mainAxisSize: pw.MainAxisSize.min, children: [
               pw.Container(width: 9, height: 9, decoration: pw.BoxDecoration(color: dayColor(day.day.dayNumber), shape: pw.BoxShape.circle)),
               pw.SizedBox(width: 3),
-              pw.Text('Hari ${day.day.dayNumber}', style: const pw.TextStyle(fontSize: 8, color: _muted)),
+              pw.Text(fmt.l10n.itineraryDayShort(day.day.dayNumber), style: const pw.TextStyle(fontSize: 8, color: _muted)),
             ]),
-        pw.Text('A = titik awal', style: const pw.TextStyle(fontSize: 8, color: _muted)),
+        pw.Text(fmt.l10n.pdfStartLegend, style: const pw.TextStyle(fontSize: 8, color: _muted)),
       ]),
       pw.SizedBox(height: 12),
-      _composition(plan),
+      _composition(plan, fmt),
       if (assets.forecast.isNotEmpty) ...[
         pw.SizedBox(height: 12),
-        _sectionTitle('Prakiraan cuaca'),
+        _sectionTitle(fmt.l10n.pdfForecast),
         pw.SizedBox(height: 6),
         pw.Wrap(spacing: 6, runSpacing: 6, children: [
           for (final day in plan.days)
@@ -217,9 +219,9 @@ class ItineraryPdfService {
       decoration: pw.BoxDecoration(border: pw.Border.all(color: _line), borderRadius: const pw.BorderRadius.all(pw.Radius.circular(10))),
       child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
         pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-          pw.Text('Estimasi biaya tempat ${fmt.rupiah(cost)} dari anggaran ${fmt.rupiah(budget)}',
+          pw.Text(fmt.l10n.pdfBudgetEstimate(fmt.rupiah(cost), fmt.rupiah(budget)),
               style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: _ink)),
-          pw.Text(over ? 'Lebih ${fmt.rupiah(cost - budget)}' : 'Sisa ${fmt.rupiah(budget - cost)}',
+          pw.Text(over ? fmt.l10n.pdfBudgetOver(fmt.rupiah(cost - budget)) : fmt.l10n.pdfBudgetLeft(fmt.rupiah(budget - cost)),
               style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: over ? _danger : _good)),
         ]),
         pw.SizedBox(height: 6),
@@ -232,25 +234,26 @@ class ItineraryPdfService {
           ),
         ]),
         pw.SizedBox(height: 5),
-        pw.Text('Tiket dan biaya masuk tempat saja; penginapan, makan di luar daftar, dan transportasi belum termasuk.',
+        pw.Text(fmt.l10n.pdfBudgetNote,
             style: const pw.TextStyle(fontSize: 7.5, color: _muted)),
       ]),
     );
   }
 
-  pw.Widget _composition(ItineraryPdfPlan plan) {
+  pw.Widget _composition(ItineraryPdfPlan plan, _Formats fmt) {
+    final l10n = fmt.l10n;
     int count(bool Function(PlannedStop stop) test) => plan.countWhere(test);
     final groups = [
-      ('Jenis tempat', [
-        ('Wisata', count((stop) => stop.place?.type == 'attraction')),
-        ('Kuliner', count((stop) => stop.place?.type == 'culinary')),
-        ('Pin sendiri', count((stop) => stop.place?.placesId == null)),
+      (l10n.pdfGroupType, [
+        (l10n.catalogTypeAttraction, count((stop) => stop.place?.type == 'attraction')),
+        (l10n.catalogTypeCulinary, count((stop) => stop.place?.type == 'culinary')),
+        (l10n.tripWishlistPins, count((stop) => stop.place?.placesId == null)),
       ]),
-      ('Asal pilihan', [
-        ('Pilihanmu', count((stop) => stop.item.isFromWishlist)),
-        ('Rekomendasi', count((stop) => !stop.item.isFromWishlist)),
+      (l10n.pdfGroupSource, [
+        (l10n.pdfYourPick, count((stop) => stop.item.isFromWishlist)),
+        (l10n.itineraryRecommended, count((stop) => !stop.item.isFromWishlist)),
       ]),
-      ('Suasana', [
+      (l10n.pdfGroupSetting, [
         ('Outdoor', count((stop) => stop.place?.isOutdoor ?? false)),
         ('Indoor', count((stop) => stop.place?.placesId != null && !(stop.place?.isOutdoor ?? false))),
       ]),
@@ -286,13 +289,13 @@ class ItineraryPdfService {
         borderRadius: const pw.BorderRadius.all(pw.Radius.circular(8)),
       ),
       child: pw.Column(children: [
-        pw.Text('Hari ${day.day.dayNumber}', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: _navy)),
+        pw.Text(fmt.l10n.itineraryDayShort(day.day.dayNumber), style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: _navy)),
         pw.Text(fmt.tinyDate.format(day.date), style: const pw.TextStyle(fontSize: 7, color: _muted)),
         pw.SizedBox(height: 3),
-        pw.Text(weatherLabel(forecast.weatherCode), style: const pw.TextStyle(fontSize: 7.5, color: _ink), textAlign: pw.TextAlign.center),
+        pw.Text(weatherLabel(forecast.weatherCode, fmt.l10n), style: const pw.TextStyle(fontSize: 7.5, color: _ink), textAlign: pw.TextAlign.center),
         pw.Text('${forecast.minTemperature.round()}-${forecast.maxTemperature.round()}${text.degree}C',
             style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: _ink)),
-        pw.Text('Hujan ${forecast.rainChance}%',
+        pw.Text(fmt.l10n.pdfRainChance(forecast.rainChance),
             style: pw.TextStyle(fontSize: 7, color: forecast.isRainy ? _danger : _muted, fontWeight: pw.FontWeight.bold)),
       ]),
     );
@@ -310,7 +313,7 @@ class ItineraryPdfService {
         pw.Container(
           padding: const pw.EdgeInsets.symmetric(horizontal: 9, vertical: 5),
           decoration: pw.BoxDecoration(color: color, borderRadius: const pw.BorderRadius.all(pw.Radius.circular(8))),
-          child: pw.Text('HARI ${day.day.dayNumber}', style: pw.TextStyle(fontSize: 10, color: PdfColors.white, fontWeight: pw.FontWeight.bold)),
+          child: pw.Text(fmt.l10n.itineraryDayShort(day.day.dayNumber).toUpperCase(), style: pw.TextStyle(fontSize: 10, color: PdfColors.white, fontWeight: pw.FontWeight.bold)),
         ),
         pw.SizedBox(width: 10),
         pw.Expanded(
@@ -318,8 +321,8 @@ class ItineraryPdfService {
         ),
         if (forecast != null)
           pw.Text(
-            '${weatherLabel(forecast.weatherCode)} ${text.dot} ${forecast.minTemperature.round()}-${forecast.maxTemperature.round()}${text.degree}C '
-            '${text.dot} hujan ${forecast.rainChance}%',
+            '${weatherLabel(forecast.weatherCode, fmt.l10n)} ${text.dot} ${forecast.minTemperature.round()}-${forecast.maxTemperature.round()}${text.degree}C '
+            '${text.dot} ${fmt.l10n.pdfRainChance(forecast.rainChance).toLowerCase()}',
             style: pw.TextStyle(fontSize: 8.5, color: forecast.isRainy ? _danger : _muted),
           ),
       ]),
@@ -328,32 +331,33 @@ class ItineraryPdfService {
         pw.Container(
           padding: const pw.EdgeInsets.all(14),
           decoration: const pw.BoxDecoration(color: _surface, borderRadius: pw.BorderRadius.all(pw.Radius.circular(10))),
-          child: pw.Text('Belum ada tempat pada hari ini. Buat atau lengkapi itinerary di aplikasi.',
+          child: pw.Text(fmt.l10n.pdfDayEmpty,
               style: const pw.TextStyle(fontSize: 10, color: _muted)),
         )
       else ...[
         _dayFrame(day).build(
           tiles: assets.tiles,
+          offlineNote: fmt.l10n.pdfMapOffline,
           routes: [for (final leg in day.legs) PdfMapRoute(leg.path, color, dashed: !leg.isRoad)],
           pins: [
             if (day.end case final end? when day.end != day.start)
-              PdfMapPin(LatLng(end.lat, end.lng), 'S', _navy, square: true),
+              PdfMapPin(LatLng(end.lat, end.lng), fmt.l10n.pdfEndPin, _navy, square: true),
             if (day.start case final start?) PdfMapPin(LatLng(start.lat, start.lng), 'A', _navy, square: true),
             for (final stop in day.stops) PdfMapPin(stop.point, '${stop.number}', color),
           ],
         ),
         pw.SizedBox(height: 3),
         pw.Text(
-          day.end != day.start ? 'A = titik awal ${text.dot} S = titik selesai ${text.dot} angka = urutan kunjungan' : 'A = titik awal dan selesai ${text.dot} angka = urutan kunjungan',
+          day.end != day.start ? fmt.l10n.pdfDayLegend(text.dot) : fmt.l10n.pdfDayLegendLoop(text.dot),
           style: const pw.TextStyle(fontSize: 7, color: _muted),
         ),
         pw.SizedBox(height: 6),
         pw.Row(children: [
-          _dayFact('Jarak', '${fmt.km(day.km)} km'),
-          _dayFact('Di perjalanan', fmt.duration(day.travelMinutes)),
-          _dayFact('Di tempat', fmt.duration(day.visitMinutes)),
-          _dayFact('Biaya tempat', fmt.rupiah(day.costIdr)),
-          _dayFact('Selesai sekitar', ItineraryPdfPlan.clock(day.endMinute)),
+          _dayFact(fmt.l10n.pdfFactDistance, '${fmt.km(day.km)} km'),
+          _dayFact(fmt.l10n.pdfFactTravel, fmt.duration(day.travelMinutes)),
+          _dayFact(fmt.l10n.pdfFactAtPlaces, fmt.duration(day.visitMinutes)),
+          _dayFact(fmt.l10n.pdfFactCost, fmt.rupiah(day.costIdr)),
+          _dayFact(fmt.l10n.pdfFactEnds, ItineraryPdfPlan.clock(day.endMinute)),
         ]),
         if (warnings.isNotEmpty) ...[
           pw.SizedBox(height: 8),
@@ -376,30 +380,28 @@ class ItineraryPdfService {
         ],
         pw.SizedBox(height: 10),
         if (day.start case final start?)
-          _endpointRow(day.startMinute, 'Berangkat dari ${text.clean(start.name)}'),
+          _endpointRow(day.startMinute, fmt.l10n.pdfDepartFrom(text.clean(start.name))),
         for (final stop in day.stops) ...[
           if (day.lunchBreakMinute case final lunch? when stop.arriveMinute > lunch && !day.stops.any((other) => other.arriveMinute > lunch && other.number < stop.number))
-            _endpointRow(lunch, 'Istirahat makan siang 1 jam, tempat bebas dipilih'),
+            _endpointRow(lunch, fmt.l10n.pdfLunchBreak),
           _stopCard(stop, color, assets, text, fmt),
         ],
         if (day.lunchBreakMinute case final lunch? when day.stops.every((stop) => stop.arriveMinute <= lunch))
-          _endpointRow(lunch, 'Istirahat makan siang 1 jam, tempat bebas dipilih'),
+          _endpointRow(lunch, fmt.l10n.pdfLunchBreak),
         if (day.end case final end?)
-          _endpointRow(day.endMinute, 'Tiba di ${text.clean(end.name)}'
-              '${day.legToEnd == null ? '' : ' (${fmt.km(day.legToEnd!.km)} km, ${fmt.duration(day.legToEnd!.minutes)})'}'),
+          _endpointRow(day.endMinute, fmt.l10n.pdfArriveAt(text.clean(end.name)) +
+              (day.legToEnd == null ? '' : ' (${fmt.km(day.legToEnd!.km)} km, ${fmt.duration(day.legToEnd!.minutes)})')),
       ],
     ];
   }
 
   List<String> _warnings(ItineraryPdfPlan plan, PlannedDay day, DayForecast? forecast, _Formats fmt) => [
         if (forecast != null && forecast.isRainy && day.outdoorCount > 0)
-          'Prakiraan hujan ${forecast.rainChance}% dan ada ${day.outdoorCount} tempat outdoor. '
-              'Siapkan payung, atau tukar tempat outdoor dengan tempat indoor lewat aplikasi.',
+          fmt.l10n.pdfRainWarning(forecast.rainChance, day.outdoorCount),
         if (day.overruns)
-          'Jadwal diperkirakan selesai ${ItineraryPdfPlan.clock(day.endMinute)}, '
-              'melewati jam selesai harian ${_hhmm(plan.trip.dailyEndTime)}.',
+          fmt.l10n.pdfOverrunWarning(ItineraryPdfPlan.clock(day.endMinute), _hhmm(plan.trip.dailyEndTime)),
         if (day.legs.any((leg) => !leg.isRoad))
-          'Sebagian rute digambar garis putus-putus karena rute jalannya belum ada; jarak dan waktunya perkiraan.',
+          fmt.l10n.pdfDashedWarning,
       ];
 
   pw.Widget _dayFact(String label, String value) => pw.Expanded(
@@ -439,16 +441,16 @@ class ItineraryPdfService {
     final name = text.clean(place?.name ?? '-');
 
     final facts = [
-      if (stop.item.isLunch) 'Makan siang',
-      ?typeLabel(place),
+      if (stop.item.isLunch) fmt.l10n.pdfLunch,
+      ?typeLabel(place, fmt.l10n),
       if (place?.kecamatan case final kecamatan? when kecamatan.isNotEmpty) text.clean(kecamatan),
       if (place?.rating case final rating? when rating > 0) '${text.star} ${rating.toStringAsFixed(1)}',
       switch (place?.estimatedCostIdr) {
         null => null,
-        0 => 'Gratis',
+        0 => fmt.l10n.pdfFree,
         final cost => fmt.rupiah(cost),
       },
-      '${stop.visitMinutes} mnt di sini',
+      fmt.l10n.pdfMinutesHere(stop.visitMinutes),
     ].whereType<String>();
 
     return pw.Container(
@@ -463,7 +465,7 @@ class ItineraryPdfService {
           width: 38,
           child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
             pw.Text(ItineraryPdfPlan.clock(stop.arriveMinute), style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: _navy)),
-            pw.Text('s/d ${ItineraryPdfPlan.clock(stop.departMinute)}', style: const pw.TextStyle(fontSize: 7, color: _muted)),
+            pw.Text(fmt.l10n.pdfUntil(ItineraryPdfPlan.clock(stop.departMinute)), style: const pw.TextStyle(fontSize: 7, color: _muted)),
           ]),
         ),
         pw.Container(
@@ -499,13 +501,13 @@ class ItineraryPdfService {
             pw.Text(facts.join('  ${text.dot}  '), style: const pw.TextStyle(fontSize: 8, color: _muted)),
             pw.SizedBox(height: 3),
             pw.Wrap(spacing: 4, runSpacing: 3, children: [
-              _badge(stop.item.isFromWishlist ? 'Pilihanmu' : 'Rekomendasi', stop.item.isFromWishlist ? _sea : _navySoft),
+              _badge(stop.item.isFromWishlist ? fmt.l10n.pdfYourPick : fmt.l10n.itineraryRecommended, stop.item.isFromWishlist ? _sea : _navySoft),
               if (place?.placesId != null) _badge((place?.isOutdoor ?? false) ? 'Outdoor' : 'Indoor', _muted),
-              if (stop.item.isVisited) _badge('Sudah dikunjungi', _good),
+              if (stop.item.isVisited) _badge(fmt.l10n.itineraryVisited, _good),
             ]),
             if (stop.leg case final leg?) ...[
               pw.SizedBox(height: 3),
-              pw.Text('${fmt.km(leg.km)} km ${text.dot} ${fmt.duration(leg.minutes)} dari titik sebelumnya',
+              pw.Text(fmt.l10n.pdfFromPrevious(fmt.km(leg.km), text.dot, fmt.duration(leg.minutes)),
                   style: const pw.TextStyle(fontSize: 7.5, color: _muted)),
             ],
           ]),
@@ -514,7 +516,7 @@ class ItineraryPdfService {
         pw.Column(children: [
           pw.BarcodeWidget(barcode: pw.Barcode.qrCode(), data: navigateUrl, width: 40, height: 40, drawText: false),
           pw.SizedBox(height: 2),
-          pw.Text('Pindai untuk rute', style: const pw.TextStyle(fontSize: 5.5, color: _muted)),
+          pw.Text(fmt.l10n.pdfScanForRoute, style: const pw.TextStyle(fontSize: 5.5, color: _muted)),
         ]),
       ]),
     );
@@ -533,18 +535,18 @@ class ItineraryPdfService {
 
   List<pw.Widget> _practicalInfo(ItineraryPdfPlan plan, ItineraryPdfAssets assets, _Text text, _Formats fmt, DateTime now) {
     return [
-      pw.Text('Info praktis', style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold, color: _navy)),
+      pw.Text(fmt.l10n.pdfPracticalInfo, style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold, color: _navy)),
       pw.SizedBox(height: 12),
       pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
         pw.Expanded(
           child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-            _sectionTitle('Nomor darurat'),
+            _sectionTitle(fmt.l10n.pdfEmergency),
             pw.SizedBox(height: 6),
-            for (final (number, label) in const [
-              ('112', 'Panggilan darurat (semua layanan)'),
-              ('110', 'Polisi'),
-              ('118 / 119', 'Ambulans'),
-              ('113', 'Pemadam kebakaran'),
+            for (final (number, label) in [
+              ('112', fmt.l10n.pdfEmergencyAll),
+              ('110', fmt.l10n.pdfPolice),
+              ('118 / 119', fmt.l10n.pdfAmbulance),
+              ('113', fmt.l10n.pdfFireBrigade),
             ])
               pw.Padding(
                 padding: const pw.EdgeInsets.symmetric(vertical: 2.5),
@@ -561,9 +563,9 @@ class ItineraryPdfService {
         pw.SizedBox(width: 16),
         pw.Expanded(
           child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-            _sectionTitle('Bawaan'),
+            _sectionTitle(fmt.l10n.pdfPacking),
             pw.SizedBox(height: 6),
-            for (final item in checklist(plan, assets.forecast))
+            for (final item in checklist(plan, assets.forecast, fmt.l10n))
               pw.Padding(
                 padding: const pw.EdgeInsets.symmetric(vertical: 2.5),
                 child: pw.Row(children: [
@@ -583,21 +585,19 @@ class ItineraryPdfService {
         ),
       ]),
       pw.SizedBox(height: 18),
-      _sectionTitle('Catatan'),
+      _sectionTitle(fmt.l10n.pdfNotes),
       for (var line = 0; line < 8; line++)
         pw.Container(height: 24, decoration: const pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: _line)))),
       pw.SizedBox(height: 16),
       pw.Text(
-        'Jam dan jarak adalah perkiraan dari rute di aplikasi dengan kecepatan rata-rata 27,5 km/jam, bukan kondisi lalu lintas saat itu. '
-        'Pindai QR di setiap tempat untuk membuka navigasi Google Maps. '
-        'Dibuat ${fmt.shortDate.format(now)} dengan SmartTrip Batam.',
+        fmt.l10n.pdfFooterNote(fmt.shortDate.format(now)),
         style: const pw.TextStyle(fontSize: 7.5, color: _muted),
       ),
     ];
   }
 
   /// What to pack, from the stops and the forecast.
-  static List<String> checklist(ItineraryPdfPlan plan, Map<DateTime, DayForecast> forecast) {
+  static List<String> checklist(ItineraryPdfPlan plan, Map<DateTime, DayForecast> forecast, AppLocalizations l10n) {
     final stops = plan.stops.toList();
     final names = stops.map((stop) => stop.place?.name.toLowerCase() ?? '');
     final rainy = forecast.values.any((day) => day.isRainy);
@@ -605,39 +605,39 @@ class ItineraryPdfService {
     final water = names.any((name) => name.contains('pantai') || name.contains('pulau') || name.contains('beach'));
 
     return [
-      'KTP atau identitas lain',
-      'Ponsel, charger, dan power bank',
-      'Uang tunai untuk tiket, parkir, dan jajanan',
-      if (rainy) 'Payung atau jas hujan',
-      if (outdoor) 'Tabir surya, topi, dan air minum',
-      if (water) 'Baju ganti dan sandal untuk pantai',
-      if (plan.trip.numDays > 1) 'Obat-obatan pribadi',
+      l10n.pdfPackId,
+      l10n.pdfPackPhone,
+      l10n.pdfPackCash,
+      if (rainy) l10n.pdfPackUmbrella,
+      if (outdoor) l10n.pdfPackSun,
+      if (water) l10n.pdfPackBeach,
+      if (plan.trip.numDays > 1) l10n.pdfPackMedicine,
     ];
   }
 
   pw.Widget _sectionTitle(String title) =>
       pw.Text(title.toUpperCase(), style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: _sea, letterSpacing: 1));
 
-  static String? typeLabel(TripPlace? place) => switch (place) {
+  static String? typeLabel(TripPlace? place, AppLocalizations l10n) => switch (place) {
         null => null,
-        TripPlace(placesId: null) => 'Pin sendiri',
-        TripPlace(type: 'attraction') => 'Wisata',
-        TripPlace(type: 'culinary') => 'Kuliner',
-        TripPlace(type: 'lodging') => 'Penginapan',
+        TripPlace(placesId: null) => l10n.tripWishlistPins,
+        TripPlace(type: 'attraction') => l10n.catalogTypeAttraction,
+        TripPlace(type: 'culinary') => l10n.catalogTypeCulinary,
+        TripPlace(type: 'lodging') => l10n.catalogTypeLodging,
         _ => null,
       };
 
   /// WMO weather codes as used by Open-Meteo.
-  static String weatherLabel(int code) => switch (code) {
-        0 => 'Cerah',
-        1 || 2 => 'Cerah berawan',
-        3 => 'Berawan',
-        45 || 48 => 'Berkabut',
-        >= 51 && <= 57 => 'Gerimis',
-        >= 61 && <= 67 => 'Hujan',
-        >= 80 && <= 82 => 'Hujan lokal',
-        >= 95 => 'Badai petir',
-        _ => 'Berawan',
+  static String weatherLabel(int code, AppLocalizations l10n) => switch (code) {
+        0 => l10n.weatherClear,
+        1 || 2 => l10n.pdfWeatherPartlyCloudy,
+        3 => l10n.weatherCloudy,
+        45 || 48 => l10n.weatherFog,
+        >= 51 && <= 57 => l10n.pdfWeatherDrizzle,
+        >= 61 && <= 67 => l10n.weatherRain,
+        >= 80 && <= 82 => l10n.pdfWeatherShowers,
+        >= 95 => l10n.weatherThunderstorm,
+        _ => l10n.weatherCloudy,
       };
 
   static String _hhmm(String time) => time.length >= 5 ? time.substring(0, 5) : time;
@@ -676,23 +676,25 @@ class _Text {
 }
 
 class _Formats {
-  _Formats(String languageCode)
-      : longDate = DateFormat('EEEE, d MMMM y', languageCode),
-        shortDate = DateFormat('d MMM y', languageCode),
-        tinyDate = DateFormat('d MMM', languageCode);
+  _Formats(this.l10n)
+      : longDate = DateFormat('EEEE, d MMMM y', l10n.localeName),
+        shortDate = DateFormat('d MMM y', l10n.localeName),
+        tinyDate = DateFormat('d MMM', l10n.localeName),
+        _distance = NumberFormat('0.0', l10n.localeName);
 
+  final AppLocalizations l10n;
   final DateFormat longDate;
   final DateFormat shortDate;
   final DateFormat tinyDate;
   final _money = NumberFormat.decimalPattern('id');
-  final _distance = NumberFormat('0.0', 'id');
+  final NumberFormat _distance;
 
   String rupiah(int value) => 'Rp ${_money.format(value)}';
   String km(double value) => _distance.format(value);
 
   String duration(int minutes) {
-    if (minutes < 60) return '$minutes mnt';
+    if (minutes < 60) return l10n.pdfMinutes(minutes);
     final rest = minutes % 60;
-    return rest == 0 ? '${minutes ~/ 60} jam' : '${minutes ~/ 60} j $rest mnt';
+    return rest == 0 ? l10n.pdfHours(minutes ~/ 60) : l10n.pdfHoursMinutes(minutes ~/ 60, rest);
   }
 }

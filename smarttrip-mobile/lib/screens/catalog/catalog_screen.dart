@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -19,8 +18,10 @@ import '../../services/trip_service.dart';
 import '../../services/wishlist_service.dart';
 import '../../widgets/app_bottom_bar.dart';
 import '../../widgets/horizontal_swipe.dart';
+import '../../widgets/tab_entrance.dart';
 import '../../widgets/category_icons.dart';
 import '../../widgets/load_error_view.dart';
+import '../../widgets/panorama_header.dart';
 import 'widgets/featured_place_card.dart';
 import 'widgets/catalog_filter_chip.dart';
 import 'widgets/catalog_search_field.dart';
@@ -149,7 +150,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
         backgroundColor: AppColors.surface,
         // The list scrolls behind the raised "Buat Trip" button.
         extendBody: true,
-        body: HorizontalSwipe(
+        body: TabEntrance(
+          child: HorizontalSwipe(
           onSwipe: (step) => AppBottomBar.swipe(AppTab.home, step, _selectTab),
           child: RefreshIndicator(
             color: AppColors.sea600,
@@ -242,6 +244,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                 ],
               ),
             ),
+          ),
           ),
         ),
         bottomNavigationBar: AppBottomBar(
@@ -421,7 +424,7 @@ class _CatalogHeaderDelegate extends SliverPersistentHeaderDelegate {
     final introOpacity = (1 - t * 2).clamp(0.0, 1.0);
     final label = loginLabel;
 
-    return _KeepPageStill(
+    return KeepPageStill(
       child: Stack(
       children: [
         Positioned.fill(
@@ -526,26 +529,6 @@ class _CatalogHeaderDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(_CatalogHeaderDelegate old) => true;
-}
-
-/// The header is pinned, so it is always on screen already. Without this,
-/// focusing the search field asks the page to scroll its caret into view
-/// and the list jumps far down.
-class _KeepPageStill extends SingleChildRenderObjectWidget {
-  const _KeepPageStill({required super.child});
-
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderKeepPageStill();
-}
-
-class _RenderKeepPageStill extends RenderProxyBox {
-  @override
-  void showOnScreen({
-    RenderObject? descendant,
-    Rect? rect,
-    Duration duration = Duration.zero,
-    Curve curve = Curves.ease,
-  }) {}
 }
 
 class _ChipBar extends ConsumerWidget {

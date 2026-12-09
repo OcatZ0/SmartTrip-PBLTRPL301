@@ -39,7 +39,7 @@ class _JoinInviteScreenState extends ConsumerState<JoinInviteScreen> {
     } on ServerFailure catch (failure) {
       if (!mounted) return;
       setState(() => _error = failure.statusCode == 404
-          ? 'Tautan undangan tidak valid atau sudah dimatikan pemilik trip.'
+          ? AppLocalizations.of(context).joinInvalid
           : tripErrorMessage(failure, AppLocalizations.of(context)));
     } catch (error) {
       if (mounted) setState(() => _error = tripErrorMessage(error, AppLocalizations.of(context)));
@@ -59,7 +59,7 @@ class _JoinInviteScreenState extends ConsumerState<JoinInviteScreen> {
                   children: [
                     const CircularProgressIndicator(),
                     const SizedBox(height: 16),
-                    Text('Membuka undangan trip...', style: appText(14, FontWeight.w600, AppColors.ink)),
+                    Text(AppLocalizations.of(context).joinOpening, style: appText(14, FontWeight.w600, AppColors.ink)),
                   ],
                 )
               : Column(
@@ -71,7 +71,7 @@ class _JoinInviteScreenState extends ConsumerState<JoinInviteScreen> {
                     const SizedBox(height: 16),
                     FilledButton(
                       onPressed: () => context.go(AppRoutes.trips),
-                      child: const Text('Ke Trip Tersimpan'),
+                      child: Text(AppLocalizations.of(context).joinToTrips),
                     ),
                   ],
                 ),

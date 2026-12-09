@@ -42,13 +42,13 @@ class PlaceDetailScreen extends ConsumerWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        backgroundColor: AppColors.navy900,
+        backgroundColor: AppColors.surface,
         body: Stack(
           children: [
             Positioned.fill(
               child: detail.when(
                 data: (place) => _DetailBody(detail: place),
-                loading: () => const Center(child: CircularProgressIndicator(color: AppColors.sun400)),
+                loading: () => const Center(child: CircularProgressIndicator(color: AppColors.primary)),
                 error: (error, _) => _LoadError(
                   message: '${l10n.detailLoadFailed} ${tripErrorMessage(error, l10n)}',
                   topInset: topInset,
@@ -58,19 +58,12 @@ class PlaceDetailScreen extends ConsumerWidget {
             ),
             Positioned(left: 0, right: 0, top: 0, child: GlassTopBar(title: l10n.detailTitle)),
             if (detail.valueOrNull case final place?)
-              // Docked to the bottom edge so the page does not show through
-              // a gap under the bar.
+              // A rounded bar floating clear of every screen edge.
               Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: ColoredBox(
-                  color: AppColors.navy900,
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(12, 8, 12, 8 + MediaQuery.paddingOf(context).bottom),
-                    child: _ActionBar(detail: place),
-                  ),
-                ),
+                left: 12,
+                right: 12,
+                bottom: 12 + MediaQuery.paddingOf(context).bottom,
+                child: _ActionBar(detail: place),
               ),
           ],
         ),
@@ -82,9 +75,6 @@ class PlaceDetailScreen extends ConsumerWidget {
 class _DetailBody extends ConsumerWidget {
   const _DetailBody({required this.detail});
 
-  // Content starts this far down the hero (252 of 440 in the reference).
-  static const _contentStart = 252 / 440;
-
   final PlaceDetail detail;
 
   @override
@@ -92,7 +82,7 @@ class _DetailBody extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final languageCode = Localizations.localeOf(context).languageCode;
     final width = MediaQuery.sizeOf(context).width;
-    final heroHeight = (width * 440 / 360).clamp(360.0, 520.0);
+    final heroHeight = (width * 3 / 4).clamp(260.0, 400.0);
     final description = detail.description(languageCode);
     final position = ref.watch(userPositionProvider).valueOrNull;
 
@@ -107,12 +97,7 @@ class _DetailBody extends ConsumerWidget {
             child: _Hero(detail: detail),
           ),
           Padding(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              heroHeight * _contentStart,
-              16,
-              100 + MediaQuery.paddingOf(context).bottom,
-            ),
+            padding: EdgeInsets.fromLTRB(16, heroHeight + 16, 16, 100 + MediaQuery.paddingOf(context).bottom),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -125,7 +110,7 @@ class _DetailBody extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(l10n.detailAbout, style: appText(16, FontWeight.w700, Colors.white, height: 22)),
+                        Text(l10n.detailAbout, style: appText(16, FontWeight.w700, AppColors.ink, height: 22)),
                         const SizedBox(height: 8),
                         _ExpandableText(text: description),
                       ],
@@ -185,15 +170,15 @@ class _HeroState extends State<_Hero> {
           placeholder
         else
           image(heroUrl),
-        // Darkens the top for the bar and fades into the page at the bottom.
+        // Darkens the top so the page dots stay readable under the bar.
         const IgnorePointer(
           child: DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0x800A2440), Color(0x000A2440), Color(0x590A2440), AppColors.navy900],
-                stops: [0, 0.25, 0.55, 1],
+                colors: [Color(0x800A2440), Color(0x000A2440)],
+                stops: [0, 0.35],
               ),
             ),
           ),
@@ -211,7 +196,7 @@ class _HeroState extends State<_Hero> {
                     width: index == _page ? 16 : 6,
                     height: 6,
                     decoration: BoxDecoration(
-                      color: index == _page ? AppColors.sun400 : Colors.white.withValues(alpha: 0.6),
+                      color: index == _page ? Colors.white : Colors.white.withValues(alpha: 0.6),
                       borderRadius: BorderRadius.circular(999),
                     ),
                   ),
@@ -233,7 +218,7 @@ class _TitleBlock extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final languageCode = Localizations.localeOf(context).languageCode;
     final place = detail.summary;
-    final muted = Colors.white.withValues(alpha: 0.85);
+    const muted = AppColors.inkMuted;
     final labels = place.categories.isEmpty
         ? [placeCategoryLabel(place, l10n, languageCode)]
         : place.categories.map((category) => category.localizedName(languageCode)).toList();
@@ -249,7 +234,7 @@ class _TitleBlock extends StatelessWidget {
           children: [
             const Icon(Icons.star_rounded, size: 16, color: AppColors.sun400),
             const SizedBox(width: 4),
-            Text(rating.toStringAsFixed(1), style: appText(13, FontWeight.w700, Colors.white)),
+            Text(rating.toStringAsFixed(1), style: appText(13, FontWeight.w700, AppColors.ink)),
             const SizedBox(width: 4),
             Text(
               '(${NumberFormat.compact(locale: languageCode).format(place.reviewCount)})',
@@ -271,23 +256,23 @@ class _TitleBlock extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: index == 0 ? AppColors.sun400 : Colors.white.withValues(alpha: 0.14),
+                  color: index == 0 ? AppColors.primary : Colors.white,
                   borderRadius: BorderRadius.circular(999),
-                  border: index == 0 ? null : Border.all(color: Colors.white.withValues(alpha: 0.22)),
+                  border: index == 0 ? null : Border.all(color: AppColors.line),
                 ),
                 child: Text(
                   label,
                   style: appText(
                     11,
                     index == 0 ? FontWeight.w800 : FontWeight.w600,
-                    index == 0 ? AppColors.navy900 : Colors.white,
+                    index == 0 ? Colors.white : AppColors.inkSoft,
                   ),
                 ),
               ),
           ],
         ),
         const SizedBox(height: 8),
-        Text(place.name, style: appText(30, FontWeight.w800, Colors.white, height: 34, letterSpacing: -0.6)),
+        Text(place.name, style: appText(30, FontWeight.w800, AppColors.ink, height: 34, letterSpacing: -0.6)),
         const SizedBox(height: 8),
         Wrap(
           crossAxisAlignment: WrapCrossAlignment.center,
@@ -318,8 +303,8 @@ class _Fact {
 class _Facts extends StatelessWidget {
   const _Facts({required this.detail, required this.position});
 
-  static const _openColor = Color(0xFF4ADE80);
-  static const _closedColor = Color(0xFFF87171);
+  static const _openColor = Color(0xFF15803D);
+  static const _closedColor = Color(0xFFB42318);
 
   final PlaceDetail detail;
   final LatLng? position;
@@ -417,9 +402,9 @@ class _FactCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+        border: Border.all(color: AppColors.line),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -427,11 +412,8 @@ class _FactCard extends StatelessWidget {
           Container(
             width: 32,
             height: 32,
-            decoration: BoxDecoration(
-              color: AppColors.sun400.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(fact.icon, size: 18, color: AppColors.sun400),
+            decoration: BoxDecoration(color: AppColors.field, borderRadius: BorderRadius.circular(10)),
+            child: Icon(fact.icon, size: 18, color: AppColors.primary),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -442,7 +424,7 @@ class _FactCard extends StatelessWidget {
                   fact.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: appText(11, FontWeight.w500, Colors.white.withValues(alpha: 0.7), height: 16),
+                  style: appText(11, FontWeight.w500, AppColors.inkMuted, height: 16),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -452,7 +434,7 @@ class _FactCard extends StatelessWidget {
                   style: appText(
                     15,
                     FontWeight.w700,
-                    status == null && statusColor != null ? statusColor : Colors.white,
+                    status == null && statusColor != null ? statusColor : AppColors.ink,
                     height: 20,
                   ),
                 ),
@@ -511,16 +493,13 @@ class _OpeningHoursSection extends StatelessWidget {
 
     Widget row(String day, PlaceOpeningDay hours, {required bool highlighted}) {
       final color = hours.isClosed
-          ? const Color(0xFFF87171)
+          ? const Color(0xFFB42318)
           : highlighted
-          ? AppColors.sun400
-          : Colors.white;
+          ? AppColors.primary
+          : AppColors.ink;
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-        decoration: BoxDecoration(
-          color: highlighted ? Colors.white.withValues(alpha: 0.08) : null,
-          borderRadius: BorderRadius.circular(12),
-        ),
+        decoration: BoxDecoration(color: highlighted ? AppColors.field : null, borderRadius: BorderRadius.circular(12)),
         child: Row(
           children: [
             Expanded(
@@ -529,7 +508,7 @@ class _OpeningHoursSection extends StatelessWidget {
                 style: appText(
                   14,
                   highlighted ? FontWeight.w700 : FontWeight.w500,
-                  highlighted ? Colors.white : Colors.white.withValues(alpha: 0.75),
+                  highlighted ? AppColors.ink : AppColors.inkMuted,
                 ),
               ),
             ),
@@ -545,9 +524,9 @@ class _OpeningHoursSection extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.schedule, size: 18, color: AppColors.sun400),
+              const Icon(Icons.schedule, size: 18, color: AppColors.primary),
               const SizedBox(width: 8),
-              Text(l10n.detailOpeningHours, style: appText(16, FontWeight.w700, Colors.white, height: 22)),
+              Text(l10n.detailOpeningHours, style: appText(16, FontWeight.w700, AppColors.ink, height: 22)),
             ],
           ),
           const SizedBox(height: 8),
@@ -580,7 +559,7 @@ class _ExpandableTextState extends State<_ExpandableText> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final style = appText(14, FontWeight.w400, Colors.white.withValues(alpha: 0.85), height: 22);
+    final style = appText(14, FontWeight.w400, AppColors.inkSoft, height: 22);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -608,7 +587,7 @@ class _ExpandableTextState extends State<_ExpandableText> {
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
                     _expanded ? l10n.detailReadLess : l10n.detailReadMore,
-                    style: appText(13, FontWeight.w700, AppColors.sun400),
+                    style: appText(13, FontWeight.w700, AppColors.primary),
                   ),
                 ),
               ),
@@ -639,9 +618,9 @@ class _LocationCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.06),
+          color: Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+          border: Border.all(color: AppColors.line),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -665,7 +644,7 @@ class _LocationCard extends StatelessWidget {
                           width: 40,
                           height: 40,
                           alignment: Alignment.topCenter,
-                          child: const Icon(Icons.location_on, size: 40, color: AppColors.sun400),
+                          child: const Icon(Icons.location_on, size: 40, color: AppColors.primary),
                         ),
                       ],
                     ),
@@ -677,10 +656,7 @@ class _LocationCard extends StatelessWidget {
                         margin: const EdgeInsets.all(4),
                         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                         color: Colors.white.withValues(alpha: 0.8),
-                        child: Text(
-                          '© OpenStreetMap contributors',
-                          style: appText(9, FontWeight.w500, AppColors.ink),
-                        ),
+                        child: Text('© OpenStreetMap contributors', style: appText(9, FontWeight.w500, AppColors.ink)),
                       ),
                     ),
                   ],
@@ -694,12 +670,12 @@ class _LocationCard extends StatelessWidget {
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [Text(address, style: appText(13, FontWeight.w700, Colors.white, height: 18))],
+                      children: [Text(address, style: appText(13, FontWeight.w700, AppColors.ink, height: 18))],
                     ),
                   ),
                   const SizedBox(width: 10),
                   Material(
-                    color: Colors.white.withValues(alpha: 0.14),
+                    color: AppColors.field,
                     borderRadius: BorderRadius.circular(10),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(10),
@@ -709,7 +685,7 @@ class _LocationCard extends StatelessWidget {
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           child: Center(
-                            child: Text(l10n.detailOpenMaps, style: appText(12, FontWeight.w700, Colors.white)),
+                            child: Text(l10n.detailOpenMaps, style: appText(12, FontWeight.w700, AppColors.primary)),
                           ),
                         ),
                       ),
@@ -771,16 +747,9 @@ class _ActionBar extends ConsumerWidget {
 
     final l10n = AppLocalizations.of(context);
     try {
-      final added = await ref
-          .read(tripServiceProvider)
-          .addPlaceToTripWishlist(trip.tripsId, detail.summary.placesId);
+      final added = await ref.read(tripServiceProvider).addPlaceToTripWishlist(trip.tripsId, detail.summary.placesId);
       if (!context.mounted) return;
-      _showSnackBar(
-        context,
-        !added
-            ? l10n.detailAlreadyInTrip(trip.title)
-            : l10n.detailAddedToTrip(trip.title),
-      );
+      _showSnackBar(context, !added ? l10n.detailAlreadyInTrip(trip.title) : l10n.detailAddedToTrip(trip.title));
     } catch (error) {
       if (!context.mounted) return;
       _showSnackBar(context, tripErrorMessage(error, l10n));
@@ -811,67 +780,60 @@ class _ActionBar extends ConsumerWidget {
     );
     final tooltip = isSaved ? l10n.catalogRemoveFromWishlist : l10n.catalogSaveToWishlist;
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(22),
-      child: RepaintBoundary(
-        child: Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: AppColors.navy900.withValues(alpha: 0.94),
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
-          ),
-          child: Row(
-            children: [
-              Tooltip(
-                message: tooltip,
-                child: Semantics(
-                  button: true,
-                  toggled: isSaved,
-                  label: tooltip,
-                  excludeSemantics: true,
-                  child: Material(
-                    color: Colors.white.withValues(alpha: 0.08),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      side: BorderSide(color: Colors.white.withValues(alpha: 0.24)),
-                    ),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: () => _toggleSaved(context, ref),
-                      child: SizedBox(
-                        width: 52,
-                        height: 52,
-                        child: Icon(
-                          isSaved ? Icons.favorite : Icons.favorite_border,
-                          size: 24,
-                          color: AppColors.sun400,
-                        ),
-                      ),
+    return RepaintBoundary(
+      child: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: AppColors.floatShadow,
+        ),
+        child: Row(
+          children: [
+            Tooltip(
+              message: tooltip,
+              child: Semantics(
+                button: true,
+                toggled: isSaved,
+                label: tooltip,
+                excludeSemantics: true,
+                child: Material(
+                  color: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    side: const BorderSide(color: AppColors.line),
+                  ),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => _toggleSaved(context, ref),
+                    child: SizedBox(
+                      width: 52,
+                      height: 52,
+                      child: Icon(isSaved ? Icons.favorite : Icons.favorite_border, size: 24, color: AppColors.sun400),
                     ),
                   ),
                 ),
               ),
-              if (!detail.summary.isLodging) ...[
-                const SizedBox(width: 10),
-                Expanded(
-                  child: SizedBox(
-                    height: 52,
-                    child: FilledButton.icon(
-                      onPressed: () => _addToTrip(context, ref),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.sun400,
-                        foregroundColor: AppColors.navy900,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                      icon: const Icon(Icons.add, size: 20),
-                      label: Text(l10n.detailAddToTrip, style: appText(15, FontWeight.w700, AppColors.navy900)),
+            ),
+            if (!detail.summary.isLodging) ...[
+              const SizedBox(width: 10),
+              Expanded(
+                child: SizedBox(
+                  height: 52,
+                  child: FilledButton.icon(
+                    onPressed: () => _addToTrip(context, ref),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
+                    icon: const Icon(Icons.add, size: 20),
+                    label: Text(l10n.detailAddToTrip, style: appText(15, FontWeight.w700, Colors.white)),
                   ),
                 ),
-              ],
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );
@@ -888,9 +850,9 @@ class _GlassSection extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.06),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+        border: Border.all(color: AppColors.line),
       ),
       child: child,
     );
@@ -911,20 +873,17 @@ class _LoadError extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.cloud_off_outlined, size: 48, color: Colors.white.withValues(alpha: 0.6)),
+          const Icon(Icons.cloud_off_outlined, size: 48, color: AppColors.inkMuted),
           const SizedBox(height: 12),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: appText(14, FontWeight.w500, Colors.white.withValues(alpha: 0.85), height: 20),
+            style: appText(14, FontWeight.w500, AppColors.inkSoft, height: 20),
           ),
           const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: onRetry,
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.sun400,
-              foregroundColor: AppColors.navy900,
-            ),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white),
             icon: const Icon(Icons.refresh),
             label: Text(AppLocalizations.of(context).actionRetry),
           ),

@@ -1,4 +1,8 @@
 import '../core/config/app_config.dart';
+import '../l10n/app_localizations.dart';
+
+/// A trip's title for display; the API allows a trip without one.
+String tripTitle(String title, AppLocalizations l10n) => title.isEmpty ? l10n.tripUntitled : title;
 
 // Laravel's `decimal:7` casts arrive as strings, plain numbers as num.
 double? _toDouble(Object? value) {
@@ -550,7 +554,7 @@ class SharedTripSummary {
     final owner = json['owner'];
     return SharedTripSummary(
       tripsId: json['trips_id'] as int,
-      title: (json['title'] as String?)?.trim().isNotEmpty == true ? json['title'] as String : 'Trip tanpa judul',
+      title: (json['title'] as String?)?.trim() ?? '',
       numDays: (json['num_days'] as num?)?.toInt() ?? 0,
       ownerName: owner is Map ? owner['name'] as String? ?? '' : '',
       startDate: _toDate(json['start_date']),

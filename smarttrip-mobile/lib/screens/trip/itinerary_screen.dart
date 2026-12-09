@@ -106,7 +106,7 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
                     .dateOfDay(day.dayNumber)
                     .add(Duration(hours: hour, minutes: minute))
                     .subtract(_dayReminderLead),
-                title: l10n.dayReminderTitle(trip.title, day.dayNumber),
+                title: l10n.dayReminderTitle(tripTitle(trip.title, l10n), day.dayNumber),
                 body: l10n.dayReminderBody(
                   day.items.length,
                   day.items.first.place?.name ?? l10n.itineraryUnknownPlace,
@@ -120,7 +120,7 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
       await notifications.scheduleWeatherReminder(
         tripsId: trip.tripsId,
         startDate: trip.startDate,
-        title: l10n.weatherReminderTitle(trip.title),
+        title: l10n.weatherReminderTitle(tripTitle(trip.title, l10n)),
         body: l10n.weatherReminderBody,
         channelName: l10n.weatherReminderChannel,
         channelDescription: l10n.weatherReminderChannelDescription,
@@ -252,41 +252,39 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
   /// to the system share sheet (save to files or send to another app).
   Future<void> _exportPdf(Trip trip) async {
     final messenger = ScaffoldMessenger.of(context);
-    final languageCode = Localizations.localeOf(context).languageCode;
-    messenger.showSnackBar(const SnackBar(content: Text('Menyiapkan PDF: peta, foto, dan cuaca...')));
+    final l10n = AppLocalizations.of(context);
+    messenger.showSnackBar(SnackBar(content: Text(l10n.pdfPreparing)));
     try {
       // Map tiles, photos and the forecast are fetched first; whatever fails
       // (offline) is left out and the PDF still builds.
       final maps = ItineraryPdfService.mapFrames(ItineraryPdfPlan.of(trip));
       final assets = await ItineraryPdfAssetsLoader(weather: ref.read(weatherServiceProvider)).load(trip, maps: maps);
-      final bytes = await const ItineraryPdfService().build(trip, languageCode: languageCode, assets: assets);
+      final bytes = await const ItineraryPdfService().build(trip, l10n: l10n, assets: assets);
       messenger.hideCurrentSnackBar();
       final slug = trip.title.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-|-$'), '');
       await Printing.sharePdf(bytes: bytes, filename: 'itinerary-${slug.isEmpty ? trip.tripsId : slug}.pdf');
     } catch (_) {
-      messenger.showSnackBar(const SnackBar(content: Text('Gagal mengekspor PDF. Coba lagi.')));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.pdfFailed)));
     }
   }
 
   Future<void> _deleteTrip(Trip trip) async {
-    final deleted = await confirmDeleteTrip(context, ref, tripsId: trip.tripsId, title: trip.title);
+    final deleted = await confirmDeleteTrip(context, ref, tripsId: trip.tripsId, title: tripTitle(trip.title, AppLocalizations.of(context)));
     if (deleted && mounted) context.go(AppRoutes.trips);
   }
 
   /// Back to the wishlist step to add or drop must-visit places, then through
   /// the setup steps to generate again; the current itinerary stays until then.
   Future<void> _regenerate(Trip trip) async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Buat ulang itinerary?'),
-        content: const Text(
-          'Ubah tempat wajib di wishlist, lalu lanjutkan langkahnya sampai Buat Itinerary. '
-          'Itinerary sekarang tetap ada sampai yang baru selesai dibuat, lalu diganti bersama tanda sudah dikunjungi.',
-        ),
+        title: Text(l10n.regenerateTitle),
+        content: Text(l10n.regenerateBody),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Batal')),
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: const Text('Lanjut')),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l10n.actionCancel)),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(l10n.actionContinue)),
         ],
       ),
     );
@@ -419,9 +417,9 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
           padding: const EdgeInsets.only(bottom: 28),
           children: [
             if (widget.readOnly)
-              const Padding(
-                padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
-                child: _NoticeBanner(text: 'Trip ini dibagikan kepadamu. Kamu hanya dapat melihatnya.'),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: _NoticeBanner(text: AppLocalizations.of(context).itinerarySharedNotice),
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -557,18 +555,8 @@ class _TripMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    PopupMenuItem<String> item(String value, IconData icon, String label) {
-      return PopupMenuItem(
-        value: value,
-        child: Row(
-          children: [
-            Icon(icon, size: 18, color: AppColors.sea600),
-            const SizedBox(width: 12),
-            Text(label, style: appText(14, FontWeight.w600, AppColors.ink)),
-          ],
-        ),
-      );
-    }
+    final l10n = AppLocalizations.of(context);
+    PopupMenuItem<String> item(String value, IconData icon, String label) => tripMenuItem(context, value, icon, label);
 
     return PopupMenuButton<String>(
       icon: const Icon(Icons.more_vert_rounded, color: Colors.white),
@@ -582,11 +570,12 @@ class _TripMenu extends StatelessWidget {
         if (value == 'delete') onDelete?.call();
       },
       itemBuilder: (_) => [
-        if (onExport != null) item('export', Icons.picture_as_pdf_outlined, 'Ekspor PDF'),
-        if (onInvite != null) item('invite', Icons.person_add_alt_outlined, 'Undang ke Itinerary'),
-        if (onEdit != null) item('edit', Icons.edit_outlined, 'Ubah Trip'),
-        if (onRegenerate != null) item('regenerate', Icons.autorenew_rounded, 'Buat Ulang Itinerary'),
-        if (onDelete != null) item('delete', Icons.delete_outline_rounded, 'Hapus Trip'),
+        if (onExport != null) item('export', Icons.picture_as_pdf_outlined, l10n.tripMenuExport),
+        if (onInvite != null) item('invite', Icons.person_add_alt_outlined, l10n.tripMenuInvite),
+        if (onEdit != null) item('edit', Icons.edit_outlined, l10n.tripMenuEdit),
+        if (onRegenerate != null) item('regenerate', Icons.autorenew_rounded, l10n.tripMenuRegenerate),
+        if (onDelete != null)
+          tripMenuItem(context, 'delete', Icons.delete_outline_rounded, l10n.tripMenuDelete, destructive: true),
       ],
     );
   }
@@ -637,18 +626,13 @@ class _TripSummaryCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.navy700, AppColors.navy900],
-        ),
-        boxShadow: AppColors.floatShadow,
+        color: AppColors.primary,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            trip.title,
+            tripTitle(trip.title, AppLocalizations.of(context)),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: appText(20, FontWeight.w800, Colors.white, height: 26, letterSpacing: -0.3),

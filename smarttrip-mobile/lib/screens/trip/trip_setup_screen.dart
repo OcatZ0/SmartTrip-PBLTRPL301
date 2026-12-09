@@ -122,14 +122,11 @@ class _TripSetupScreenState extends ConsumerState<TripSetupScreen> {
       final proceed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('Itinerary akan dibuat ulang'),
-          content: const Text(
-            'Mengubah jumlah hari, anggaran, tanggal mulai, atau jam harian menghapus itinerary yang sekarang. '
-            'Setelah disimpan, buat itinerary lagi dari halaman trip.',
-          ),
+          title: Text(l10n.tripEditResetTitle),
+          content: Text(l10n.tripEditResetBody),
           actions: [
-            TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Batal')),
-            TextButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: const Text('Simpan')),
+            TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l10n.actionCancel)),
+            TextButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(l10n.actionSave)),
           ],
         ),
       );
@@ -150,7 +147,7 @@ class _TripSetupScreenState extends ConsumerState<TripSetupScreen> {
           );
       ref.invalidate(tripDetailProvider(original.tripsId));
       ref.invalidate(savedTripsProvider);
-      messenger.showSnackBar(const SnackBar(content: Text('Perubahan trip disimpan')));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.tripEditSaved)));
       if (mounted) context.pop();
     } on ValidationFailure catch (failure) {
       messenger.showSnackBar(SnackBar(content: Text(failure.message ?? l10n.errorGeneric)));
@@ -341,7 +338,7 @@ class _TripSetupScreenState extends ConsumerState<TripSetupScreen> {
       final loadError = ref.watch(tripDetailProvider(widget.editTripsId!)).error;
       return Scaffold(
         backgroundColor: AppColors.surface,
-        appBar: ScreenHeader(subtitle: 'Ubah Trip', onBack: () => context.pop()),
+        appBar: ScreenHeader(subtitle: AppLocalizations.of(context).tripMenuEdit, onBack: () => context.pop()),
         body: Center(
           child: loadError == null
               ? const CircularProgressIndicator(color: AppColors.sea600)
@@ -358,7 +355,7 @@ class _TripSetupScreenState extends ConsumerState<TripSetupScreen> {
       child: Scaffold(
         backgroundColor: AppColors.surface,
         appBar: ScreenHeader(
-          subtitle: _isEditing ? 'Ubah Trip' : l10n.tripSetupHeader,
+          subtitle: _isEditing ? l10n.tripMenuEdit : l10n.tripSetupHeader,
           onBack: _isEditing ? () => context.pop() : () => _confirmLeave(l10n),
           trailing: _isEditing ? null : StepPill(step: 1, total: 4, label: l10n.tripStepLabel(1, 4, l10n.tripSetupHeader)),
         ),
@@ -388,7 +385,7 @@ class _TripSetupScreenState extends ConsumerState<TripSetupScreen> {
               ),
               const SizedBox(height: 12),
               PrimaryButton(
-                label: _isEditing ? 'Simpan Perubahan' : l10n.tripSetupNext,
+                label: _isEditing ? l10n.actionSaveChanges : l10n.tripSetupNext,
                 trailingIcon: _isEditing ? Icons.check_rounded : Icons.arrow_forward_rounded,
                 isLoading: _isEditing ? _saving : setupState.isLoading,
                 onPressed: () => _submit(l10n),

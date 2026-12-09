@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/error/trip_error_message.dart';
 import '../../core/router/app_routes.dart';
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/trip.dart';
@@ -88,13 +89,7 @@ class _GenerateItineraryScreenState extends ConsumerState<GenerateItineraryScree
       canPop: error != null,
       child: Scaffold(
         body: DecoratedBox(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFF0B2E4A), Color(0xFF00568E), Color(0xFF1C6FB0)],
-            ),
-          ),
+          decoration: const BoxDecoration(color: AppColors.primary),
           child: SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(20),

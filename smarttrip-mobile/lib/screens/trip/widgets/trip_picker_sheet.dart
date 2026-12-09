@@ -104,7 +104,7 @@ class TripPickerSheet extends ConsumerWidget {
                                 enabled ? Icons.luggage_outlined : Icons.lock_outline_rounded,
                                 color: enabled ? AppColors.sun400 : dim,
                               ),
-                              title: Text(trip.title, style: appText(15, FontWeight.w700, enabled ? Colors.white : dim)),
+                              title: Text(tripTitle(trip.title, l10n), style: appText(15, FontWeight.w700, enabled ? Colors.white : dim)),
                               subtitle: Text(
                                 [
                                   l10n.detailTripMeta(

@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 
-/// Dark frosted 56px top bar from the "Layout - TopBar" reference: back
-/// button and title. Meant to sit fixed over a dark
-/// screen, so content scrolls behind its blur.
+import '../core/theme/app_colors.dart';
+
+/// 56px navy top bar with back button and title, fixed over the page so
+/// content scrolls behind it.
 class GlassTopBar extends StatelessWidget {
   const GlassTopBar({super.key, required this.title, this.showBack = true, this.onBack});
 
   static const height = 56.0;
-
-  static const _navy = Color(0xFF0A2440);
 
   final String title;
   final bool showBack;
@@ -20,7 +19,7 @@ class GlassTopBar extends StatelessWidget {
       child: RepaintBoundary(
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: _navy.withValues(alpha: 0.92),
+            color: AppColors.navy900.withValues(alpha: 0.92),
             border: Border(bottom: BorderSide(color: Colors.white.withValues(alpha: 0.12))),
           ),
           child: SafeArea(

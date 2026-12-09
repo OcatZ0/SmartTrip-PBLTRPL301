@@ -9,19 +9,6 @@ enum TripStatus {
   selesai,
   draft;
 
-  String get label {
-    switch (this) {
-      case TripStatus.berlangsung:
-        return 'Berlangsung';
-      case TripStatus.akanDatang:
-        return 'Akan Datang';
-      case TripStatus.selesai:
-        return 'Selesai';
-      case TripStatus.draft:
-        return 'Draft';
-    }
-  }
-
   static TripStatus fromApi(String? value) => switch (value) {
         'berlangsung' => TripStatus.berlangsung,
         'akan_datang' => TripStatus.akanDatang,
@@ -53,7 +40,7 @@ class TripModel {
 
     return TripModel(
       id: json['trips_id'] as int,
-      title: (json['title'] as String?)?.trim().isNotEmpty == true ? json['title'] as String : 'Trip tanpa judul',
+      title: (json['title'] as String?)?.trim() ?? '',
       status: TripStatus.fromApi(summary['status'] as String?),
       numDays: toInt(json['num_days']),
       startDate: DateTime.tryParse('${json['start_date'] ?? ''}'),

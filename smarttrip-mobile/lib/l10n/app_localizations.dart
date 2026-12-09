@@ -2881,6 +2881,978 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Lihat'**
   String get detailWishlistView;
+
+  /// No description provided for @savedTripsEyebrow.
+  ///
+  /// In id, this message translates to:
+  /// **'PERJALANANMU'**
+  String get savedTripsEyebrow;
+
+  /// No description provided for @savedTripsTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Trip Tersimpan'**
+  String get savedTripsTitle;
+
+  /// No description provided for @savedTripsShared.
+  ///
+  /// In id, this message translates to:
+  /// **'Dibagikan'**
+  String get savedTripsShared;
+
+  /// No description provided for @savedTripsEmptyTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada trip {status}'**
+  String savedTripsEmptyTitle(String status);
+
+  /// No description provided for @savedTripsEmptyBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Trip pertamamu tinggal 1 tap lagi!'**
+  String get savedTripsEmptyBody;
+
+  /// No description provided for @savedTripsTabSemantics.
+  ///
+  /// In id, this message translates to:
+  /// **'{label}, {count} trip'**
+  String savedTripsTabSemantics(String label, int count);
+
+  /// No description provided for @tripStatusOngoing.
+  ///
+  /// In id, this message translates to:
+  /// **'Berlangsung'**
+  String get tripStatusOngoing;
+
+  /// No description provided for @tripStatusUpcoming.
+  ///
+  /// In id, this message translates to:
+  /// **'Akan Datang'**
+  String get tripStatusUpcoming;
+
+  /// No description provided for @tripStatusDone.
+  ///
+  /// In id, this message translates to:
+  /// **'Selesai'**
+  String get tripStatusDone;
+
+  /// No description provided for @tripStatusDraft.
+  ///
+  /// In id, this message translates to:
+  /// **'Draft'**
+  String get tripStatusDraft;
+
+  /// No description provided for @tripMenuManage.
+  ///
+  /// In id, this message translates to:
+  /// **'Kelola trip'**
+  String get tripMenuManage;
+
+  /// No description provided for @tripMenuExport.
+  ///
+  /// In id, this message translates to:
+  /// **'Ekspor PDF'**
+  String get tripMenuExport;
+
+  /// No description provided for @tripMenuInvite.
+  ///
+  /// In id, this message translates to:
+  /// **'Undang ke Itinerary'**
+  String get tripMenuInvite;
+
+  /// No description provided for @tripMenuEdit.
+  ///
+  /// In id, this message translates to:
+  /// **'Ubah Trip'**
+  String get tripMenuEdit;
+
+  /// No description provided for @tripMenuRegenerate.
+  ///
+  /// In id, this message translates to:
+  /// **'Buat Ulang Itinerary'**
+  String get tripMenuRegenerate;
+
+  /// No description provided for @tripMenuDelete.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus Trip'**
+  String get tripMenuDelete;
+
+  /// No description provided for @tripCardDayOf.
+  ///
+  /// In id, this message translates to:
+  /// **'Hari {day}/{total}'**
+  String tripCardDayOf(int day, int total);
+
+  /// No description provided for @tripCardUnscheduled.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum dijadwalkan'**
+  String get tripCardUnscheduled;
+
+  /// No description provided for @tripCardDays.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} hari'**
+  String tripCardDays(int count);
+
+  /// No description provided for @tripCardLive.
+  ///
+  /// In id, this message translates to:
+  /// **'Sedang berjalan'**
+  String get tripCardLive;
+
+  /// No description provided for @tripCardWishlistCount.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} di wishlist'**
+  String tripCardWishlistCount(int count);
+
+  /// No description provided for @tripCardPlaces.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} tempat'**
+  String tripCardPlaces(int count);
+
+  /// No description provided for @tripCardNoDates.
+  ///
+  /// In id, this message translates to:
+  /// **'Tanggal belum diatur'**
+  String get tripCardNoDates;
+
+  /// No description provided for @tripCardProgress.
+  ///
+  /// In id, this message translates to:
+  /// **'Progres kunjungan'**
+  String get tripCardProgress;
+
+  /// No description provided for @tripCardVisited.
+  ///
+  /// In id, this message translates to:
+  /// **'{visited}/{total} tempat'**
+  String tripCardVisited(int visited, int total);
+
+  /// No description provided for @tripCardSpent.
+  ///
+  /// In id, this message translates to:
+  /// **'Terpakai'**
+  String get tripCardSpent;
+
+  /// No description provided for @tripCardBudget.
+  ///
+  /// In id, this message translates to:
+  /// **'Anggaran'**
+  String get tripCardBudget;
+
+  /// No description provided for @tripCardOpenLiveMap.
+  ///
+  /// In id, this message translates to:
+  /// **'Lihat Live Map'**
+  String get tripCardOpenLiveMap;
+
+  /// No description provided for @tripCardSeeDetail.
+  ///
+  /// In id, this message translates to:
+  /// **'Lihat detail'**
+  String get tripCardSeeDetail;
+
+  /// No description provided for @tripCardReview.
+  ///
+  /// In id, this message translates to:
+  /// **'Beri ulasan'**
+  String get tripCardReview;
+
+  /// No description provided for @tripCardNextStep.
+  ///
+  /// In id, this message translates to:
+  /// **'Langkah berikutnya'**
+  String get tripCardNextStep;
+
+  /// No description provided for @tripCardSetPreferences.
+  ///
+  /// In id, this message translates to:
+  /// **'Atur preferensi'**
+  String get tripCardSetPreferences;
+
+  /// No description provided for @tripCardContinue.
+  ///
+  /// In id, this message translates to:
+  /// **'Lanjutkan'**
+  String get tripCardContinue;
+
+  /// No description provided for @sharedTripsLinkRequired.
+  ///
+  /// In id, this message translates to:
+  /// **'Tempel tautan undangan dari pemilik trip.'**
+  String get sharedTripsLinkRequired;
+
+  /// No description provided for @sharedTripsLinkInvalid.
+  ///
+  /// In id, this message translates to:
+  /// **'Tautan undangan tidak valid atau sudah dimatikan pemilik trip.'**
+  String get sharedTripsLinkInvalid;
+
+  /// No description provided for @sharedTripsEmpty.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada trip yang dibagikan kepadamu.'**
+  String get sharedTripsEmpty;
+
+  /// No description provided for @sharedTripsHaveLink.
+  ///
+  /// In id, this message translates to:
+  /// **'Punya tautan undangan?'**
+  String get sharedTripsHaveLink;
+
+  /// No description provided for @sharedTripsLinkHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Tempel tautan di sini'**
+  String get sharedTripsLinkHint;
+
+  /// No description provided for @sharedTripsJoin.
+  ///
+  /// In id, this message translates to:
+  /// **'Gabung'**
+  String get sharedTripsJoin;
+
+  /// No description provided for @sharedTripsFrom.
+  ///
+  /// In id, this message translates to:
+  /// **'Dari {owner}'**
+  String sharedTripsFrom(String owner);
+
+  /// No description provided for @sharedTripsNoItinerary.
+  ///
+  /// In id, this message translates to:
+  /// **'Itinerary belum dibuat'**
+  String get sharedTripsNoItinerary;
+
+  /// No description provided for @inviteTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Undang ke Itinerary'**
+  String get inviteTitle;
+
+  /// No description provided for @inviteSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Viewer hanya dapat melihat trip ini, tidak dapat mengubahnya.'**
+  String get inviteSubtitle;
+
+  /// No description provided for @inviteEmailHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Email pengguna SmartTrip'**
+  String get inviteEmailHint;
+
+  /// No description provided for @inviteEmailInvalid.
+  ///
+  /// In id, this message translates to:
+  /// **'Masukkan email yang valid.'**
+  String get inviteEmailInvalid;
+
+  /// No description provided for @inviteSend.
+  ///
+  /// In id, this message translates to:
+  /// **'Kirim Undangan'**
+  String get inviteSend;
+
+  /// No description provided for @inviteSent.
+  ///
+  /// In id, this message translates to:
+  /// **'Undangan dikirim ke {email} jika terdaftar di SmartTrip. Ia menjadi viewer setelah membuka tautannya.'**
+  String inviteSent(String email);
+
+  /// No description provided for @inviteLinkTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Tautan undangan'**
+  String get inviteLinkTitle;
+
+  /// No description provided for @inviteLinkHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Penerima perlu login, lalu otomatis menjadi viewer.'**
+  String get inviteLinkHint;
+
+  /// No description provided for @inviteLinkCreate.
+  ///
+  /// In id, this message translates to:
+  /// **'Buat tautan undangan'**
+  String get inviteLinkCreate;
+
+  /// No description provided for @inviteLinkDisable.
+  ///
+  /// In id, this message translates to:
+  /// **'Matikan tautan'**
+  String get inviteLinkDisable;
+
+  /// No description provided for @inviteLinkDisabled.
+  ///
+  /// In id, this message translates to:
+  /// **'Tautan undangan dimatikan. Viewer yang sudah bergabung tetap punya akses.'**
+  String get inviteLinkDisabled;
+
+  /// No description provided for @inviteLinkCopy.
+  ///
+  /// In id, this message translates to:
+  /// **'Salin tautan'**
+  String get inviteLinkCopy;
+
+  /// No description provided for @inviteLinkCopied.
+  ///
+  /// In id, this message translates to:
+  /// **'Tautan undangan disalin'**
+  String get inviteLinkCopied;
+
+  /// No description provided for @inviteViewersTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Yang dapat melihat'**
+  String get inviteViewersTitle;
+
+  /// No description provided for @inviteViewersEmpty.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada viewer.'**
+  String get inviteViewersEmpty;
+
+  /// No description provided for @inviteRevoke.
+  ///
+  /// In id, this message translates to:
+  /// **'Cabut akses'**
+  String get inviteRevoke;
+
+  /// No description provided for @reviewRating5.
+  ///
+  /// In id, this message translates to:
+  /// **'Luar biasa'**
+  String get reviewRating5;
+
+  /// No description provided for @reviewRating4.
+  ///
+  /// In id, this message translates to:
+  /// **'Sangat puas'**
+  String get reviewRating4;
+
+  /// No description provided for @reviewRating3.
+  ///
+  /// In id, this message translates to:
+  /// **'Cukup baik'**
+  String get reviewRating3;
+
+  /// No description provided for @reviewRating2.
+  ///
+  /// In id, this message translates to:
+  /// **'Kurang puas'**
+  String get reviewRating2;
+
+  /// No description provided for @reviewRating1.
+  ///
+  /// In id, this message translates to:
+  /// **'Mengecewakan'**
+  String get reviewRating1;
+
+  /// No description provided for @reviewRatingPick.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih 1 sampai 5 bintang'**
+  String get reviewRatingPick;
+
+  /// No description provided for @reviewRatingRequired.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih rating 1 sampai 5 bintang.'**
+  String get reviewRatingRequired;
+
+  /// No description provided for @reviewSent.
+  ///
+  /// In id, this message translates to:
+  /// **'Ulasan terkirim. Terima kasih!'**
+  String get reviewSent;
+
+  /// No description provided for @reviewUpdated.
+  ///
+  /// In id, this message translates to:
+  /// **'Ulasan diperbarui.'**
+  String get reviewUpdated;
+
+  /// No description provided for @reviewDeleteTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus ulasan?'**
+  String get reviewDeleteTitle;
+
+  /// No description provided for @reviewDeleteBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Ulasanmu untuk tempat ini akan dihapus dan rating tempat ikut diperbarui.'**
+  String get reviewDeleteBody;
+
+  /// No description provided for @reviewDeleted.
+  ///
+  /// In id, this message translates to:
+  /// **'Ulasan dihapus.'**
+  String get reviewDeleted;
+
+  /// No description provided for @actionDelete.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus'**
+  String get actionDelete;
+
+  /// No description provided for @reviewWrite.
+  ///
+  /// In id, this message translates to:
+  /// **'Beri Ulasan'**
+  String get reviewWrite;
+
+  /// No description provided for @reviewEdit.
+  ///
+  /// In id, this message translates to:
+  /// **'Ubah Ulasan'**
+  String get reviewEdit;
+
+  /// No description provided for @reviewEditOwn.
+  ///
+  /// In id, this message translates to:
+  /// **'Ubah Ulasanmu'**
+  String get reviewEditOwn;
+
+  /// No description provided for @reviewQuestion.
+  ///
+  /// In id, this message translates to:
+  /// **'Bagaimana pengalamanmu?'**
+  String get reviewQuestion;
+
+  /// No description provided for @reviewStars.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} bintang'**
+  String reviewStars(int count);
+
+  /// No description provided for @reviewComment.
+  ///
+  /// In id, this message translates to:
+  /// **'Komentar '**
+  String get reviewComment;
+
+  /// No description provided for @reviewOptional.
+  ///
+  /// In id, this message translates to:
+  /// **'(opsional)'**
+  String get reviewOptional;
+
+  /// No description provided for @reviewCommentHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Ceritakan pengalaman atau tips untuk wisatawan lain'**
+  String get reviewCommentHint;
+
+  /// No description provided for @reviewSubmit.
+  ///
+  /// In id, this message translates to:
+  /// **'Kirim Ulasan'**
+  String get reviewSubmit;
+
+  /// No description provided for @actionSaveChanges.
+  ///
+  /// In id, this message translates to:
+  /// **'Simpan Perubahan'**
+  String get actionSaveChanges;
+
+  /// No description provided for @reviewStopHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Nilai tempat ini setelah berkunjung'**
+  String get reviewStopHint;
+
+  /// No description provided for @pdfPreparing.
+  ///
+  /// In id, this message translates to:
+  /// **'Menyiapkan PDF: peta, foto, dan cuaca...'**
+  String get pdfPreparing;
+
+  /// No description provided for @pdfFailed.
+  ///
+  /// In id, this message translates to:
+  /// **'Gagal mengekspor PDF. Coba lagi.'**
+  String get pdfFailed;
+
+  /// No description provided for @regenerateTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Buat ulang itinerary?'**
+  String get regenerateTitle;
+
+  /// No description provided for @regenerateBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Ubah tempat wajib di wishlist, lalu lanjutkan langkahnya sampai Buat Itinerary. Itinerary sekarang tetap ada sampai yang baru selesai dibuat, lalu diganti bersama tanda sudah dikunjungi.'**
+  String get regenerateBody;
+
+  /// No description provided for @actionContinue.
+  ///
+  /// In id, this message translates to:
+  /// **'Lanjut'**
+  String get actionContinue;
+
+  /// No description provided for @itinerarySharedNotice.
+  ///
+  /// In id, this message translates to:
+  /// **'Trip ini dibagikan kepadamu. Kamu hanya dapat melihatnya.'**
+  String get itinerarySharedNotice;
+
+  /// No description provided for @tripEditResetTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Itinerary akan dibuat ulang'**
+  String get tripEditResetTitle;
+
+  /// No description provided for @tripEditResetBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Mengubah jumlah hari, anggaran, tanggal mulai, atau jam harian menghapus itinerary yang sekarang. Setelah disimpan, buat itinerary lagi dari halaman trip.'**
+  String get tripEditResetBody;
+
+  /// No description provided for @tripEditSaved.
+  ///
+  /// In id, this message translates to:
+  /// **'Perubahan trip disimpan'**
+  String get tripEditSaved;
+
+  /// No description provided for @joinInvalid.
+  ///
+  /// In id, this message translates to:
+  /// **'Tautan undangan tidak valid atau sudah dimatikan pemilik trip.'**
+  String get joinInvalid;
+
+  /// No description provided for @joinOpening.
+  ///
+  /// In id, this message translates to:
+  /// **'Membuka undangan trip...'**
+  String get joinOpening;
+
+  /// No description provided for @joinToTrips.
+  ///
+  /// In id, this message translates to:
+  /// **'Ke Trip Tersimpan'**
+  String get joinToTrips;
+
+  /// No description provided for @tripDeleteTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus trip?'**
+  String get tripDeleteTitle;
+
+  /// No description provided for @tripDeleteBody.
+  ///
+  /// In id, this message translates to:
+  /// **'\"{title}\" beserta itinerary-nya akan hilang dari daftar trip. Viewer juga tidak dapat membukanya lagi.'**
+  String tripDeleteBody(String title);
+
+  /// No description provided for @tripDeleted.
+  ///
+  /// In id, this message translates to:
+  /// **'Trip \"{title}\" dihapus'**
+  String tripDeleted(String title);
+
+  /// No description provided for @tripUntitled.
+  ///
+  /// In id, this message translates to:
+  /// **'Trip tanpa judul'**
+  String get tripUntitled;
+
+  /// No description provided for @registerTermsBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Syarat & Ketentuan SmartTrip.'**
+  String get registerTermsBody;
+
+  /// No description provided for @registerPrivacyBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Kebijakan Privasi SmartTrip.'**
+  String get registerPrivacyBody;
+
+  /// No description provided for @pdfPage.
+  ///
+  /// In id, this message translates to:
+  /// **'Halaman {page} dari {total}'**
+  String pdfPage(int page, int total);
+
+  /// No description provided for @pdfDailyHours.
+  ///
+  /// In id, this message translates to:
+  /// **'jam harian {start} - {end}'**
+  String pdfDailyHours(String start, String end);
+
+  /// No description provided for @pdfStartPoint.
+  ///
+  /// In id, this message translates to:
+  /// **'Titik awal: {name}'**
+  String pdfStartPoint(String name);
+
+  /// No description provided for @pdfStatDays.
+  ///
+  /// In id, this message translates to:
+  /// **'hari'**
+  String get pdfStatDays;
+
+  /// No description provided for @pdfStatPlaces.
+  ///
+  /// In id, this message translates to:
+  /// **'tempat'**
+  String get pdfStatPlaces;
+
+  /// No description provided for @pdfStatDistance.
+  ///
+  /// In id, this message translates to:
+  /// **'jarak tempuh'**
+  String get pdfStatDistance;
+
+  /// No description provided for @pdfStatTravel.
+  ///
+  /// In id, this message translates to:
+  /// **'di perjalanan'**
+  String get pdfStatTravel;
+
+  /// No description provided for @pdfRouteMap.
+  ///
+  /// In id, this message translates to:
+  /// **'Peta perjalanan'**
+  String get pdfRouteMap;
+
+  /// No description provided for @pdfStartLegend.
+  ///
+  /// In id, this message translates to:
+  /// **'A = titik awal'**
+  String get pdfStartLegend;
+
+  /// No description provided for @pdfForecast.
+  ///
+  /// In id, this message translates to:
+  /// **'Prakiraan cuaca'**
+  String get pdfForecast;
+
+  /// No description provided for @pdfBudgetEstimate.
+  ///
+  /// In id, this message translates to:
+  /// **'Estimasi biaya tempat {cost} dari anggaran {budget}'**
+  String pdfBudgetEstimate(String cost, String budget);
+
+  /// No description provided for @pdfBudgetOver.
+  ///
+  /// In id, this message translates to:
+  /// **'Lebih {amount}'**
+  String pdfBudgetOver(String amount);
+
+  /// No description provided for @pdfBudgetLeft.
+  ///
+  /// In id, this message translates to:
+  /// **'Sisa {amount}'**
+  String pdfBudgetLeft(String amount);
+
+  /// No description provided for @pdfBudgetNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Tiket dan biaya masuk tempat saja; penginapan, makan di luar daftar, dan transportasi belum termasuk.'**
+  String get pdfBudgetNote;
+
+  /// No description provided for @pdfGroupType.
+  ///
+  /// In id, this message translates to:
+  /// **'Jenis tempat'**
+  String get pdfGroupType;
+
+  /// No description provided for @pdfGroupSource.
+  ///
+  /// In id, this message translates to:
+  /// **'Asal pilihan'**
+  String get pdfGroupSource;
+
+  /// No description provided for @pdfYourPick.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilihanmu'**
+  String get pdfYourPick;
+
+  /// No description provided for @pdfGroupSetting.
+  ///
+  /// In id, this message translates to:
+  /// **'Suasana'**
+  String get pdfGroupSetting;
+
+  /// No description provided for @pdfRainChance.
+  ///
+  /// In id, this message translates to:
+  /// **'Hujan {chance}%'**
+  String pdfRainChance(int chance);
+
+  /// No description provided for @pdfDayEmpty.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada tempat pada hari ini. Buat atau lengkapi itinerary di aplikasi.'**
+  String get pdfDayEmpty;
+
+  /// No description provided for @pdfEndPin.
+  ///
+  /// In id, this message translates to:
+  /// **'S'**
+  String get pdfEndPin;
+
+  /// No description provided for @pdfDayLegend.
+  ///
+  /// In id, this message translates to:
+  /// **'A = titik awal {dot} S = titik selesai {dot} angka = urutan kunjungan'**
+  String pdfDayLegend(String dot);
+
+  /// No description provided for @pdfDayLegendLoop.
+  ///
+  /// In id, this message translates to:
+  /// **'A = titik awal dan selesai {dot} angka = urutan kunjungan'**
+  String pdfDayLegendLoop(String dot);
+
+  /// No description provided for @pdfFactDistance.
+  ///
+  /// In id, this message translates to:
+  /// **'Jarak'**
+  String get pdfFactDistance;
+
+  /// No description provided for @pdfFactTravel.
+  ///
+  /// In id, this message translates to:
+  /// **'Di perjalanan'**
+  String get pdfFactTravel;
+
+  /// No description provided for @pdfFactAtPlaces.
+  ///
+  /// In id, this message translates to:
+  /// **'Di tempat'**
+  String get pdfFactAtPlaces;
+
+  /// No description provided for @pdfFactCost.
+  ///
+  /// In id, this message translates to:
+  /// **'Biaya tempat'**
+  String get pdfFactCost;
+
+  /// No description provided for @pdfFactEnds.
+  ///
+  /// In id, this message translates to:
+  /// **'Selesai sekitar'**
+  String get pdfFactEnds;
+
+  /// No description provided for @pdfDepartFrom.
+  ///
+  /// In id, this message translates to:
+  /// **'Berangkat dari {name}'**
+  String pdfDepartFrom(String name);
+
+  /// No description provided for @pdfLunchBreak.
+  ///
+  /// In id, this message translates to:
+  /// **'Istirahat makan siang 1 jam, tempat bebas dipilih'**
+  String get pdfLunchBreak;
+
+  /// No description provided for @pdfArriveAt.
+  ///
+  /// In id, this message translates to:
+  /// **'Tiba di {name}'**
+  String pdfArriveAt(String name);
+
+  /// No description provided for @pdfRainWarning.
+  ///
+  /// In id, this message translates to:
+  /// **'Prakiraan hujan {chance}% dan ada {count} tempat outdoor. Siapkan payung, atau tukar tempat outdoor dengan tempat indoor lewat aplikasi.'**
+  String pdfRainWarning(int chance, int count);
+
+  /// No description provided for @pdfOverrunWarning.
+  ///
+  /// In id, this message translates to:
+  /// **'Jadwal diperkirakan selesai {time}, melewati jam selesai harian {end}.'**
+  String pdfOverrunWarning(String time, String end);
+
+  /// No description provided for @pdfDashedWarning.
+  ///
+  /// In id, this message translates to:
+  /// **'Sebagian rute digambar garis putus-putus karena rute jalannya belum ada; jarak dan waktunya perkiraan.'**
+  String get pdfDashedWarning;
+
+  /// No description provided for @pdfLunch.
+  ///
+  /// In id, this message translates to:
+  /// **'Makan siang'**
+  String get pdfLunch;
+
+  /// No description provided for @pdfFree.
+  ///
+  /// In id, this message translates to:
+  /// **'Gratis'**
+  String get pdfFree;
+
+  /// No description provided for @pdfMinutesHere.
+  ///
+  /// In id, this message translates to:
+  /// **'{minutes} mnt di sini'**
+  String pdfMinutesHere(int minutes);
+
+  /// No description provided for @pdfUntil.
+  ///
+  /// In id, this message translates to:
+  /// **'s/d {time}'**
+  String pdfUntil(String time);
+
+  /// No description provided for @pdfFromPrevious.
+  ///
+  /// In id, this message translates to:
+  /// **'{distance} km {dot} {duration} dari titik sebelumnya'**
+  String pdfFromPrevious(String distance, String dot, String duration);
+
+  /// No description provided for @pdfScanForRoute.
+  ///
+  /// In id, this message translates to:
+  /// **'Pindai untuk rute'**
+  String get pdfScanForRoute;
+
+  /// No description provided for @pdfPracticalInfo.
+  ///
+  /// In id, this message translates to:
+  /// **'Info praktis'**
+  String get pdfPracticalInfo;
+
+  /// No description provided for @pdfEmergency.
+  ///
+  /// In id, this message translates to:
+  /// **'Nomor darurat'**
+  String get pdfEmergency;
+
+  /// No description provided for @pdfEmergencyAll.
+  ///
+  /// In id, this message translates to:
+  /// **'Panggilan darurat (semua layanan)'**
+  String get pdfEmergencyAll;
+
+  /// No description provided for @pdfPolice.
+  ///
+  /// In id, this message translates to:
+  /// **'Polisi'**
+  String get pdfPolice;
+
+  /// No description provided for @pdfAmbulance.
+  ///
+  /// In id, this message translates to:
+  /// **'Ambulans'**
+  String get pdfAmbulance;
+
+  /// No description provided for @pdfFireBrigade.
+  ///
+  /// In id, this message translates to:
+  /// **'Pemadam kebakaran'**
+  String get pdfFireBrigade;
+
+  /// No description provided for @pdfPacking.
+  ///
+  /// In id, this message translates to:
+  /// **'Bawaan'**
+  String get pdfPacking;
+
+  /// No description provided for @pdfNotes.
+  ///
+  /// In id, this message translates to:
+  /// **'Catatan'**
+  String get pdfNotes;
+
+  /// No description provided for @pdfFooterNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Jam dan jarak adalah perkiraan dari rute di aplikasi dengan kecepatan rata-rata 27,5 km/jam, bukan kondisi lalu lintas saat itu. Pindai QR di setiap tempat untuk membuka navigasi Google Maps. Dibuat {date} dengan SmartTrip Batam.'**
+  String pdfFooterNote(String date);
+
+  /// No description provided for @pdfPackId.
+  ///
+  /// In id, this message translates to:
+  /// **'KTP atau identitas lain'**
+  String get pdfPackId;
+
+  /// No description provided for @pdfPackPhone.
+  ///
+  /// In id, this message translates to:
+  /// **'Ponsel, charger, dan power bank'**
+  String get pdfPackPhone;
+
+  /// No description provided for @pdfPackCash.
+  ///
+  /// In id, this message translates to:
+  /// **'Uang tunai untuk tiket, parkir, dan jajanan'**
+  String get pdfPackCash;
+
+  /// No description provided for @pdfPackUmbrella.
+  ///
+  /// In id, this message translates to:
+  /// **'Payung atau jas hujan'**
+  String get pdfPackUmbrella;
+
+  /// No description provided for @pdfPackSun.
+  ///
+  /// In id, this message translates to:
+  /// **'Tabir surya, topi, dan air minum'**
+  String get pdfPackSun;
+
+  /// No description provided for @pdfPackBeach.
+  ///
+  /// In id, this message translates to:
+  /// **'Baju ganti dan sandal untuk pantai'**
+  String get pdfPackBeach;
+
+  /// No description provided for @pdfPackMedicine.
+  ///
+  /// In id, this message translates to:
+  /// **'Obat-obatan pribadi'**
+  String get pdfPackMedicine;
+
+  /// No description provided for @pdfWeatherPartlyCloudy.
+  ///
+  /// In id, this message translates to:
+  /// **'Cerah berawan'**
+  String get pdfWeatherPartlyCloudy;
+
+  /// No description provided for @pdfWeatherDrizzle.
+  ///
+  /// In id, this message translates to:
+  /// **'Gerimis'**
+  String get pdfWeatherDrizzle;
+
+  /// No description provided for @pdfWeatherShowers.
+  ///
+  /// In id, this message translates to:
+  /// **'Hujan lokal'**
+  String get pdfWeatherShowers;
+
+  /// No description provided for @pdfMinutes.
+  ///
+  /// In id, this message translates to:
+  /// **'{minutes} mnt'**
+  String pdfMinutes(int minutes);
+
+  /// No description provided for @pdfHours.
+  ///
+  /// In id, this message translates to:
+  /// **'{hours} jam'**
+  String pdfHours(int hours);
+
+  /// No description provided for @pdfHoursMinutes.
+  ///
+  /// In id, this message translates to:
+  /// **'{hours} j {minutes} mnt'**
+  String pdfHoursMinutes(int hours, int minutes);
+
+  /// No description provided for @pdfMapOffline.
+  ///
+  /// In id, this message translates to:
+  /// **'Peta latar tidak tersedia (offline)'**
+  String get pdfMapOffline;
 }
 
 class _AppLocalizationsDelegate

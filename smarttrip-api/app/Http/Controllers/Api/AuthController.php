@@ -60,7 +60,7 @@ class AuthController extends Controller
 
         if ($existing && $existing->password !== null) {
             throw ValidationException::withMessages([
-                'email' => ['Email ini sudah terdaftar. Silakan login.'],
+                'email' => [__('Email ini sudah terdaftar. Silakan login.')],
             ]);
         }
 
@@ -89,12 +89,12 @@ class AuthController extends Controller
 
         if (! $sent) {
             return response()->json([
-                'message' => 'Email verifikasi gagal dikirim. Coba daftar lagi beberapa saat lagi.',
+                'message' => __('Email verifikasi gagal dikirim. Coba daftar lagi beberapa saat lagi.'),
             ], 503);
         }
 
         return response()->json([
-            'message' => 'Silakan cek email Anda untuk verifikasi akun.',
+            'message' => __('Silakan cek email Anda untuk verifikasi akun.'),
         ], 202);
     }
 
@@ -169,7 +169,7 @@ class AuthController extends Controller
         // Auth::shouldUse(), jadi jangan bergantung padanya.
         if (! Auth::guard('web')->attempt($credentials)) {
             throw ValidationException::withMessages([
-                'email' => ['Email atau kata sandi salah.'],
+                'email' => [__('Email atau kata sandi salah.')],
             ]);
         }
 
@@ -201,7 +201,7 @@ class AuthController extends Controller
             ]);
 
             return ValidationException::withMessages([
-                'id_token' => ['Token Google tidak valid.'],
+                'id_token' => [__('Token Google tidak valid.')],
             ]);
         };
 
@@ -282,7 +282,7 @@ class AuthController extends Controller
 
         if ($user->password !== null && ! Hash::check($data['current_password'], $user->password)) {
             throw ValidationException::withMessages([
-                'current_password' => ['Kata sandi saat ini salah.'],
+                'current_password' => [__('Kata sandi saat ini salah.')],
             ]);
         }
 
@@ -293,7 +293,7 @@ class AuthController extends Controller
             ->when($currentToken instanceof PersonalAccessToken, fn ($tokens) => $tokens->whereKeyNot($currentToken->getKey()))
             ->delete();
 
-        return response()->json(['message' => 'Kata sandi berhasil diubah.']);
+        return response()->json(['message' => __('Kata sandi berhasil diubah.')]);
     }
 
     /**
@@ -313,7 +313,7 @@ class AuthController extends Controller
         Password::sendResetLink($request->only('email'));
 
         return response()->json([
-            'message' => 'Jika email terdaftar, tautan atur ulang kata sandi telah dikirim.',
+            'message' => __('Jika email terdaftar, tautan atur ulang kata sandi telah dikirim.'),
         ]);
     }
 

@@ -62,20 +62,21 @@ class _ReviewSheetState extends ConsumerState<ReviewSheet> {
     return null;
   }
 
-  static String _ratingLabel(int rating) => switch (rating) {
-        5 => 'Luar biasa',
-        4 => 'Sangat puas',
-        3 => 'Cukup baik',
-        2 => 'Kurang puas',
-        1 => 'Mengecewakan',
-        _ => 'Pilih 1 sampai 5 bintang',
+  static String _ratingLabel(int rating, AppLocalizations l10n) => switch (rating) {
+        5 => l10n.reviewRating5,
+        4 => l10n.reviewRating4,
+        3 => l10n.reviewRating3,
+        2 => l10n.reviewRating2,
+        1 => l10n.reviewRating1,
+        _ => l10n.reviewRatingPick,
       };
 
   Future<void> _save(PlaceReview? own) async {
     if (_rating < 1) {
-      setState(() => _error = 'Pilih rating 1 sampai 5 bintang.');
+      setState(() => _error = AppLocalizations.of(context).reviewRatingRequired);
       return;
     }
+    final l10n = AppLocalizations.of(context);
     final comment = _commentCtrl.text.trim();
     await _run(() {
       final service = ref.read(placeServiceProvider);
@@ -83,27 +84,28 @@ class _ReviewSheetState extends ConsumerState<ReviewSheet> {
           ? service.createReview(widget.placesId,
               rating: _rating, comment: comment.isEmpty ? null : comment, itineraryItemsId: widget.itineraryItemsId)
           : service.updateReview(own.placeReviewsId, rating: _rating, comment: comment.isEmpty ? null : comment);
-    }, done: own == null ? 'Ulasan terkirim. Terima kasih!' : 'Ulasan diperbarui.');
+    }, done: own == null ? l10n.reviewSent : l10n.reviewUpdated);
   }
 
   Future<void> _delete(PlaceReview own) async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Hapus ulasan?'),
-        content: const Text('Ulasanmu untuk tempat ini akan dihapus dan rating tempat ikut diperbarui.'),
+        title: Text(l10n.reviewDeleteTitle),
+        content: Text(l10n.reviewDeleteBody),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Batal')),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l10n.actionCancel)),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             style: TextButton.styleFrom(foregroundColor: Theme.of(dialogContext).colorScheme.error),
-            child: const Text('Hapus'),
+            child: Text(l10n.actionDelete),
           ),
         ],
       ),
     );
     if (confirmed != true || !mounted) return;
-    await _run(() => ref.read(placeServiceProvider).deleteReview(own.placeReviewsId), done: 'Ulasan dihapus.');
+    await _run(() => ref.read(placeServiceProvider).deleteReview(own.placeReviewsId), done: l10n.reviewDeleted);
   }
 
   Future<void> _run(Future<void> Function() call, {required String done}) async {
@@ -183,7 +185,7 @@ class _ReviewSheetState extends ConsumerState<ReviewSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(own == null ? 'Beri Ulasan' : 'Ubah Ulasan', style: appText(18, FontWeight.w800, AppColors.ink, height: 24)),
+                      Text(own == null ? AppLocalizations.of(context).reviewWrite : AppLocalizations.of(context).reviewEdit, style: appText(18, FontWeight.w800, AppColors.ink, height: 24)),
                       const SizedBox(height: 2),
                       Text(
                         detail.summary.name,
@@ -202,7 +204,7 @@ class _ReviewSheetState extends ConsumerState<ReviewSheet> {
               decoration: BoxDecoration(color: AppColors.field, borderRadius: BorderRadius.circular(16)),
               child: Column(
                 children: [
-                  Text('Bagaimana pengalamanmu?', style: appText(14, FontWeight.w700, AppColors.ink)),
+                  Text(AppLocalizations.of(context).reviewQuestion, style: appText(14, FontWeight.w700, AppColors.ink)),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -210,7 +212,7 @@ class _ReviewSheetState extends ConsumerState<ReviewSheet> {
                         // Plain stars: IconButton's hover circle covered the text around them.
                         Semantics(
                           button: true,
-                          label: '$star bintang',
+                          label: AppLocalizations.of(context).reviewStars(star),
                           child: MouseRegion(
                             cursor: _busy ? SystemMouseCursors.basic : SystemMouseCursors.click,
                             child: GestureDetector(
@@ -234,15 +236,15 @@ class _ReviewSheetState extends ConsumerState<ReviewSheet> {
                         ),
                     ],
                   ),
-                  Text(_ratingLabel(_rating), style: appText(12, FontWeight.w600, AppColors.inkMuted)),
+                  Text(_ratingLabel(_rating, AppLocalizations.of(context)), style: appText(12, FontWeight.w600, AppColors.inkMuted)),
                 ],
               ),
             ),
             const SizedBox(height: 16),
             Text.rich(
               TextSpan(children: [
-                const TextSpan(text: 'Komentar '),
-                TextSpan(text: '(opsional)', style: appText(13, FontWeight.w500, AppColors.inkMuted)),
+                TextSpan(text: AppLocalizations.of(context).reviewComment),
+                TextSpan(text: AppLocalizations.of(context).reviewOptional, style: appText(13, FontWeight.w500, AppColors.inkMuted)),
               ]),
               style: appText(14, FontWeight.w700, AppColors.ink),
             ),
@@ -260,7 +262,7 @@ class _ReviewSheetState extends ConsumerState<ReviewSheet> {
                       : Text('$currentLength/$maxLength', style: appText(12, FontWeight.w500, AppColors.inkMuted)),
               style: appText(14, FontWeight.w600, AppColors.ink, height: 20),
               decoration: InputDecoration(
-                hintText: 'Ceritakan pengalaman atau tips untuk wisatawan lain',
+                hintText: AppLocalizations.of(context).reviewCommentHint,
                 hintStyle: appText(14, FontWeight.w500, AppColors.inkMuted),
                 filled: true,
                 fillColor: AppColors.field,
@@ -274,7 +276,7 @@ class _ReviewSheetState extends ConsumerState<ReviewSheet> {
             ],
             const SizedBox(height: 16),
             if (own == null)
-              PrimaryButton(label: 'Kirim Ulasan', isLoading: _busy, onPressed: _busy ? null : () => _save(own))
+              PrimaryButton(label: AppLocalizations.of(context).reviewSubmit, isLoading: _busy, onPressed: _busy ? null : () => _save(own))
             else
               Row(
                 children: [
@@ -289,13 +291,13 @@ class _ReviewSheetState extends ConsumerState<ReviewSheet> {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
                       icon: const Icon(Icons.delete_outline_rounded, size: 20),
-                      label: Text('Hapus', style: appText(15, FontWeight.w700, errorColor)),
+                      label: Text(AppLocalizations.of(context).actionDelete, style: appText(15, FontWeight.w700, errorColor)),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: PrimaryButton(
-                      label: 'Simpan Perubahan',
+                      label: AppLocalizations.of(context).actionSaveChanges,
                       isLoading: _busy,
                       onPressed: _busy ? null : () => _save(own),
                     ),

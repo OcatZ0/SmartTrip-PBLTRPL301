@@ -1603,4 +1603,569 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get detailWishlistView => 'Lihat';
+
+  @override
+  String get savedTripsEyebrow => 'PERJALANANMU';
+
+  @override
+  String get savedTripsTitle => 'Trip Tersimpan';
+
+  @override
+  String get savedTripsShared => 'Dibagikan';
+
+  @override
+  String savedTripsEmptyTitle(String status) {
+    return 'Belum ada trip $status';
+  }
+
+  @override
+  String get savedTripsEmptyBody => 'Trip pertamamu tinggal 1 tap lagi!';
+
+  @override
+  String savedTripsTabSemantics(String label, int count) {
+    return '$label, $count trip';
+  }
+
+  @override
+  String get tripStatusOngoing => 'Berlangsung';
+
+  @override
+  String get tripStatusUpcoming => 'Akan Datang';
+
+  @override
+  String get tripStatusDone => 'Selesai';
+
+  @override
+  String get tripStatusDraft => 'Draft';
+
+  @override
+  String get tripMenuManage => 'Kelola trip';
+
+  @override
+  String get tripMenuExport => 'Ekspor PDF';
+
+  @override
+  String get tripMenuInvite => 'Undang ke Itinerary';
+
+  @override
+  String get tripMenuEdit => 'Ubah Trip';
+
+  @override
+  String get tripMenuRegenerate => 'Buat Ulang Itinerary';
+
+  @override
+  String get tripMenuDelete => 'Hapus Trip';
+
+  @override
+  String tripCardDayOf(int day, int total) {
+    return 'Hari $day/$total';
+  }
+
+  @override
+  String get tripCardUnscheduled => 'Belum dijadwalkan';
+
+  @override
+  String tripCardDays(int count) {
+    return '$count hari';
+  }
+
+  @override
+  String get tripCardLive => 'Sedang berjalan';
+
+  @override
+  String tripCardWishlistCount(int count) {
+    return '$count di wishlist';
+  }
+
+  @override
+  String tripCardPlaces(int count) {
+    return '$count tempat';
+  }
+
+  @override
+  String get tripCardNoDates => 'Tanggal belum diatur';
+
+  @override
+  String get tripCardProgress => 'Progres kunjungan';
+
+  @override
+  String tripCardVisited(int visited, int total) {
+    return '$visited/$total tempat';
+  }
+
+  @override
+  String get tripCardSpent => 'Terpakai';
+
+  @override
+  String get tripCardBudget => 'Anggaran';
+
+  @override
+  String get tripCardOpenLiveMap => 'Lihat Live Map';
+
+  @override
+  String get tripCardSeeDetail => 'Lihat detail';
+
+  @override
+  String get tripCardReview => 'Beri ulasan';
+
+  @override
+  String get tripCardNextStep => 'Langkah berikutnya';
+
+  @override
+  String get tripCardSetPreferences => 'Atur preferensi';
+
+  @override
+  String get tripCardContinue => 'Lanjutkan';
+
+  @override
+  String get sharedTripsLinkRequired =>
+      'Tempel tautan undangan dari pemilik trip.';
+
+  @override
+  String get sharedTripsLinkInvalid =>
+      'Tautan undangan tidak valid atau sudah dimatikan pemilik trip.';
+
+  @override
+  String get sharedTripsEmpty => 'Belum ada trip yang dibagikan kepadamu.';
+
+  @override
+  String get sharedTripsHaveLink => 'Punya tautan undangan?';
+
+  @override
+  String get sharedTripsLinkHint => 'Tempel tautan di sini';
+
+  @override
+  String get sharedTripsJoin => 'Gabung';
+
+  @override
+  String sharedTripsFrom(String owner) {
+    return 'Dari $owner';
+  }
+
+  @override
+  String get sharedTripsNoItinerary => 'Itinerary belum dibuat';
+
+  @override
+  String get inviteTitle => 'Undang ke Itinerary';
+
+  @override
+  String get inviteSubtitle =>
+      'Viewer hanya dapat melihat trip ini, tidak dapat mengubahnya.';
+
+  @override
+  String get inviteEmailHint => 'Email pengguna SmartTrip';
+
+  @override
+  String get inviteEmailInvalid => 'Masukkan email yang valid.';
+
+  @override
+  String get inviteSend => 'Kirim Undangan';
+
+  @override
+  String inviteSent(String email) {
+    return 'Undangan dikirim ke $email jika terdaftar di SmartTrip. Ia menjadi viewer setelah membuka tautannya.';
+  }
+
+  @override
+  String get inviteLinkTitle => 'Tautan undangan';
+
+  @override
+  String get inviteLinkHint =>
+      'Penerima perlu login, lalu otomatis menjadi viewer.';
+
+  @override
+  String get inviteLinkCreate => 'Buat tautan undangan';
+
+  @override
+  String get inviteLinkDisable => 'Matikan tautan';
+
+  @override
+  String get inviteLinkDisabled =>
+      'Tautan undangan dimatikan. Viewer yang sudah bergabung tetap punya akses.';
+
+  @override
+  String get inviteLinkCopy => 'Salin tautan';
+
+  @override
+  String get inviteLinkCopied => 'Tautan undangan disalin';
+
+  @override
+  String get inviteViewersTitle => 'Yang dapat melihat';
+
+  @override
+  String get inviteViewersEmpty => 'Belum ada viewer.';
+
+  @override
+  String get inviteRevoke => 'Cabut akses';
+
+  @override
+  String get reviewRating5 => 'Luar biasa';
+
+  @override
+  String get reviewRating4 => 'Sangat puas';
+
+  @override
+  String get reviewRating3 => 'Cukup baik';
+
+  @override
+  String get reviewRating2 => 'Kurang puas';
+
+  @override
+  String get reviewRating1 => 'Mengecewakan';
+
+  @override
+  String get reviewRatingPick => 'Pilih 1 sampai 5 bintang';
+
+  @override
+  String get reviewRatingRequired => 'Pilih rating 1 sampai 5 bintang.';
+
+  @override
+  String get reviewSent => 'Ulasan terkirim. Terima kasih!';
+
+  @override
+  String get reviewUpdated => 'Ulasan diperbarui.';
+
+  @override
+  String get reviewDeleteTitle => 'Hapus ulasan?';
+
+  @override
+  String get reviewDeleteBody =>
+      'Ulasanmu untuk tempat ini akan dihapus dan rating tempat ikut diperbarui.';
+
+  @override
+  String get reviewDeleted => 'Ulasan dihapus.';
+
+  @override
+  String get actionDelete => 'Hapus';
+
+  @override
+  String get reviewWrite => 'Beri Ulasan';
+
+  @override
+  String get reviewEdit => 'Ubah Ulasan';
+
+  @override
+  String get reviewEditOwn => 'Ubah Ulasanmu';
+
+  @override
+  String get reviewQuestion => 'Bagaimana pengalamanmu?';
+
+  @override
+  String reviewStars(int count) {
+    return '$count bintang';
+  }
+
+  @override
+  String get reviewComment => 'Komentar ';
+
+  @override
+  String get reviewOptional => '(opsional)';
+
+  @override
+  String get reviewCommentHint =>
+      'Ceritakan pengalaman atau tips untuk wisatawan lain';
+
+  @override
+  String get reviewSubmit => 'Kirim Ulasan';
+
+  @override
+  String get actionSaveChanges => 'Simpan Perubahan';
+
+  @override
+  String get reviewStopHint => 'Nilai tempat ini setelah berkunjung';
+
+  @override
+  String get pdfPreparing => 'Menyiapkan PDF: peta, foto, dan cuaca...';
+
+  @override
+  String get pdfFailed => 'Gagal mengekspor PDF. Coba lagi.';
+
+  @override
+  String get regenerateTitle => 'Buat ulang itinerary?';
+
+  @override
+  String get regenerateBody =>
+      'Ubah tempat wajib di wishlist, lalu lanjutkan langkahnya sampai Buat Itinerary. Itinerary sekarang tetap ada sampai yang baru selesai dibuat, lalu diganti bersama tanda sudah dikunjungi.';
+
+  @override
+  String get actionContinue => 'Lanjut';
+
+  @override
+  String get itinerarySharedNotice =>
+      'Trip ini dibagikan kepadamu. Kamu hanya dapat melihatnya.';
+
+  @override
+  String get tripEditResetTitle => 'Itinerary akan dibuat ulang';
+
+  @override
+  String get tripEditResetBody =>
+      'Mengubah jumlah hari, anggaran, tanggal mulai, atau jam harian menghapus itinerary yang sekarang. Setelah disimpan, buat itinerary lagi dari halaman trip.';
+
+  @override
+  String get tripEditSaved => 'Perubahan trip disimpan';
+
+  @override
+  String get joinInvalid =>
+      'Tautan undangan tidak valid atau sudah dimatikan pemilik trip.';
+
+  @override
+  String get joinOpening => 'Membuka undangan trip...';
+
+  @override
+  String get joinToTrips => 'Ke Trip Tersimpan';
+
+  @override
+  String get tripDeleteTitle => 'Hapus trip?';
+
+  @override
+  String tripDeleteBody(String title) {
+    return '\"$title\" beserta itinerary-nya akan hilang dari daftar trip. Viewer juga tidak dapat membukanya lagi.';
+  }
+
+  @override
+  String tripDeleted(String title) {
+    return 'Trip \"$title\" dihapus';
+  }
+
+  @override
+  String get tripUntitled => 'Trip tanpa judul';
+
+  @override
+  String get registerTermsBody => 'Syarat & Ketentuan SmartTrip.';
+
+  @override
+  String get registerPrivacyBody => 'Kebijakan Privasi SmartTrip.';
+
+  @override
+  String pdfPage(int page, int total) {
+    return 'Halaman $page dari $total';
+  }
+
+  @override
+  String pdfDailyHours(String start, String end) {
+    return 'jam harian $start - $end';
+  }
+
+  @override
+  String pdfStartPoint(String name) {
+    return 'Titik awal: $name';
+  }
+
+  @override
+  String get pdfStatDays => 'hari';
+
+  @override
+  String get pdfStatPlaces => 'tempat';
+
+  @override
+  String get pdfStatDistance => 'jarak tempuh';
+
+  @override
+  String get pdfStatTravel => 'di perjalanan';
+
+  @override
+  String get pdfRouteMap => 'Peta perjalanan';
+
+  @override
+  String get pdfStartLegend => 'A = titik awal';
+
+  @override
+  String get pdfForecast => 'Prakiraan cuaca';
+
+  @override
+  String pdfBudgetEstimate(String cost, String budget) {
+    return 'Estimasi biaya tempat $cost dari anggaran $budget';
+  }
+
+  @override
+  String pdfBudgetOver(String amount) {
+    return 'Lebih $amount';
+  }
+
+  @override
+  String pdfBudgetLeft(String amount) {
+    return 'Sisa $amount';
+  }
+
+  @override
+  String get pdfBudgetNote =>
+      'Tiket dan biaya masuk tempat saja; penginapan, makan di luar daftar, dan transportasi belum termasuk.';
+
+  @override
+  String get pdfGroupType => 'Jenis tempat';
+
+  @override
+  String get pdfGroupSource => 'Asal pilihan';
+
+  @override
+  String get pdfYourPick => 'Pilihanmu';
+
+  @override
+  String get pdfGroupSetting => 'Suasana';
+
+  @override
+  String pdfRainChance(int chance) {
+    return 'Hujan $chance%';
+  }
+
+  @override
+  String get pdfDayEmpty =>
+      'Belum ada tempat pada hari ini. Buat atau lengkapi itinerary di aplikasi.';
+
+  @override
+  String get pdfEndPin => 'S';
+
+  @override
+  String pdfDayLegend(String dot) {
+    return 'A = titik awal $dot S = titik selesai $dot angka = urutan kunjungan';
+  }
+
+  @override
+  String pdfDayLegendLoop(String dot) {
+    return 'A = titik awal dan selesai $dot angka = urutan kunjungan';
+  }
+
+  @override
+  String get pdfFactDistance => 'Jarak';
+
+  @override
+  String get pdfFactTravel => 'Di perjalanan';
+
+  @override
+  String get pdfFactAtPlaces => 'Di tempat';
+
+  @override
+  String get pdfFactCost => 'Biaya tempat';
+
+  @override
+  String get pdfFactEnds => 'Selesai sekitar';
+
+  @override
+  String pdfDepartFrom(String name) {
+    return 'Berangkat dari $name';
+  }
+
+  @override
+  String get pdfLunchBreak =>
+      'Istirahat makan siang 1 jam, tempat bebas dipilih';
+
+  @override
+  String pdfArriveAt(String name) {
+    return 'Tiba di $name';
+  }
+
+  @override
+  String pdfRainWarning(int chance, int count) {
+    return 'Prakiraan hujan $chance% dan ada $count tempat outdoor. Siapkan payung, atau tukar tempat outdoor dengan tempat indoor lewat aplikasi.';
+  }
+
+  @override
+  String pdfOverrunWarning(String time, String end) {
+    return 'Jadwal diperkirakan selesai $time, melewati jam selesai harian $end.';
+  }
+
+  @override
+  String get pdfDashedWarning =>
+      'Sebagian rute digambar garis putus-putus karena rute jalannya belum ada; jarak dan waktunya perkiraan.';
+
+  @override
+  String get pdfLunch => 'Makan siang';
+
+  @override
+  String get pdfFree => 'Gratis';
+
+  @override
+  String pdfMinutesHere(int minutes) {
+    return '$minutes mnt di sini';
+  }
+
+  @override
+  String pdfUntil(String time) {
+    return 's/d $time';
+  }
+
+  @override
+  String pdfFromPrevious(String distance, String dot, String duration) {
+    return '$distance km $dot $duration dari titik sebelumnya';
+  }
+
+  @override
+  String get pdfScanForRoute => 'Pindai untuk rute';
+
+  @override
+  String get pdfPracticalInfo => 'Info praktis';
+
+  @override
+  String get pdfEmergency => 'Nomor darurat';
+
+  @override
+  String get pdfEmergencyAll => 'Panggilan darurat (semua layanan)';
+
+  @override
+  String get pdfPolice => 'Polisi';
+
+  @override
+  String get pdfAmbulance => 'Ambulans';
+
+  @override
+  String get pdfFireBrigade => 'Pemadam kebakaran';
+
+  @override
+  String get pdfPacking => 'Bawaan';
+
+  @override
+  String get pdfNotes => 'Catatan';
+
+  @override
+  String pdfFooterNote(String date) {
+    return 'Jam dan jarak adalah perkiraan dari rute di aplikasi dengan kecepatan rata-rata 27,5 km/jam, bukan kondisi lalu lintas saat itu. Pindai QR di setiap tempat untuk membuka navigasi Google Maps. Dibuat $date dengan SmartTrip Batam.';
+  }
+
+  @override
+  String get pdfPackId => 'KTP atau identitas lain';
+
+  @override
+  String get pdfPackPhone => 'Ponsel, charger, dan power bank';
+
+  @override
+  String get pdfPackCash => 'Uang tunai untuk tiket, parkir, dan jajanan';
+
+  @override
+  String get pdfPackUmbrella => 'Payung atau jas hujan';
+
+  @override
+  String get pdfPackSun => 'Tabir surya, topi, dan air minum';
+
+  @override
+  String get pdfPackBeach => 'Baju ganti dan sandal untuk pantai';
+
+  @override
+  String get pdfPackMedicine => 'Obat-obatan pribadi';
+
+  @override
+  String get pdfWeatherPartlyCloudy => 'Cerah berawan';
+
+  @override
+  String get pdfWeatherDrizzle => 'Gerimis';
+
+  @override
+  String get pdfWeatherShowers => 'Hujan lokal';
+
+  @override
+  String pdfMinutes(int minutes) {
+    return '$minutes mnt';
+  }
+
+  @override
+  String pdfHours(int hours) {
+    return '$hours jam';
+  }
+
+  @override
+  String pdfHoursMinutes(int hours, int minutes) {
+    return '$hours j $minutes mnt';
+  }
+
+  @override
+  String get pdfMapOffline => 'Peta latar tidak tersedia (offline)';
 }

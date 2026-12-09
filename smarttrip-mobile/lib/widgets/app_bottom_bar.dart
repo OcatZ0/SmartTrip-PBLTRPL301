@@ -1,8 +1,6 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
-import '../core/router/page_transitions.dart';
+import 'tab_entrance.dart';
 
 enum AppTab { home, wishlist, trips, profile }
 
@@ -12,13 +10,8 @@ class AppBottomBar extends StatelessWidget {
     required this.current,
     required this.onSelect,
     required this.onCreateTrip,
-    this.labels = const {
-      AppTab.home: 'Home',
-      AppTab.wishlist: 'Wishlist',
-      AppTab.trips: 'Trip Saya',
-      AppTab.profile: 'Profil',
-    },
-    this.createLabel = 'Buat Trip',
+    required this.labels,
+    required this.createLabel,
   });
 
   static const barHeight = 76.0;
@@ -45,7 +38,7 @@ class AppBottomBar extends StatelessWidget {
   }
 
   static void _go(AppTab from, AppTab to, ValueChanged<AppTab> onSelect) {
-    PageTransitions.tabStep = (to.index - from.index).sign;
+    TabEntrance.step = (to.index - from.index).sign;
     onSelect(to);
   }
 

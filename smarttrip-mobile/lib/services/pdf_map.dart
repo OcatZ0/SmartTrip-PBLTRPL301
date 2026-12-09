@@ -116,6 +116,7 @@ class PdfMapFrame {
   /// otherwise, e.g. offline), then the routes, then the pins.
   pw.Widget build({
     required Map<String, Uint8List> tiles,
+    required String offlineNote,
     required List<PdfMapRoute> routes,
     required List<PdfMapPin> pins,
   }) {
@@ -157,7 +158,7 @@ class PdfMapFrame {
                 color: PdfColors.white,
                 padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
                 child: pw.Text(
-                  hasTiles ? '© OpenStreetMap contributors' : 'Peta latar tidak tersedia (offline)',
+                  hasTiles ? '© OpenStreetMap contributors' : offlineNote,
                   style: const pw.TextStyle(fontSize: 6, color: PdfColors.grey800),
                 ),
               ),

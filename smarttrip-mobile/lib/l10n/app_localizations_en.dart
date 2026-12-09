@@ -1629,4 +1629,591 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get detailWishlistView => 'View';
+
+  @override
+  String get savedTripsEyebrow => 'YOUR TRIPS';
+
+  @override
+  String get savedTripsTitle => 'Saved Trips';
+
+  @override
+  String get savedTripsShared => 'Shared';
+
+  @override
+  String savedTripsEmptyTitle(String status) {
+    return 'No $status trips yet';
+  }
+
+  @override
+  String get savedTripsEmptyBody => 'Your first trip is one tap away!';
+
+  @override
+  String savedTripsTabSemantics(String label, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count trips',
+      one: '1 trip',
+    );
+    return '$label, $_temp0';
+  }
+
+  @override
+  String get tripStatusOngoing => 'Ongoing';
+
+  @override
+  String get tripStatusUpcoming => 'Upcoming';
+
+  @override
+  String get tripStatusDone => 'Completed';
+
+  @override
+  String get tripStatusDraft => 'Draft';
+
+  @override
+  String get tripMenuManage => 'Manage trip';
+
+  @override
+  String get tripMenuExport => 'Export PDF';
+
+  @override
+  String get tripMenuInvite => 'Invite to Itinerary';
+
+  @override
+  String get tripMenuEdit => 'Edit Trip';
+
+  @override
+  String get tripMenuRegenerate => 'Regenerate Itinerary';
+
+  @override
+  String get tripMenuDelete => 'Delete Trip';
+
+  @override
+  String tripCardDayOf(int day, int total) {
+    return 'Day $day/$total';
+  }
+
+  @override
+  String get tripCardUnscheduled => 'Not scheduled';
+
+  @override
+  String tripCardDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tripCardLive => 'In progress';
+
+  @override
+  String tripCardWishlistCount(int count) {
+    return '$count in wishlist';
+  }
+
+  @override
+  String tripCardPlaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count places',
+      one: '1 place',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tripCardNoDates => 'Dates not set';
+
+  @override
+  String get tripCardProgress => 'Visit progress';
+
+  @override
+  String tripCardVisited(int visited, int total) {
+    return '$visited/$total places';
+  }
+
+  @override
+  String get tripCardSpent => 'Spent';
+
+  @override
+  String get tripCardBudget => 'Budget';
+
+  @override
+  String get tripCardOpenLiveMap => 'Open Live Map';
+
+  @override
+  String get tripCardSeeDetail => 'See details';
+
+  @override
+  String get tripCardReview => 'Leave a review';
+
+  @override
+  String get tripCardNextStep => 'Next step';
+
+  @override
+  String get tripCardSetPreferences => 'Set preferences';
+
+  @override
+  String get tripCardContinue => 'Continue';
+
+  @override
+  String get sharedTripsLinkRequired =>
+      'Paste the invite link from the trip owner.';
+
+  @override
+  String get sharedTripsLinkInvalid =>
+      'The invite link is invalid or the trip owner turned it off.';
+
+  @override
+  String get sharedTripsEmpty => 'No trips have been shared with you yet.';
+
+  @override
+  String get sharedTripsHaveLink => 'Have an invite link?';
+
+  @override
+  String get sharedTripsLinkHint => 'Paste the link here';
+
+  @override
+  String get sharedTripsJoin => 'Join';
+
+  @override
+  String sharedTripsFrom(String owner) {
+    return 'From $owner';
+  }
+
+  @override
+  String get sharedTripsNoItinerary => 'No itinerary yet';
+
+  @override
+  String get inviteTitle => 'Invite to Itinerary';
+
+  @override
+  String get inviteSubtitle => 'Viewers can only see this trip, not change it.';
+
+  @override
+  String get inviteEmailHint => 'SmartTrip user\'s email';
+
+  @override
+  String get inviteEmailInvalid => 'Enter a valid email.';
+
+  @override
+  String get inviteSend => 'Send Invite';
+
+  @override
+  String inviteSent(String email) {
+    return 'Invite sent to $email if it is registered on SmartTrip. They become a viewer after opening the link.';
+  }
+
+  @override
+  String get inviteLinkTitle => 'Invite link';
+
+  @override
+  String get inviteLinkHint =>
+      'The recipient needs to log in, then becomes a viewer automatically.';
+
+  @override
+  String get inviteLinkCreate => 'Create invite link';
+
+  @override
+  String get inviteLinkDisable => 'Turn off link';
+
+  @override
+  String get inviteLinkDisabled =>
+      'Invite link turned off. Viewers who already joined keep access.';
+
+  @override
+  String get inviteLinkCopy => 'Copy link';
+
+  @override
+  String get inviteLinkCopied => 'Invite link copied';
+
+  @override
+  String get inviteViewersTitle => 'Who can view';
+
+  @override
+  String get inviteViewersEmpty => 'No viewers yet.';
+
+  @override
+  String get inviteRevoke => 'Remove access';
+
+  @override
+  String get reviewRating5 => 'Amazing';
+
+  @override
+  String get reviewRating4 => 'Very satisfied';
+
+  @override
+  String get reviewRating3 => 'Fairly good';
+
+  @override
+  String get reviewRating2 => 'Not satisfied';
+
+  @override
+  String get reviewRating1 => 'Disappointing';
+
+  @override
+  String get reviewRatingPick => 'Pick 1 to 5 stars';
+
+  @override
+  String get reviewRatingRequired => 'Pick a rating from 1 to 5 stars.';
+
+  @override
+  String get reviewSent => 'Review sent. Thank you!';
+
+  @override
+  String get reviewUpdated => 'Review updated.';
+
+  @override
+  String get reviewDeleteTitle => 'Delete review?';
+
+  @override
+  String get reviewDeleteBody =>
+      'Your review of this place will be deleted and the place\'s rating updated.';
+
+  @override
+  String get reviewDeleted => 'Review deleted.';
+
+  @override
+  String get actionDelete => 'Delete';
+
+  @override
+  String get reviewWrite => 'Write a Review';
+
+  @override
+  String get reviewEdit => 'Edit Review';
+
+  @override
+  String get reviewEditOwn => 'Edit Your Review';
+
+  @override
+  String get reviewQuestion => 'How was your visit?';
+
+  @override
+  String reviewStars(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stars',
+      one: '1 star',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reviewComment => 'Comment ';
+
+  @override
+  String get reviewOptional => '(optional)';
+
+  @override
+  String get reviewCommentHint =>
+      'Share your experience or tips for other travellers';
+
+  @override
+  String get reviewSubmit => 'Send Review';
+
+  @override
+  String get actionSaveChanges => 'Save Changes';
+
+  @override
+  String get reviewStopHint => 'Rate this place after your visit';
+
+  @override
+  String get pdfPreparing => 'Preparing the PDF: maps, photos and weather...';
+
+  @override
+  String get pdfFailed => 'Could not export the PDF. Try again.';
+
+  @override
+  String get regenerateTitle => 'Regenerate itinerary?';
+
+  @override
+  String get regenerateBody =>
+      'Change the must-visit places in your wishlist, then continue the steps up to Create Itinerary. The current itinerary stays until the new one is ready, then it is replaced together with the visited marks.';
+
+  @override
+  String get actionContinue => 'Continue';
+
+  @override
+  String get itinerarySharedNotice =>
+      'This trip was shared with you. You can only view it.';
+
+  @override
+  String get tripEditResetTitle => 'The itinerary will be reset';
+
+  @override
+  String get tripEditResetBody =>
+      'Changing the number of days, budget, start date or daily hours deletes the current itinerary. After saving, create the itinerary again from the trip page.';
+
+  @override
+  String get tripEditSaved => 'Trip changes saved';
+
+  @override
+  String get joinInvalid =>
+      'This invite link is invalid or was turned off by the trip owner.';
+
+  @override
+  String get joinOpening => 'Opening the trip invite...';
+
+  @override
+  String get joinToTrips => 'Go to Saved Trips';
+
+  @override
+  String get tripDeleteTitle => 'Delete trip?';
+
+  @override
+  String tripDeleteBody(String title) {
+    return '\"$title\" and its itinerary will be removed from your trips. Viewers can no longer open it either.';
+  }
+
+  @override
+  String tripDeleted(String title) {
+    return 'Trip \"$title\" deleted';
+  }
+
+  @override
+  String get tripUntitled => 'Untitled trip';
+
+  @override
+  String get registerTermsBody => 'SmartTrip Terms & Conditions.';
+
+  @override
+  String get registerPrivacyBody => 'SmartTrip Privacy Policy.';
+
+  @override
+  String pdfPage(int page, int total) {
+    return 'Page $page of $total';
+  }
+
+  @override
+  String pdfDailyHours(String start, String end) {
+    return 'daily hours $start - $end';
+  }
+
+  @override
+  String pdfStartPoint(String name) {
+    return 'Start point: $name';
+  }
+
+  @override
+  String get pdfStatDays => 'days';
+
+  @override
+  String get pdfStatPlaces => 'places';
+
+  @override
+  String get pdfStatDistance => 'distance';
+
+  @override
+  String get pdfStatTravel => 'on the road';
+
+  @override
+  String get pdfRouteMap => 'Route map';
+
+  @override
+  String get pdfStartLegend => 'A = start point';
+
+  @override
+  String get pdfForecast => 'Weather forecast';
+
+  @override
+  String pdfBudgetEstimate(String cost, String budget) {
+    return 'Estimated place costs $cost of a $budget budget';
+  }
+
+  @override
+  String pdfBudgetOver(String amount) {
+    return 'Over by $amount';
+  }
+
+  @override
+  String pdfBudgetLeft(String amount) {
+    return '$amount left';
+  }
+
+  @override
+  String get pdfBudgetNote =>
+      'Tickets and entry fees only; lodging, meals outside the list and transport are not included.';
+
+  @override
+  String get pdfGroupType => 'Place type';
+
+  @override
+  String get pdfGroupSource => 'Picked by';
+
+  @override
+  String get pdfYourPick => 'Your pick';
+
+  @override
+  String get pdfGroupSetting => 'Setting';
+
+  @override
+  String pdfRainChance(int chance) {
+    return 'Rain $chance%';
+  }
+
+  @override
+  String get pdfDayEmpty =>
+      'No places on this day yet. Create or complete the itinerary in the app.';
+
+  @override
+  String get pdfEndPin => 'B';
+
+  @override
+  String pdfDayLegend(String dot) {
+    return 'A = start $dot B = finish $dot number = visit order';
+  }
+
+  @override
+  String pdfDayLegendLoop(String dot) {
+    return 'A = start and finish $dot number = visit order';
+  }
+
+  @override
+  String get pdfFactDistance => 'Distance';
+
+  @override
+  String get pdfFactTravel => 'On the road';
+
+  @override
+  String get pdfFactAtPlaces => 'At places';
+
+  @override
+  String get pdfFactCost => 'Place costs';
+
+  @override
+  String get pdfFactEnds => 'Ends around';
+
+  @override
+  String pdfDepartFrom(String name) {
+    return 'Leave from $name';
+  }
+
+  @override
+  String get pdfLunchBreak => '1-hour lunch break, anywhere you like';
+
+  @override
+  String pdfArriveAt(String name) {
+    return 'Arrive at $name';
+  }
+
+  @override
+  String pdfRainWarning(int chance, int count) {
+    return '$chance% chance of rain and $count outdoor places. Bring an umbrella, or swap outdoor places for indoor ones in the app.';
+  }
+
+  @override
+  String pdfOverrunWarning(String time, String end) {
+    return 'The schedule should end around $time, past the daily end time of $end.';
+  }
+
+  @override
+  String get pdfDashedWarning =>
+      'Some routes are drawn dashed because the road route is not available yet; their distance and time are estimates.';
+
+  @override
+  String get pdfLunch => 'Lunch';
+
+  @override
+  String get pdfFree => 'Free';
+
+  @override
+  String pdfMinutesHere(int minutes) {
+    return '$minutes min here';
+  }
+
+  @override
+  String pdfUntil(String time) {
+    return 'until $time';
+  }
+
+  @override
+  String pdfFromPrevious(String distance, String dot, String duration) {
+    return '$distance km $dot $duration from the previous stop';
+  }
+
+  @override
+  String get pdfScanForRoute => 'Scan for route';
+
+  @override
+  String get pdfPracticalInfo => 'Practical info';
+
+  @override
+  String get pdfEmergency => 'Emergency numbers';
+
+  @override
+  String get pdfEmergencyAll => 'Emergency call (all services)';
+
+  @override
+  String get pdfPolice => 'Police';
+
+  @override
+  String get pdfAmbulance => 'Ambulance';
+
+  @override
+  String get pdfFireBrigade => 'Fire brigade';
+
+  @override
+  String get pdfPacking => 'What to bring';
+
+  @override
+  String get pdfNotes => 'Notes';
+
+  @override
+  String pdfFooterNote(String date) {
+    return 'Times and distances are estimates from the app\'s routes at an average of 27.5 km/h, not live traffic. Scan the QR code at each place to open Google Maps navigation. Made $date with SmartTrip Batam.';
+  }
+
+  @override
+  String get pdfPackId => 'ID card or other identification';
+
+  @override
+  String get pdfPackPhone => 'Phone, charger and power bank';
+
+  @override
+  String get pdfPackCash => 'Cash for tickets, parking and snacks';
+
+  @override
+  String get pdfPackUmbrella => 'Umbrella or raincoat';
+
+  @override
+  String get pdfPackSun => 'Sunscreen, a hat and drinking water';
+
+  @override
+  String get pdfPackBeach => 'A change of clothes and sandals for the beach';
+
+  @override
+  String get pdfPackMedicine => 'Personal medicine';
+
+  @override
+  String get pdfWeatherPartlyCloudy => 'Partly cloudy';
+
+  @override
+  String get pdfWeatherDrizzle => 'Drizzle';
+
+  @override
+  String get pdfWeatherShowers => 'Showers';
+
+  @override
+  String pdfMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String pdfHours(int hours) {
+    return '$hours h';
+  }
+
+  @override
+  String pdfHoursMinutes(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String get pdfMapOffline => 'Base map unavailable (offline)';
 }

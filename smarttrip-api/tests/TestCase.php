@@ -13,6 +13,9 @@ abstract class TestCase extends BaseTestCase
 
         // public/build is not in git, so @vite views must render without a manifest.
         $this->withoutVite();
+
+        // Symfony's test request sends Accept-Language: en-us by default, which the mobile app never does.
+        $this->withServerVariables(['HTTP_ACCEPT_LANGUAGE' => '']);
     }
 
     /**

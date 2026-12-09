@@ -79,8 +79,8 @@ class ItineraryItemController extends Controller
 
         if ($usedElsewhere) {
             return response()->json([
-                'message' => 'Tempat ini sudah dipakai di hari lain pada trip yang sama.',
-                'errors' => ['places_id' => ['Tempat ini sudah dipakai di hari lain pada trip yang sama.']],
+                'message' => __('Tempat ini sudah dipakai di hari lain pada trip yang sama.'),
+                'errors' => ['places_id' => [__('Tempat ini sudah dipakai di hari lain pada trip yang sama.')]],
             ], 422);
         }
 
@@ -90,8 +90,8 @@ class ItineraryItemController extends Controller
         $weekday = Carbon::parse($trip->start_date)->addDays($day->day_number - 1)->dayOfWeekIso;
         if (OpeningHours::isOpenOn($newPlace->opening_hours, $weekday) === false) {
             return response()->json([
-                'message' => 'Tempat ini tutup pada hari itu.',
-                'errors' => ['places_id' => ['Tempat ini tutup pada hari itu.']],
+                'message' => __('Tempat ini tutup pada hari itu.'),
+                'errors' => ['places_id' => [__('Tempat ini tutup pada hari itu.')]],
             ], 422);
         }
 
@@ -118,7 +118,7 @@ class ItineraryItemController extends Controller
                 $generator->resequenceDay($trip, $day);
             });
         } catch (RuntimeException $exception) {
-            throw ValidationException::withMessages(['places_id' => [$exception->getMessage()]]);
+            throw ValidationException::withMessages(['places_id' => [__($exception->getMessage())]]);
         }
 
         $day->load(['items' => fn ($itemQuery) => $itemQuery->orderBy('visit_order')]);

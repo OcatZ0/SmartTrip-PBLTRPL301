@@ -12,22 +12,25 @@ import '../../helpers/catalog_doubles.dart';
 import '../../helpers/test_doubles.dart';
 
 const _budi = TripViewer(usersId: 2, name: 'Budi', email: 'budi@mail.com');
-const _sari = TripViewer(usersId: 3, name: 'Sari', email: 'sari@mail.com');
 
 class _ViewerTripService extends FakeTripService {
   final viewers = <TripViewer>[_budi];
   final removed = <int>[];
+  final invited = <String>[];
   bool linkDisabled = false;
 
   @override
   Future<List<TripViewer>> fetchViewers(int tripsId) async => List.of(viewers);
 
   @override
-  Future<TripViewer> inviteViewer(int tripsId, String email) async {
-    if (email == 'sari@mail.com') return _sari;
-    throw const ValidationFailure('Tidak ada user terdaftar dengan email ini.', {
-      'email': ['Tidak ada user terdaftar dengan email ini.'],
-    });
+  Future<String> inviteViewer(int tripsId, String email) async {
+    if (email == 'saya@mail.com') {
+      throw const ValidationFailure('Tidak bisa mengundang diri sendiri sebagai viewer.', {
+        'email': ['Tidak bisa mengundang diri sendiri sebagai viewer.'],
+      });
+    }
+    invited.add(email);
+    return 'tok123';
   }
 
   @override
@@ -40,7 +43,7 @@ class _ViewerTripService extends FakeTripService {
   Future<void> disableViewerInviteLink(int tripsId) async => linkDisabled = true;
 }
 
-Future<_ViewerTripService> _open(WidgetTester tester) async {
+Future<_ViewerTripService> _open(WidgetTester tester, {Locale locale = const Locale('id')}) async {
   tester.view.physicalSize = const Size(412, 1600) * 2;
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
@@ -51,7 +54,7 @@ Future<_ViewerTripService> _open(WidgetTester tester) async {
       overrides: [tripServiceProvider.overrideWithValue(trips)],
       child: MaterialApp(
         theme: AppTheme.light(),
-        locale: const Locale('id'),
+        locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: const Scaffold(body: InviteViewerSheet(tripsId: 5)),
@@ -65,33 +68,43 @@ Future<_ViewerTripService> _open(WidgetTester tester) async {
 void main() {
   setUpAll(loadAppFont);
 
-  testWidgets('lists current viewers and adds a registered user by email', (tester) async {
-    await _open(tester);
+  testWidgets('an email invite sends the link and adds nobody to the list yet', (tester) async {
+    final trips = await _open(tester);
     expect(find.text('Budi'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'sari@mail.com');
-    await tester.tap(find.text('Undang sebagai Viewer'));
+    await tester.tap(find.text('Kirim Undangan'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Sari'), findsOneWidget);
-    expect(find.text('Sari sekarang dapat melihat trip ini'), findsOneWidget);
+    expect(trips.invited, ['sari@mail.com']);
+    expect(find.text('Sari'), findsNothing);
+    expect(find.textContaining('/undangan/tok123'), findsOneWidget);
+    expect(find.textContaining('Undangan dikirim ke sari@mail.com'), findsOneWidget);
   });
 
-  testWidgets('shows the API reason when the email is not registered', (tester) async {
+  testWidgets('follows the app language', (tester) async {
+    await _open(tester, locale: const Locale('en'));
+
+    expect(find.text('Invite to Itinerary'), findsOneWidget);
+    expect(find.text('Send Invite'), findsOneWidget);
+    expect(find.text('Kirim Undangan'), findsNothing);
+  });
+
+  testWidgets('shows the API reason when the invite is refused', (tester) async {
     await _open(tester);
 
-    await tester.enterText(find.byType(TextField), 'orang@lain.com');
-    await tester.tap(find.text('Undang sebagai Viewer'));
+    await tester.enterText(find.byType(TextField), 'saya@mail.com');
+    await tester.tap(find.text('Kirim Undangan'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Tidak ada user terdaftar dengan email ini.'), findsOneWidget);
+    expect(find.text('Tidak bisa mengundang diri sendiri sebagai viewer.'), findsOneWidget);
   });
 
   testWidgets('rejects a malformed email without calling the API', (tester) async {
     await _open(tester);
 
     await tester.enterText(find.byType(TextField), 'bukan-email');
-    await tester.tap(find.text('Undang sebagai Viewer'));
+    await tester.tap(find.text('Kirim Undangan'));
     await tester.pumpAndSettle();
 
     expect(find.text('Masukkan email yang valid.'), findsOneWidget);

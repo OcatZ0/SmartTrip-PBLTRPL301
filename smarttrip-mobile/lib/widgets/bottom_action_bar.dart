@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
-/// White sticky bottom bar of the trip screens, split from the page by a
-/// hairline.
+import '../core/theme/app_colors.dart';
+
+/// Rounded bottom bar of the trip screens, floating clear of every screen
+/// edge.
 class BottomActionBar extends StatelessWidget {
   const BottomActionBar({super.key, required this.child});
 
@@ -9,15 +11,17 @@ class BottomActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFEEF2F8))),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: AppColors.floatShadow,
+          ),
           child: child,
         ),
       ),

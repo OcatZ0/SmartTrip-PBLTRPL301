@@ -100,6 +100,10 @@ menjalankan `/usr/local/sbin/smarttrips-backup` sebagai root:
 - `pg_dump -F c` oleh role read-only `smarttrip_backup` ke `smarttrip_batam_<waktu>.dump`
 - foto tempat (`storage/app/public`) ke `storage_<waktu>.tar.gz`
 - disimpan di `/var/backups/smarttrips` (root, 700) selama 14 hari
+- uji restore setiap kali backup: dump baru dipulihkan ke database sementara
+  `smarttrip_restore_test`, jumlah baris `users`, `places`, `trips`, dan `activity_log` dicocokkan
+  dengan database asli, arsip foto diperiksa dengan `tar -t`, lalu database sementara dihapus. Bila
+  gagal, `smarttrips-backup.service` berstatus failed (`systemctl status smarttrips-backup`).
 
 Backup ini masih berada di disk VM yang sama; belum ada salinan di host lain. Dump manual sebelum
 perubahan besar tetap boleh dibuat di `/var/backups/`, contohnya

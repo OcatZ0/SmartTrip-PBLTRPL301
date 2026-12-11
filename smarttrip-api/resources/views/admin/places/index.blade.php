@@ -508,6 +508,8 @@
     .ap-seg label { display: flex; align-items: center; justify-content: center; gap: 6px; height: 38px; border-radius: 9px; font-size: 13px; font-weight: 700; color: #475569; cursor: pointer; }
     .ap-seg .btn-check:checked + label { background: #FFFFFF; color: #1672B8; box-shadow: 0 1px 3px rgba(15, 23, 42, .12); }
     .ap-seg .btn-check:focus-visible + label, .ap-chips .btn-check:focus-visible + label { outline: 3px solid rgba(22, 114, 184, .35); outline-offset: 1px; }
+    /* Keeps the hidden .btn-check inputs inside the scrolling body: anchored to .modal-content, their focus scrolled the whole modal up. */
+    .ap-seg, .ap-chips { position: relative; }
     .ap-chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .ap-chips label { padding: 6px 12px; border: 1px solid #DADCE0; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: #334155; background: #FFFFFF; cursor: pointer; }
     .ap-chips .btn-check:checked + label { border-color: #1672B8; background: #EFF6FF; color: #1672B8; }

@@ -494,6 +494,13 @@ class TripController extends Controller
             ]);
         }
 
+        // The time columns hold H:i:s; as H:i the same hour would count as a change and clear the itinerary.
+        foreach (['daily_start_time', 'daily_end_time'] as $field) {
+            if (isset($data[$field])) {
+                $data[$field] .= ':00';
+            }
+        }
+
         // start_date too: it sets each day's weekday, which decides the opening hours the days were built on.
         $structural = ['num_days', 'budget_total', 'start_date', 'daily_start_time', 'daily_end_time'];
         $itineraryCleared = false;

@@ -244,6 +244,22 @@ class ManageTripsTest extends TestCase
         $this->assertDatabaseHas('itinerary_items', ['itinerary_items_id' => $item->itinerary_items_id]);
     }
 
+    public function test_resending_the_same_daily_hours_keeps_the_itinerary(): void
+    {
+        $user = User::factory()->create();
+        $trip = $this->makeTrip($user, ['daily_start_time' => '09:00:00', 'daily_end_time' => '19:00:00']);
+        $item = $this->makeStop($trip);
+
+        // The app sends the hours as H:i while the time column holds H:i:s.
+        $response = $this->withHeaders($this->authHeader($user))->patchJson("/api/trips/{$trip->trips_id}", [
+            'title' => 'Ganti Judul', 'daily_start_time' => '09:00', 'daily_end_time' => '19:00',
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('itinerary_cleared', false);
+        $this->assertDatabaseHas('itinerary_items', ['itinerary_items_id' => $item->itinerary_items_id]);
+    }
+
     public function test_changing_the_start_date_clears_the_existing_itinerary(): void
     {
         $user = User::factory()->create();

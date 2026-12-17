@@ -8,6 +8,7 @@ import 'package:smarttrip_mobile/core/auth/session_controller.dart';
 import 'package:smarttrip_mobile/core/router/app_router.dart';
 import 'package:smarttrip_mobile/core/router/app_routes.dart';
 import 'package:smarttrip_mobile/models/trip.dart';
+import 'package:smarttrip_mobile/screens/trip/trip_preferences_screen.dart';
 import 'package:smarttrip_mobile/services/auth_service.dart';
 
 import '../../helpers/catalog_doubles.dart';
@@ -18,7 +19,7 @@ class _ProfileTripService extends FakeTripService {
 
   @override
   Future<PreferenceDefaults> fetchPreferenceDefaults() async {
-    return const PreferenceDefaults(categoryIds: {1}, weights: [0.4, 0.3, 0.15, 0.15]);
+    return PreferenceDefaults(categoryIds: saved.isEmpty ? {1} : saved.last.categoryIds, weights: const [0.4, 0.3, 0.15, 0.15]);
   }
 
   @override
@@ -78,6 +79,18 @@ void main() {
 
     expect(trips.saved.single.categoryIds, {1, 2});
     expect(trips.saved.single.ratings, [8, 6, 3, 3]);
+  });
+
+  testWidgets('a saved interest is what the next trip starts with', (tester) async {
+    await _openProfile(tester);
+
+    await tester.tap(find.text('Kuliner Seafood'));
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pumpAndSettle();
+
+    final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+    expect(container.read(tripPreferencesDataProvider).valueOrNull?.defaults.categoryIds, {1, 2});
+    expect(find.text('Minat kamu'), findsOneWidget);
   });
 
   testWidgets('the last interest cannot be unpicked', (tester) async {

@@ -382,6 +382,8 @@ class _PreferencesFormState extends ConsumerState<_PreferencesForm> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await _service.saveProfileDefaults(categoryIds: {..._selected}, ratings: [..._ratings]);
+      // The profile tab stays alive, so without this the trip wizard keeps reading the defaults it was opened with.
+      if (mounted) ref.invalidate(tripPreferencesDataProvider);
     } catch (error) {
       messenger
         ..hideCurrentSnackBar()

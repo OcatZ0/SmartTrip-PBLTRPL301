@@ -9,12 +9,12 @@
 
     // [icon, icon colour, tile colour, title, body]
     $features = [
-        ['bi-clock-history', '#2B6FAB', '#E3EEF9', 'Jam buka dan budget dihitung', 'Tempat hanya dijadwalkan saat buka, dan total biaya masuk tidak melewati budget.'],
-        ['bi-building-fill', '#7C3AED', '#EFE8FD', 'Rekomendasi hotel', 'Hotel paling dekat dengan tujuanmu, paling hemat, dan rating terbaik ada di urutan teratas.'],
-        ['bi-arrow-left-right', '#D97706', '#FDF1DC', 'Ganti tempat', 'Kurang cocok dengan satu tempat? Tukar dengan pilihan lain yang tetap muat di jadwal.'],
-        ['bi-people-fill', '#059669', '#DDF5EC', 'Bagikan trip', 'Ajak teman atau keluarga melihat itinerary lewat tautan undangan.'],
-        ['bi-file-earmark-pdf-fill', '#DC2626', '#FCE4E4', 'Unduh PDF', 'Simpan itinerary sebagai PDF untuk dibuka tanpa internet.'],
-        ['bi-star-fill', '#CA8A04', '#FBF3D5', 'Ulasan', 'Beri rating setelah berkunjung, dan baca ulasan wisatawan lain.'],
+        ['bi-clock-history', '#2B6FAB', '#E6F0FA', 'Jam buka dan budget dihitung', 'Tempat hanya dijadwalkan saat buka, dan total biaya masuk tidak melewati budget.'],
+        ['bi-building-fill', '#7C3AED', '#EDE9FE', 'Rekomendasi hotel', 'Hotel paling dekat dengan tujuanmu, paling hemat, dan rating terbaik ada di urutan teratas.'],
+        ['bi-arrow-left-right', '#EA580C', '#FFEDD5', 'Ganti tempat', 'Kurang cocok dengan satu tempat? Tukar dengan pilihan lain yang tetap muat di jadwal.'],
+        ['bi-people-fill', '#16A34A', '#DCFCE7', 'Bagikan trip', 'Ajak teman atau keluarga melihat itinerary lewat tautan undangan.'],
+        ['bi-file-earmark-pdf-fill', '#E11D48', '#FFE4E6', 'Unduh PDF', 'Simpan itinerary sebagai PDF untuk dibuka tanpa internet.'],
+        ['bi-star-fill', '#B45309', '#FEF3C7', 'Ulasan', 'Beri rating setelah berkunjung, dan baca ulasan wisatawan lain.'],
     ];
 
     $screens = [
@@ -87,7 +87,7 @@
             <a href="#tempat-ikonik" class="hover:text-white">Tempat</a>
             <a href="#pertanyaan" class="hover:text-white">Pertanyaan</a>
         </nav>
-        <a href="{{ $apk }}" class="inline-flex items-center gap-2 rounded-full bg-[#F6B03C] px-4 py-2 text-sm font-bold text-[#0A2440] transition hover:bg-[#ffc25a]"><i class="bi bi-download" aria-hidden="true"></i>Unduh APK</a>
+        <a href="{{ $apk }}" class="inline-flex items-center gap-2 rounded-[14px] bg-[#2B6FAB] px-4 py-2 text-sm font-bold text-white transition hover:opacity-90"><i class="bi bi-download" aria-hidden="true"></i>Unduh APK</a>
     </div>
 </header>
 
@@ -102,8 +102,8 @@
                 <h1 class="mt-5 text-4xl font-extrabold leading-tight sm:text-5xl lg:text-6xl">Itinerary liburanmu <span class="text-[#F6B03C]">disusun otomatis</span></h1>
                 <p class="mt-5 max-w-xl text-lg text-white/80">Pilih minat, tanggal, dan budget. SmartTrip menyusun tempat yang dikunjungi setiap hari, lengkap dengan jam dan rutenya.</p>
                 <div class="mt-8 flex flex-wrap items-center gap-4">
-                    <a href="{{ $apk }}" class="inline-flex items-center gap-2 rounded-full bg-[#2B6FAB] px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-[#2B6FAB]/40 transition hover:-translate-y-0.5 hover:bg-[#3584C2]"><i class="bi bi-android2 text-xl" aria-hidden="true"></i>Unduh untuk Android</a>
-                    <a href="#cara-kerja" class="inline-flex items-center gap-2 rounded-full px-5 py-3.5 font-semibold text-white/85 ring-1 ring-white/25 transition hover:bg-white/10"><i class="bi bi-play-circle" aria-hidden="true"></i>Lihat cara kerja</a>
+                    <a href="{{ $apk }}" class="inline-flex items-center gap-2 rounded-[14px] bg-[#2B6FAB] px-6 py-3.5 text-base font-bold text-white transition hover:opacity-90"><i class="bi bi-android2 text-xl" aria-hidden="true"></i>Unduh untuk Android</a>
+                    <a href="#cara-kerja" class="inline-flex items-center gap-2 rounded-[14px] px-5 py-3.5 font-bold text-white/85 ring-1 ring-white/25 transition hover:bg-white/10"><i class="bi bi-play-circle" aria-hidden="true"></i>Lihat cara kerja</a>
                 </div>
                 <dl class="mt-10 grid max-w-md grid-cols-3 gap-4">
                     <div><dt class="text-xs text-white/60">Tempat</dt><dd class="text-2xl font-extrabold">100+</dd></div>
@@ -112,10 +112,10 @@
                 </dl>
             </div>
             <div class="relative mx-auto hidden h-[520px] w-full max-w-md sm:block">
-                <img src="{{ asset('images/landing/katalog.png') }}" alt="" class="landing-float-late absolute left-0 top-12 w-52 rotate-[-6deg] rounded-[2rem] border-[6px] border-[#14212F] opacity-90 shadow-2xl">
-                <img src="{{ asset('images/landing/itinerary.png') }}" alt="Itinerary per hari di aplikasi SmartTrip" class="landing-float absolute right-0 top-0 w-60 rotate-[4deg] rounded-[2rem] border-[6px] border-[#14212F] shadow-2xl">
-                <div class="absolute bottom-6 left-6 flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-[#14212F] shadow-xl">
-                    <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E3EEF9] text-[#2B6FAB]"><i class="bi bi-magic text-lg" aria-hidden="true"></i></span>
+                <img src="{{ asset('images/landing/katalog.png') }}" alt="" class="landing-float-late absolute left-0 top-12 w-52 rotate-[-6deg] rounded-[2rem] border-[6px] border-[#14212F] opacity-90 shadow-[0_18px_40px_-12px_rgba(10,36,64,0.35)]">
+                <img src="{{ asset('images/landing/itinerary.png') }}" alt="Itinerary per hari di aplikasi SmartTrip" class="landing-float absolute right-0 top-0 w-60 rotate-[4deg] rounded-[2rem] border-[6px] border-[#14212F] shadow-[0_18px_40px_-12px_rgba(10,36,64,0.35)]">
+                <div class="absolute bottom-6 left-6 flex items-center gap-3 rounded-[20px] bg-white px-4 py-3 text-[#14212F] shadow-[0_18px_40px_-12px_rgba(10,36,64,0.35)]">
+                    <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E6F0FA] text-[#2B6FAB]"><i class="bi bi-magic text-lg" aria-hidden="true"></i></span>
                     <div><p class="text-sm font-bold">Itinerary siap</p><p class="text-xs text-[#5D6B7C]">2 hari, 12 tempat, sesuai budget</p></div>
                 </div>
             </div>
@@ -129,7 +129,7 @@
             <div class="absolute left-[16%] right-[16%] top-8 hidden h-0.5 bg-[#DBE2EC] md:block" aria-hidden="true"></div>
             @foreach ($steps as $i => [$icon, $title, $body])
                 <li class="relative text-center">
-                    <span class="relative mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#2B6FAB] text-2xl text-white shadow-lg shadow-[#2B6FAB]/30">
+                    <span class="relative mx-auto flex h-16 w-16 items-center justify-center rounded-[20px] bg-[#2B6FAB] text-2xl text-white">
                         <i class="bi {{ $icon }}" aria-hidden="true"></i>
                         <span class="absolute -right-2 -top-2 flex h-7 w-7 items-center justify-center rounded-full bg-[#F6B03C] text-xs font-extrabold text-[#0A2440] ring-4 ring-[#F5F7FB]">{{ $i + 1 }}</span>
                     </span>
@@ -146,16 +146,16 @@
             <h2 class="mt-2 text-3xl font-extrabold sm:text-4xl">Fitur</h2>
             <div class="mt-12 grid gap-5 lg:grid-cols-3">
                 {{-- The live map gets the big tile; the rest share the grid beside it. --}}
-                <article class="relative overflow-hidden rounded-3xl bg-[#0A2440] p-7 text-white lg:row-span-2">
-                    <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 text-xl"><i class="bi bi-map-fill" aria-hidden="true"></i></span>
+                <article class="relative overflow-hidden rounded-[20px] bg-[#0A2440] p-7 text-white lg:row-span-2">
+                    <span class="flex h-12 w-12 items-center justify-center rounded-xl bg-white/15 text-xl"><i class="bi bi-map-fill" aria-hidden="true"></i></span>
                     <h3 class="mt-5 text-xl font-bold">Peta live</h3>
                     <p class="mt-2 text-white/80">Lihat rute hari ini di peta, ikuti urutan kunjungan, dan tandai tempat yang sudah dikunjungi.</p>
-                    <img src="{{ asset('images/landing/peta.png') }}" alt="Peta live dengan rute hari ini" loading="lazy" class="mx-auto mt-8 -mb-24 w-56 rounded-[2rem] border-[6px] border-[#14212F] shadow-2xl">
+                    <img src="{{ asset('images/landing/peta.png') }}" alt="Peta live dengan rute hari ini" loading="lazy" class="mx-auto mt-8 -mb-24 w-56 rounded-[2rem] border-[6px] border-[#14212F] shadow-[0_18px_40px_-12px_rgba(10,36,64,0.35)]">
                 </article>
                 <div class="grid gap-5 sm:grid-cols-2 lg:col-span-2">
                     @foreach ($features as [$icon, $color, $tile, $title, $body])
-                        <article class="group rounded-3xl border border-[#DBE2EC] p-6 transition hover:-translate-y-1 hover:border-transparent hover:shadow-xl">
-                            <span class="flex h-12 w-12 items-center justify-center rounded-2xl text-xl transition group-hover:scale-110" style="background: {{ $tile }}; color: {{ $color }}"><i class="bi {{ $icon }}" aria-hidden="true"></i></span>
+                        <article class="group rounded-[20px] border border-[#DBE2EC] p-6 transition hover:border-transparent hover:shadow-[0_4px_16px_rgba(10,36,64,0.06)]">
+                            <span class="flex h-12 w-12 items-center justify-center rounded-xl text-xl transition group-hover:scale-110" style="background: {{ $tile }}; color: {{ $color }}"><i class="bi {{ $icon }}" aria-hidden="true"></i></span>
                             <h3 class="mt-4 text-lg font-bold">{{ $title }}</h3>
                             <p class="mt-1.5 text-[#5D6B7C]">{{ $body }}</p>
                         </article>
@@ -172,7 +172,7 @@
             <div class="-mx-4 mt-12 flex snap-x gap-6 overflow-x-auto px-4 pb-6 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0">
                 @foreach ($screens as [$file, $caption])
                     <figure class="w-56 shrink-0 snap-start lg:w-auto {{ $loop->even ? 'lg:mt-10' : '' }}">
-                        <img src="{{ asset("images/landing/{$file}.png") }}" alt="{{ $caption }}" loading="lazy" class="w-full rounded-[2rem] border-[6px] border-[#14212F] shadow-2xl shadow-black/40 ring-1 ring-white/10">
+                        <img src="{{ asset("images/landing/{$file}.png") }}" alt="{{ $caption }}" loading="lazy" class="w-full rounded-[2rem] border-[6px] border-[#14212F] shadow-[0_18px_40px_-12px_rgba(10,36,64,0.35)] ring-1 ring-white/10">
                         <figcaption class="mt-4 text-center text-sm font-semibold text-white/80">{{ $caption }}</figcaption>
                     </figure>
                 @endforeach
@@ -186,7 +186,7 @@
         <p class="mt-2 text-[#5D6B7C]">Beberapa tempat yang bisa kamu masukkan ke itinerary.</p>
         <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             @foreach ($places as [$name, $kecamatan, $image, $category])
-                <article class="group relative h-64 overflow-hidden rounded-3xl bg-[#DBE2EC] shadow-sm">
+                <article class="group relative h-64 overflow-hidden rounded-[20px] bg-[#DBE2EC] shadow-[0_4px_16px_rgba(10,36,64,0.06)]">
                     <img src="{{ asset("images/landing/places/{$image}.jpg") }}" alt="{{ $name }}" loading="lazy" class="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-110">
                     <div class="absolute inset-0 bg-gradient-to-t from-[#0A2440]/90 via-[#0A2440]/20 to-transparent"></div>
                     <span class="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-[#0A2440]">{{ $category }}</span>
@@ -201,14 +201,14 @@
 
     <section id="cara-memasang" class="scroll-mt-20 bg-white py-20">
         <div class="mx-auto max-w-6xl px-4">
-            <div class="overflow-hidden rounded-[2.5rem] bg-[#2B6FAB] p-8 text-white sm:p-12">
+            <div class="overflow-hidden rounded-[20px] bg-[#2B6FAB] p-8 text-white sm:p-12">
                 <p class="text-sm font-bold uppercase tracking-widest text-[#F6B03C]">Belum ada di Play Store</p>
                 <h2 class="mt-2 text-3xl font-extrabold sm:text-4xl">Cara memasang di HP Android</h2>
                 <ol class="mt-10 grid gap-6 md:grid-cols-3">
                     @foreach ($install as $i => [$icon, $title, $body])
-                        <li class="rounded-3xl bg-white/10 p-6 ring-1 ring-white/15 backdrop-blur">
+                        <li class="rounded-[20px] bg-white/10 p-6 ring-1 ring-white/15 backdrop-blur">
                             <div class="flex items-center gap-3">
-                                <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F6B03C] text-lg text-[#0A2440]"><i class="bi {{ $icon }}" aria-hidden="true"></i></span>
+                                <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F6B03C] text-lg text-[#0A2440]"><i class="bi {{ $icon }}" aria-hidden="true"></i></span>
                                 <span class="text-sm font-bold text-white/60">Langkah {{ $i + 1 }}</span>
                             </div>
                             <h3 class="mt-4 text-lg font-bold">{{ $title }}</h3>
@@ -216,7 +216,7 @@
                         </li>
                     @endforeach
                 </ol>
-                <a href="{{ $apk }}" class="mt-10 inline-flex items-center gap-2 rounded-full bg-[#F6B03C] px-6 py-3.5 font-bold text-[#0A2440] shadow-lg transition hover:-translate-y-0.5 hover:bg-[#ffc25a]"><i class="bi bi-android2 text-xl" aria-hidden="true"></i>Unduh untuk Android</a>
+                <a href="{{ $apk }}" class="mt-10 inline-flex items-center gap-2 rounded-[14px] bg-white px-6 py-3.5 font-bold text-[#2B6FAB] transition hover:opacity-90"><i class="bi bi-android2 text-xl" aria-hidden="true"></i>Unduh untuk Android</a>
             </div>
         </div>
     </section>
@@ -227,10 +227,10 @@
             <h2 class="mt-2 text-center text-3xl font-extrabold sm:text-4xl">Pertanyaan</h2>
             <div class="mt-10 space-y-3">
                 @foreach ($faq as [$question, $answer])
-                    <details class="landing-faq group rounded-2xl bg-white p-5 shadow-sm ring-1 ring-[#DBE2EC] transition-shadow open:shadow-md open:ring-[#2B6FAB]">
+                    <details class="landing-faq group rounded-[20px] bg-white p-5 shadow-[0_4px_16px_rgba(10,36,64,0.06)] ring-1 ring-[#DBE2EC] transition-shadow open:ring-[#2B6FAB]">
                         <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-bold [&::-webkit-details-marker]:hidden">
                             {{ $question }}
-                            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E3EEF9] text-[#2B6FAB] transition duration-300 group-open:rotate-180 group-open:bg-[#2B6FAB] group-open:text-white"><i class="bi bi-chevron-down" aria-hidden="true"></i></span>
+                            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E6F0FA] text-[#2B6FAB] transition duration-300 group-open:rotate-180 group-open:bg-[#2B6FAB] group-open:text-white"><i class="bi bi-chevron-down" aria-hidden="true"></i></span>
                         </summary>
                         <p class="mt-3 text-[#5D6B7C]">{{ $answer }}</p>
                     </details>

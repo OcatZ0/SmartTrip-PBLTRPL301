@@ -31,10 +31,10 @@ use Laravel\Sanctum\PersonalAccessToken;
  *   menyimpan permintaan ke `pending_registrations` dan mengirim link
  *   verifikasi. Baris `users` baru dibuat/diperbarui setelah link diklik
  *   (lihat verifyRegistration).
- * - Kalau email itu sudah dipakai akun Google-only (password masih null),
- *   verifikasi akan MENAUTKAN password baru ke akun itu, bukan membuat
- *   akun baru - inilah yang membuat "akun Google lalu daftar manual pakai
- *   email sama" jadi aman (dibuktikan lewat kepemilikan inbox).
+ * - Email yang sudah punya akun ditolak, termasuk akun Google-only: link
+ *   verifikasi hanya membuktikan siapa pemilik inbox, bukan siapa yang
+ *   memilih password-nya. Akun Google membuat password lewat Profil atau
+ *   Lupa kata sandi, di mana pemilik inbox sendiri yang mengetiknya.
  * - Login Google yang menemukan email dengan akun ter-verifikasi (dari
  *   alur manual di atas) langsung menautkan google_id tanpa verifikasi
  *   tambahan, karena kepemilikan email itu sudah dibuktikan sebelumnya.
@@ -58,9 +58,11 @@ class AuthController extends Controller
 
         $existing = User::where('email', $data['email'])->first();
 
-        if ($existing && $existing->password !== null) {
+        if ($existing) {
             throw ValidationException::withMessages([
-                'email' => [__('Email ini sudah terdaftar. Silakan login.')],
+                'email' => [$existing->password !== null
+                    ? __('Email ini sudah terdaftar. Silakan login.')
+                    : __('Email ini sudah terdaftar lewat Google. Masuk dengan Google, atau buat kata sandi lewat Lupa kata sandi.')],
             ]);
         }
 
@@ -120,32 +122,19 @@ class AuthController extends Controller
             return $failure('Tautan verifikasi sudah kedaluwarsa. Silakan daftar ulang.');
         }
 
-        $user = User::where('email', $email)->first();
-
-        // A password set after this link was sent (e.g. from the profile page) wins.
-        if ($user?->password !== null) {
-            DB::table('pending_registrations')->where('email', $email)->delete();
-
-            return $failure('Akun ini sudah punya kata sandi. Silakan login di aplikasi.');
-        }
-
-        if ($user) {
-            // Akun Google-only yang menautkan password baru.
-            $user->forceFill([
-                'name' => $user->name ?: $pending->name,
-                'password' => $pending->password,
-                'email_verified_at' => $user->email_verified_at ?? now(),
-            ])->save();
-        } else {
-            User::create([
-                'name' => $pending->name,
-                'email' => $email,
-                'password' => $pending->password,
-                'email_verified_at' => now(),
-            ]);
-        }
-
         DB::table('pending_registrations')->where('email', $email)->delete();
+
+        // The account was made after this link was sent (e.g. with Google). The link's password may be someone else's.
+        if (User::where('email', $email)->exists()) {
+            return $failure('Akun ini sudah terdaftar. Silakan login di aplikasi.');
+        }
+
+        User::create([
+            'name' => $pending->name,
+            'email' => $email,
+            'password' => $pending->password,
+            'email_verified_at' => now(),
+        ]);
 
         return view('emails.verification-result', [
             'success' => true,
@@ -356,8 +345,8 @@ class AuthController extends Controller
     {
         return match ($status) {
             Password::PASSWORD_RESET => 'Kata sandi berhasil diubah. Silakan login di aplikasi.',
-            Password::INVALID_TOKEN => 'Tautan atur ulang kata sandi tidak valid atau sudah kedaluwarsa.',
-            Password::INVALID_USER => 'Email tidak terdaftar.',
+            // An unknown email gets the same answer, so the form cannot tell who has an account.
+            Password::INVALID_TOKEN, Password::INVALID_USER => 'Tautan atur ulang kata sandi tidak valid atau sudah kedaluwarsa.',
             default => 'Gagal mengatur ulang kata sandi.',
         };
     }

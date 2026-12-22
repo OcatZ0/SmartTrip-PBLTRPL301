@@ -1,5 +1,7 @@
 {
     "Email ini sudah terdaftar. Silakan login.": "This email is already registered. Please log in.",
+    "Email ini sudah terdaftar lewat Google. Masuk dengan Google, atau buat kata sandi lewat Lupa kata sandi.": "This email is already registered with Google. Sign in with Google, or create a password through Forgot password.",
+    "Trip diubah saat itinerary sedang disusun. Buat itinerary sekali lagi.": "The trip was changed while its itinerary was being built. Please generate it again.",
     "Email verifikasi gagal dikirim. Coba daftar lagi beberapa saat lagi.": "The verification email could not be sent. Please try registering again in a moment.",
     "Silakan cek email Anda untuk verifikasi akun.": "Please check your email to verify your account.",
     "Email atau kata sandi salah.": "Incorrect email or password.",

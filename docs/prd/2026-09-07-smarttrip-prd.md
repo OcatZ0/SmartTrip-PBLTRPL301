@@ -364,9 +364,9 @@ pending_registrations(email[unique], name, password[hash], token[hash], created_
   -- ditambahkan 2026-10-02 (ditemukan dari kode, belum pernah didokumentasikan sama sekali)
   -- staging area registrasi manual - baris `users` BELUM dibuat saat form daftar disubmit
   -- POST /api/auth/register simpan ke sini + kirim email berisi signed URL verifikasi (berlaku 60 menit),
-  -- baris `users` baru dibuat/diupdate begitu link diklik (lihat verify-registration di Section 11)
-  -- kalau email itu sudah dipakai akun Google-only (password masih null), verifikasi MENAUTKAN password
-  -- baru ke akun itu - bukan bikin akun baru - karena kepemilikan inbox sudah dibuktikan
+  -- baris `users` baru dibuat begitu link diklik (lihat verify-registration di Section 11)
+  -- email yang sudah punya akun ditolak, termasuk akun Google-only (diubah 2026-12-22): link hanya membuktikan
+  -- pemilik inbox, bukan siapa yang memilih password-nya; akun Google membuat password lewat Profil atau Lupa kata sandi
   -- baris di sini dihapus begitu verifikasi sukses ATAU kedaluwarsa (>60 menit, link lama invalid)
 
 trips(trips_id, users_id FK, title, num_days, budget_total, has_own_hotel[bool], hotel_places_id? FK,

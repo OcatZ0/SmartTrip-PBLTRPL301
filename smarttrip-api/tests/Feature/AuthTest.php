@@ -256,38 +256,34 @@ class AuthTest extends TestCase
         $response->assertUnprocessable();
     }
 
-    public function test_registering_after_google_login_links_password_to_the_existing_account(): void
+    public function test_nobody_can_put_a_password_on_a_google_account_by_registering_its_email(): void
     {
+        Mail::fake();
         User::factory()->create([
             'email' => 'googleuser@example.com',
             'password' => null,
             'google_id' => 'google-sub-3',
         ]);
 
-        $url = $this->captureVerificationUrl('googleuser@example.com', 'newpassword123');
-
-        $this->get($url)->assertOk();
-
-        $this->assertDatabaseCount('users', 1);
-        $user = User::where('email', 'googleuser@example.com')->first();
-        $this->assertNotNull($user->password);
-        $this->assertSame('google-sub-3', $user->google_id);
-
-        $this->postJson('/api/auth/login', [
+        $this->postJson('/api/auth/register', [
+            'name' => 'Orang Lain',
             'email' => 'googleuser@example.com',
-            'password' => 'newpassword123',
-        ])->assertOk();
+            'password' => 'attacker123',
+            'password_confirmation' => 'attacker123',
+        ])->assertUnprocessable()->assertJsonValidationErrors('email');
+
+        Mail::assertNothingSent();
+        $this->assertDatabaseCount('pending_registrations', 0);
     }
 
-    public function test_an_old_verification_link_does_not_replace_a_password_set_since(): void
+    public function test_a_verification_link_does_not_touch_an_account_made_with_google_since(): void
     {
+        $url = $this->captureVerificationUrl('googleuser@example.com', 'attacker123');
         $user = User::factory()->create(['email' => 'googleuser@example.com', 'password' => null, 'google_id' => 'google-sub-11']);
-        $url = $this->captureVerificationUrl('googleuser@example.com', 'fromregister1');
-        $user->forceFill(['password' => bcrypt('fromprofile1')])->save();
 
-        $this->get($url)->assertOk()->assertSee('sudah punya kata sandi');
+        $this->get($url)->assertOk()->assertSee('sudah terdaftar');
 
-        $this->assertTrue(password_verify('fromprofile1', $user->fresh()->password));
+        $this->assertNull($user->fresh()->password);
         $this->assertDatabaseCount('pending_registrations', 0);
     }
 

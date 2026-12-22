@@ -9,6 +9,7 @@ use App\Models\Trip;
 use App\Services\Itinerary\DaySchedule;
 use App\Services\Itinerary\HotelRecommender;
 use App\Services\Itinerary\ItineraryGenerator;
+use App\Services\Itinerary\PlaceCostEstimator;
 use App\Services\Itinerary\Topsis;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -18,6 +19,7 @@ use Illuminate\Validation\Rules\ProhibitedIf;
 use Illuminate\Validation\ValidationException;
 use Knuckles\Scribe\Attributes\Endpoint;
 use Knuckles\Scribe\Attributes\Group;
+use PDOException;
 use RuntimeException;
 
 /**
@@ -57,7 +59,7 @@ class TripController extends Controller
             ->with([
                 'days' => fn ($days) => $days->orderBy('day_number'),
                 'days.items' => fn ($items) => $items->orderBy('visit_order'),
-                'days.items.place:places_id,photo_url,estimated_cost_idr',
+                'days.items.place:places_id,type,photo_url,estimated_cost_idr',
                 'wishlistPlaces.place:places_id,photo_url',
             ])
             ->orderByDesc('created_at')
@@ -65,8 +67,9 @@ class TripController extends Controller
 
         // Trip dates are Batam dates.
         $today = now('Asia/Jakarta')->startOfDay();
-        $trips->getCollection()->transform(function (Trip $trip) use ($today) {
-            $trip->setAttribute('summary', $this->tripSummary($trip, $today));
+        $costs = PlaceCostEstimator::forStops();
+        $trips->getCollection()->transform(function (Trip $trip) use ($today, $costs) {
+            $trip->setAttribute('summary', $this->tripSummary($trip, $today, $costs));
 
             // Loaded only for the summary; the list stays as light as before.
             return $trip->unsetRelation('days')->unsetRelation('wishlistPlaces');
@@ -82,11 +85,11 @@ class TripController extends Controller
      * - current_day: the trip day today is, only while "berlangsung"
      * - places_count and visited_count: itinerary stops and those marked visited
      * - wishlist_count: places in the trip wishlist
-     * - spent_estimate_idr: the estimated cost of the visited places (a guess
-     *   from places.estimated_cost_idr; the app does not track real spending)
+     * - spent_estimate_idr: the cost of the visited places as the itinerary
+     *   counted it against the budget (the app does not track real spending)
      * - photo_urls: up to four place photos, itinerary order first, then the wishlist
      */
-    private function tripSummary(Trip $trip, Carbon $today): array
+    private function tripSummary(Trip $trip, Carbon $today, PlaceCostEstimator $costs): array
     {
         $items = $trip->days->flatMap->items;
         $start = $trip->start_date ? Carbon::parse($trip->start_date->toDateString(), 'Asia/Jakarta') : null;
@@ -114,7 +117,7 @@ class TripController extends Controller
             'places_count' => $items->count(),
             'visited_count' => $visited->count(),
             'wishlist_count' => $trip->wishlistPlaces->count(),
-            'spent_estimate_idr' => (int) $visited->sum(fn ($item) => $item->place?->estimated_cost_idr ?? 0),
+            'spent_estimate_idr' => (int) $visited->sum(fn ($item) => $item->place ? $costs->estimate($item->place) : 0),
             'photo_urls' => $photos->all(),
         ];
     }
@@ -200,11 +203,13 @@ class TripController extends Controller
      * are worked out again here rather than stored; they are null when the
      * saved order no longer matches the plan (e.g. a place's
      * hours changed since), and the PDF then falls back to its own clock.
+     * Each place carries budget_cost_idr, what the itinerary counted for it
+     * against the budget: estimated_cost_idr, or a guess when that is unknown.
      */
     private function withDays(Trip $trip): Trip
     {
         // type and opening_hours: the planned clock below needs them;
-        // estimated_cost_idr: the PDF adds up the place costs against the budget.
+        // estimated_cost_idr: the known price, null when the admin has none.
         $placeColumns = 'places_id,name,type,lat,lng,address,kecamatan,photo_url,estimated_visit_minutes,is_outdoor,opening_hours,estimated_cost_idr';
 
         $trip->load([
@@ -216,8 +221,10 @@ class TripController extends Controller
         ]);
 
         $generator = app(ItineraryGenerator::class);
+        $costs = PlaceCostEstimator::forStops();
 
-        $trip->days->each(function (ItineraryDay $day) use ($trip, $generator) {
+        $trip->days->each(function (ItineraryDay $day) use ($trip, $generator, $costs) {
+            $day->items->each(fn (ItineraryItem $item) => $item->place?->setAttribute('budget_cost_idr', $costs->estimate($item->place)));
             $schedule = $generator->savedDaySchedule($trip, $day, $day->items);
             $matches = $schedule !== null && ItineraryGenerator::placeKeys(array_flip($schedule['plan']['order'])) === $day->items->pluck('itinerary_items_id')->all();
             $lunchBreak = $matches ? ($schedule['plan']['arrivals'][ItineraryGenerator::LUNCH_ROOM] ?? null) : null;
@@ -403,6 +410,9 @@ class TripController extends Controller
 
         try {
             $options = $recommender->topThree($trip);
+        } catch (PDOException $exception) {
+            // Also a RuntimeException, but its message is SQL: logged as a 500, not shown.
+            throw $exception;
         } catch (RuntimeException $exception) {
             throw ValidationException::withMessages(['hotel' => [__($exception->getMessage())]]);
         }
@@ -434,6 +444,9 @@ class TripController extends Controller
 
         try {
             $result = $generator->generate($trip);
+        } catch (PDOException $exception) {
+            // Also a RuntimeException, but its message is SQL: logged as a 500, not shown.
+            throw $exception;
         } catch (RuntimeException $exception) {
             throw ValidationException::withMessages(['trip' => [__($exception->getMessage())]]);
         }

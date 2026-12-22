@@ -142,4 +142,9 @@ class DiscoveryRunTest extends TestCase
         $this->assertSame('failed', $run->fresh()->status);
         $this->assertSame('Geoapify mati', $run->fresh()->error);
     }
+
+    public function test_the_queue_does_not_hand_a_running_discovery_to_a_second_worker(): void
+    {
+        $this->assertGreaterThan((new RunPlaceDiscovery(new DiscoveryRun))->timeout, config('queue.connections.database.retry_after'));
+    }
 }

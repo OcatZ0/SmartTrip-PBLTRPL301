@@ -641,6 +641,7 @@
   "pdfDashedWarning": "Some routes are drawn dashed because the road route is not available yet; their distance and time are estimates.",
   "pdfLunch": "Lunch",
   "pdfFree": "Free",
+  "pdfCostGuess": "about {cost}",
   "pdfMinutesHere": "{minutes} min here",
   "@pdfMinutesHere": {"placeholders": {"minutes": {"type": "int"}}},
   "pdfUntil": "until {time}",

@@ -94,7 +94,8 @@ class PlacePhotoStore
         $host = trim($parts['host'], '[]');
 
         try {
-            return Http::timeout(60)
+            // Up to nine photos in one request, which nginx ends after 120 seconds.
+            return Http::connectTimeout(5)->timeout(10)
                 ->withHeaders(['User-Agent' => self::USER_AGENT])
                 ->withOptions([
                     'allow_redirects' => false,

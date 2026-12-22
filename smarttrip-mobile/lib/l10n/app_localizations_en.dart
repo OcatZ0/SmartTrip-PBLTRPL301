@@ -2145,6 +2145,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pdfFree => 'Free';
 
   @override
+  String pdfCostGuess(String cost) {
+    return 'about $cost';
+  }
+
+  @override
   String pdfMinutesHere(int minutes) {
     return '$minutes min here';
   }

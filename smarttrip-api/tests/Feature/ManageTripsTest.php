@@ -446,4 +446,19 @@ class ManageTripsTest extends TestCase
             'num_days' => 2, 'budget_total' => 3000000000, 'start_date' => now()->addWeek()->toDateString(),
         ])->assertUnprocessable()->assertJsonValidationErrors('budget_total');
     }
+
+    public function test_a_place_without_a_price_counts_the_same_on_the_card_and_in_the_trip(): void
+    {
+        $user = User::factory()->create();
+        $places = [$this->summaryPlace('A', null, 10000), $this->summaryPlace('B', null, 30000), $this->summaryPlace('C', null)];
+        $trip = $this->tripWithStops($user, now()->addWeek()->toDateString(), $places, visited: 3);
+
+        // C has no price: it counts as the median of the others, as when the itinerary was generated.
+        $this->assertSame(60000, $this->summaryOf($user, $trip)['spent_estimate_idr']);
+
+        $detail = $this->withHeaders($this->authHeader($user))->getJson("/api/trips/{$trip->trips_id}")->assertOk();
+        $stops = collect($detail->json('days'))->flatMap(fn ($day) => $day['items'])->pluck('place');
+        $this->assertSame([10000, 30000, 20000], $stops->pluck('budget_cost_idr')->all());
+        $this->assertSame([10000, 30000, null], $stops->pluck('estimated_cost_idr')->all());
+    }
 }

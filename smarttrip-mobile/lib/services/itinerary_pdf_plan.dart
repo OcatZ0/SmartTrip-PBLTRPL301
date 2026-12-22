@@ -69,7 +69,7 @@ class PlannedStop {
   TripPlace? get place => item.place;
   LatLng get point => LatLng(place?.lat ?? 0, place?.lng ?? 0);
   int get visitMinutes => place?.estimatedVisitMinutes ?? _defaultVisitMinutes;
-  int get costIdr => place?.estimatedCostIdr ?? 0;
+  int get costIdr => place?.budgetCostIdr ?? place?.estimatedCostIdr ?? 0;
 }
 
 class PlannedDay {

@@ -17,6 +17,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Knuckles\Scribe\Attributes\Endpoint;
 use Knuckles\Scribe\Attributes\Group;
+use PDOException;
 use RuntimeException;
 
 /**
@@ -71,19 +72,6 @@ class ItineraryItemController extends Controller
             'places_id' => ['required', 'integer', Rule::exists('places', 'places_id')->whereNull('deleted_at')],
         ]);
 
-        $usedElsewhere = ItineraryItem::query()
-            ->whereHas('day', fn ($dayQuery) => $dayQuery->where('trips_id', $trip->trips_id))
-            ->where('itinerary_items_id', '!=', $itineraryItem->itinerary_items_id)
-            ->where('places_id', $data['places_id'])
-            ->exists();
-
-        if ($usedElsewhere) {
-            return response()->json([
-                'message' => __('Tempat ini sudah dipakai di hari lain pada trip yang sama.'),
-                'errors' => ['places_id' => [__('Tempat ini sudah dipakai di hari lain pada trip yang sama.')]],
-            ], 422);
-        }
-
         $newPlace = Place::findOrFail($data['places_id']);
 
         // Any place may be picked by hand (topsis_score null), but not one closed that day: the day's clock could not be planned.
@@ -99,6 +87,17 @@ class ItineraryItemController extends Controller
 
         try {
             DB::transaction(function () use ($itineraryItem, $data, $topsisScore, $generator, $trip, $day) {
+                // Two swaps at once could both pick this place; the second waits here and then sees the first.
+                Trip::whereKey($trip->trips_id)->lockForUpdate()->first();
+                $usedElsewhere = ItineraryItem::query()
+                    ->whereHas('day', fn ($dayQuery) => $dayQuery->where('trips_id', $trip->trips_id))
+                    ->where('itinerary_items_id', '!=', $itineraryItem->itinerary_items_id)
+                    ->where('places_id', $data['places_id'])
+                    ->exists();
+                if ($usedElsewhere) {
+                    throw ValidationException::withMessages(['places_id' => [__('Tempat ini sudah dipakai di hari lain pada trip yang sama.')]]);
+                }
+
                 $itineraryItem->update([
                     'places_id' => $data['places_id'],
                     'topsis_score' => $topsisScore,
@@ -117,6 +116,9 @@ class ItineraryItemController extends Controller
 
                 $generator->resequenceDay($trip, $day);
             });
+        } catch (PDOException $exception) {
+            // Also a RuntimeException, but its message is SQL: logged as a 500, not shown.
+            throw $exception;
         } catch (RuntimeException $exception) {
             throw ValidationException::withMessages(['places_id' => [__($exception->getMessage())]]);
         }

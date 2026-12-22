@@ -117,6 +117,24 @@ class PasswordResetTest extends TestCase
         $this->postJson('/api/auth/login', ['email' => 'wisatawan@example.com', 'password' => 'password123'])->assertOk();
     }
 
+    public function test_the_reset_form_answers_the_same_for_an_unknown_email_and_limits_the_tries(): void
+    {
+        $try = fn () => $this->post('/auth/reset-password', [
+            'email' => 'tidakada@example.com',
+            'token' => 'not-a-real-token',
+            'password' => 'brandnewpassword',
+            'password_confirmation' => 'brandnewpassword',
+        ]);
+
+        $try()->assertOk()->assertSee('tidak valid atau sudah kedaluwarsa')->assertDontSee('tidak terdaftar');
+
+        for ($attempt = 2; $attempt <= 5; $attempt++) {
+            $try();
+        }
+        $try()->assertSessionHasErrors('email');
+        $this->assertArrayNotHasKey('password_confirmation', session()->getOldInput());
+    }
+
     /** @return string the result page after resetting through the emailed link */
     private function resetThroughLink(string $email): string
     {

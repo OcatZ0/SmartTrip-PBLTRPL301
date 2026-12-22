@@ -95,6 +95,15 @@ void main() {
       expect(ItineraryPdfPlan.clock(day.stops[0].departMinute), matches(RegExp(r'^\d\d:\d\d$')));
     });
 
+    test('a stop without a known price counts what the itinerary counted for it', () {
+      final unknown = _stop(2, 'Kedai Kopi', 1.13, 104.13);
+      (unknown['place'] as Map<String, dynamic>)['budget_cost_idr'] = 20000;
+
+      final day = ItineraryPdfPlan.of(_trip(title: 'T', items: [_stop(1, 'Pantai Melur', 1.13, 104.13, cost: 10000), unknown])).days.first;
+
+      expect(day.costIdr, 30000);
+    });
+
     test('a stop reached before it opens starts at opening time, like the generator plans it', () {
       // 2026-12-01 is a Tuesday.
       final plan = ItineraryPdfPlan.of(_trip(title: 'T', items: [

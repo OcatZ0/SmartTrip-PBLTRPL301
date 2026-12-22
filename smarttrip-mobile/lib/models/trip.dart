@@ -150,6 +150,7 @@ class TripPlace {
     this.isOutdoor = false,
     this.rating,
     this.estimatedCostIdr,
+    this.budgetCostIdr,
     this.topsisScore,
     this.openingHours,
   });
@@ -168,6 +169,7 @@ class TripPlace {
       isOutdoor: json['is_outdoor'] as bool? ?? false,
       rating: _toDouble(json['rating']),
       estimatedCostIdr: (json['estimated_cost_idr'] as num?)?.toInt(),
+      budgetCostIdr: (json['budget_cost_idr'] as num?)?.toInt(),
       topsisScore: _toDouble(json['topsis_score']),
       openingHours: json['opening_hours'] as Map<String, dynamic>?,
     );
@@ -187,6 +189,10 @@ class TripPlace {
 
   /// Null when unknown, 0 when free.
   final int? estimatedCostIdr;
+
+  /// What the itinerary counted for the place against the budget: its price,
+  /// or the server's guess when that is unknown. Only on a trip's stops.
+  final int? budgetCostIdr;
 
   /// 0-1, only on a swap candidate (D2): how well it fits the trip.
   final double? topsisScore;

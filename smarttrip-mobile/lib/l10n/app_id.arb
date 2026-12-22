@@ -917,6 +917,8 @@
   "pdfDashedWarning": "Sebagian rute digambar garis putus-putus karena rute jalannya belum ada; jarak dan waktunya perkiraan.",
   "pdfLunch": "Makan siang",
   "pdfFree": "Gratis",
+  "pdfCostGuess": "perkiraan {cost}",
+  "@pdfCostGuess": {"placeholders": {"cost": {"type": "String"}}},
   "pdfMinutesHere": "{minutes} mnt di sini",
   "@pdfMinutesHere": {"placeholders": {"minutes": {"type": "int"}}},
   "pdfUntil": "s/d {time}",

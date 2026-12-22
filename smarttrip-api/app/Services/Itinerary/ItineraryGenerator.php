@@ -8,6 +8,7 @@ use App\Models\Place;
 use App\Models\Trip;
 use App\Services\Places\OpeningHours;
 use Carbon\Carbon;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -66,6 +67,7 @@ class ItineraryGenerator
             throw new RuntimeException('Trip belum punya minat/bobot kriteria - panggil /weights dulu.');
         }
 
+        $settings = $this->settingsQuery($trip)->first();
         $trip->syncDays();
         $dayRows = $trip->days()->with(['startPlace', 'endPlace'])->orderBy('day_number')->get()->values();
         $starts = $dayRows->map(fn (ItineraryDay $day) => $day->startPoint())->all();
@@ -215,10 +217,13 @@ class ItineraryGenerator
         }
 
         // The day rows stay: they hold where each day starts and ends.
-        return DB::transaction(function () use ($trip, $days, $dayRows, $routed, $droppedLabels, $closedLabels) {
+        return DB::transaction(function () use ($trip, $settings, $days, $dayRows, $routed, $droppedLabels, $closedLabels) {
             // Two generates of one trip at once would both delete the old
             // stops and both write new ones; the second waits for the first.
-            Trip::whereKey($trip->trips_id)->lockForUpdate()->first();
+            // An edit saved while the roads were fetched makes this plan stale.
+            if ($this->settingsQuery($trip)->lockForUpdate()->first() != $settings) {
+                throw new RuntimeException('Trip diubah saat itinerary sedang disusun. Buat itinerary sekali lagi.');
+            }
 
             $result = [];
 
@@ -228,6 +233,15 @@ class ItineraryGenerator
 
             return ['days' => $result, 'dropped_wishlist_places' => $droppedLabels, 'closed_wishlist_places' => $closedLabels];
         });
+    }
+
+    /**
+     * The trip fields an itinerary is built on, straight from the database;
+     * TripController::update clears the itinerary when one of them changes.
+     */
+    private function settingsQuery(Trip $trip): Builder
+    {
+        return Trip::whereKey($trip->trips_id)->toBase()->select(['num_days', 'budget_total', 'start_date', 'daily_start_time', 'daily_end_time']);
     }
 
     /**
@@ -291,7 +305,7 @@ class ItineraryGenerator
             ->withCount('reviews')
             ->get();
 
-        $costEstimator = new PlaceCostEstimator($places);
+        $costEstimator = PlaceCostEstimator::forStops();
         $wishlistCosts = $excludedIds === []
             ? []
             : Place::whereIn('places_id', $excludedIds)->get()

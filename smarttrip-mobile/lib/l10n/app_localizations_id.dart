@@ -2091,6 +2091,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get pdfFree => 'Gratis';
 
   @override
+  String pdfCostGuess(String cost) {
+    return 'perkiraan $cost';
+  }
+
+  @override
   String pdfMinutesHere(int minutes) {
     return '$minutes mnt di sini';
   }

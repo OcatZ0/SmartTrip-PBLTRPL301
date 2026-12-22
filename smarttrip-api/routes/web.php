@@ -24,6 +24,7 @@ Route::get('/auth/verify-registration', [AuthController::class, 'verifyRegistrat
 Route::get('/auth/reset-password', [AuthController::class, 'showResetPasswordForm'])
     ->name('auth.reset-password.form');
 Route::post('/auth/reset-password', [AuthController::class, 'submitResetPasswordForm'])
+    ->middleware('throttle:login')
     ->name('auth.reset-password.submit');
 
 // F016 invite link: the app opens it (Android App Links); without the app it

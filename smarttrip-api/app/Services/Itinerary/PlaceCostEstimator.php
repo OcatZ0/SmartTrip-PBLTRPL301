@@ -24,6 +24,15 @@ class PlaceCostEstimator
      */
     public function __construct(private readonly Collection $places) {}
 
+    /**
+     * What a trip's stops count for against its budget. Generating, the trip
+     * card and the PDF all ask this one, so their totals agree.
+     */
+    public static function forStops(): self
+    {
+        return new self(Place::whereIn('type', ['attraction', 'culinary'])->get(['places_id', 'type', 'estimated_cost_idr']));
+    }
+
     public function estimate(Place $place): int
     {
         // Tingkat 1: estimated_cost_idr admin.

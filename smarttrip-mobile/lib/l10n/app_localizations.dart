@@ -3716,6 +3716,12 @@ abstract class AppLocalizations {
   /// **'Gratis'**
   String get pdfFree;
 
+  /// No description provided for @pdfCostGuess.
+  ///
+  /// In id, this message translates to:
+  /// **'perkiraan {cost}'**
+  String pdfCostGuess(String cost);
+
   /// No description provided for @pdfMinutesHere.
   ///
   /// In id, this message translates to:

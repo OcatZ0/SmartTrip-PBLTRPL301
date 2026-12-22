@@ -446,7 +446,8 @@ class ItineraryPdfService {
       if (place?.kecamatan case final kecamatan? when kecamatan.isNotEmpty) text.clean(kecamatan),
       if (place?.rating case final rating? when rating > 0) '${text.star} ${rating.toStringAsFixed(1)}',
       switch (place?.estimatedCostIdr) {
-        null => null,
+        // No known price: the guess in the day's total, marked as one.
+        null => stop.costIdr > 0 ? fmt.l10n.pdfCostGuess(fmt.rupiah(stop.costIdr)) : null,
         0 => fmt.l10n.pdfFree,
         final cost => fmt.rupiah(cost),
       },

@@ -68,7 +68,7 @@ class AppServiceProvider extends ServiceProvider
                 return response()->json(['message' => $message, 'errors' => ['email' => [$message]]], 429, $headers);
             }
 
-            return back()->withErrors(['email' => $message])->withInput($request->except('password'));
+            return back()->withErrors(['email' => $message])->withInput($request->except('password', 'password_confirmation'));
         };
 
         $emailKey = fn (Request $request) => Str::lower((string) $request->input('email'));

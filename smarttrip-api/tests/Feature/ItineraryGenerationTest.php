@@ -8,8 +8,12 @@ use App\Models\Place;
 use App\Models\PlaceReview;
 use App\Models\Trip;
 use App\Models\User;
+use App\Services\Itinerary\HotelRecommender;
+use App\Services\Itinerary\ItineraryGenerator;
 use App\Services\Places\OpeningHours;
 use Carbon\Carbon;
+use Exception;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -1030,5 +1034,60 @@ class ItineraryGenerationTest extends TestCase
         $items = collect($this->withHeaders($this->authHeader($user))->getJson("/api/trips/{$trip->trips_id}")->assertOk()->json('days.0.items'));
 
         $this->assertTrue($items->firstWhere('place.name', 'Rumah Makan')['is_lunch']);
+    }
+
+    public function test_an_edit_saved_while_the_itinerary_is_built_wins_over_the_stale_plan(): void
+    {
+        $user = User::factory()->create();
+        $trip = $this->readyTrip($user);
+        $this->makePlace(['name' => 'Pantai', 'lat' => 1.131, 'lng' => 104.031]);
+        // The road request is where the user's edit slips in.
+        Http::fake(['api.heigit.org/openrouteservice/*' => function ($request) use ($trip) {
+            Trip::whereKey($trip->trips_id)->update(['start_date' => now()->addMonth()->toDateString()]);
+
+            return Http::response(self::orsRoute(count($request['coordinates'])));
+        }]);
+
+        $this->withHeaders($this->authHeader($user))->postJson("/api/trips/{$trip->trips_id}/generate")
+            ->assertUnprocessable()->assertJsonValidationErrors('trip');
+
+        $this->assertDatabaseCount('itinerary_items', 0);
+    }
+
+    public function test_a_database_error_is_not_shown_to_the_user(): void
+    {
+        config(['app.debug' => false]);
+        $user = User::factory()->create();
+        $trip = $this->readyTrip($user);
+        $error = new QueryException('pgsql', 'select * from rahasia', [], new Exception('host 127.0.0.1'));
+        $this->partialMock(ItineraryGenerator::class, fn ($mock) => $mock->shouldReceive('generate')->andThrow($error));
+        $this->partialMock(HotelRecommender::class, fn ($mock) => $mock->shouldReceive('topThree')->andThrow($error));
+
+        $responses = [
+            $this->withHeaders($this->authHeader($user))->postJson("/api/trips/{$trip->trips_id}/generate"),
+            $this->withHeaders($this->authHeader($user))->getJson("/api/trips/{$trip->trips_id}/hotel-options"),
+        ];
+
+        foreach ($responses as $response) {
+            $response->assertServerError();
+            $this->assertStringNotContainsString('rahasia', $response->getContent());
+        }
+    }
+
+    public function test_hotel_options_ignore_a_wishlist_place_the_admin_deleted(): void
+    {
+        $user = User::factory()->create();
+        $trip = $this->makeTrip($user, ['weight_kategori' => 0, 'weight_jarak' => 1, 'weight_anggaran' => 0, 'weight_rating' => 0]);
+        $near = $this->makePlace(['name' => 'Dekat', 'lat' => 1.13, 'lng' => 104.03]);
+        $deleted = $this->makePlace(['name' => 'Dihapus', 'lat' => 0.80, 'lng' => 104.40]);
+        foreach ([$near, $deleted] as $place) {
+            $trip->wishlistPlaces()->create(['places_id' => $place->places_id]);
+        }
+        $deleted->delete();
+        $this->makePlace(['type' => 'lodging', 'name' => 'Hotel Dekat', 'lat' => 1.131, 'lng' => 104.031]);
+        $this->makePlace(['type' => 'lodging', 'name' => 'Hotel Tengah', 'lat' => 0.965, 'lng' => 104.215]);
+
+        $this->withHeaders($this->authHeader($user))->getJson("/api/trips/{$trip->trips_id}/hotel-options")
+            ->assertOk()->assertJsonPath('data.0.name', 'Hotel Dekat');
     }
 }

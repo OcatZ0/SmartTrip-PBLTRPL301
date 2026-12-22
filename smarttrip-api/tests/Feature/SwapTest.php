@@ -10,8 +10,11 @@ use App\Models\PlaceReview;
 use App\Models\Trip;
 use App\Models\User;
 use App\Services\Itinerary\EncodedPolyline;
+use App\Services\Itinerary\ItineraryGenerator;
 use App\Services\Places\OpeningHours;
 use Carbon\Carbon;
+use Exception;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -480,5 +483,21 @@ class SwapTest extends TestCase
             ->assertOk();
 
         $this->assertNull($review->fresh()->itinerary_items_id);
+    }
+
+    public function test_a_database_error_during_a_swap_is_not_shown_to_the_user(): void
+    {
+        config(['app.debug' => false]);
+        $user = User::factory()->create();
+        ['item' => $item] = $this->tripWithOneItem($user);
+        $replacement = $this->makePlace(['name' => 'Pengganti']);
+        $this->partialMock(ItineraryGenerator::class, fn ($mock) => $mock->shouldReceive('resequenceDay')
+            ->andThrow(new QueryException('pgsql', 'update rahasia', [], new Exception('host 127.0.0.1'))));
+
+        $response = $this->withHeaders($this->authHeader($user))
+            ->patchJson("/api/itinerary-items/{$item->itinerary_items_id}", ['places_id' => $replacement->places_id]);
+
+        $response->assertServerError();
+        $this->assertStringNotContainsString('rahasia', $response->getContent());
     }
 }

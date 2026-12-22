@@ -62,11 +62,13 @@ class HotelRecommender
      */
     private function referencePoint(Trip $trip): array
     {
-        $wishlistPoints = $trip->wishlistPlaces()->with('place')->get()->map(function ($item) {
-            return $item->places_id !== null
+        // A place the admin deleted is left out of the itinerary, so the hotel need not be near it.
+        $wishlistPoints = $trip->wishlistPlaces()->with('place')->get()
+            ->reject(fn ($item) => $item->places_id !== null && $item->place->trashed())
+            ->map(fn ($item) => $item->places_id !== null
                 ? ['lat' => (float) $item->place->lat, 'lng' => (float) $item->place->lng]
-                : ['lat' => (float) $item->custom_lat, 'lng' => (float) $item->custom_lng];
-        });
+                : ['lat' => (float) $item->custom_lat, 'lng' => (float) $item->custom_lng])
+            ->values();
 
         if ($wishlistPoints->isNotEmpty()) {
             return KMeans::centroid($wishlistPoints->all());

@@ -164,7 +164,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/trips/:tripsId',
-        builder: (context, state) => ItineraryScreen(tripsId: _tripsId(state)),
+        builder: (context, state) => ItineraryScreen(
+          tripsId: _tripsId(state),
+          initialDay: int.tryParse(state.uri.queryParameters['day'] ?? '') ?? 1,
+        ),
         routes: [
           GoRoute(
             path: 'edit',

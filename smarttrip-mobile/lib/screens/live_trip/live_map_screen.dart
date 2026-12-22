@@ -1,14 +1,17 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/error/api_failure.dart';
 import '../../core/error/trip_error_message.dart';
+import '../../core/router/app_routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/trip.dart';
@@ -21,7 +24,10 @@ import '../../widgets/osm_tile_layers.dart';
 import '../../widgets/place_photo.dart';
 import '../../widgets/primary_button.dart';
 import '../../widgets/screen_header.dart';
+import '../saved_trip/trip_tersimpan_screen.dart' show savedTripsProvider;
 import '../trip/widgets/source_badge.dart';
+import 'widgets/confetti_burst.dart';
+import 'widgets/day_done_card.dart';
 
 /// E1. Peta Live - Figma Mockup, node 114:354 (US6, US7, F012, F013).
 ///
@@ -45,6 +51,7 @@ class _LiveMapScreenState extends ConsumerState<LiveMapScreen> {
   static const _userColor = Color(0xFF1A73E8);
 
   final _mapController = MapController();
+  final _panelController = ScrollController();
   StreamSubscription<VisitArrival>? _arrivalSubscription;
   StreamSubscription<Map<int, DateTime?>>? _syncSubscription;
   StreamSubscription<Position>? _positionSubscription;
@@ -54,6 +61,10 @@ class _LiveMapScreenState extends ConsumerState<LiveMapScreen> {
   int? _arrivedItemId;
   bool _isStarting = false;
   bool _didResumeCheck = false;
+
+  /// How often the last stop was marked on this screen: 0 keeps the done card
+  /// still (the day was finished before), each new one plays the celebration.
+  int _celebration = 0;
 
   // The map rebuilds on every GPS step; a road is decoded once.
   final _decodedRoads = <String, List<LatLng>>{};
@@ -74,6 +85,7 @@ class _LiveMapScreenState extends ConsumerState<LiveMapScreen> {
     _syncSubscription?.cancel();
     _positionSubscription?.cancel();
     _mapController.dispose();
+    _panelController.dispose();
     super.dispose();
   }
 
@@ -110,11 +122,13 @@ class _LiveMapScreenState extends ConsumerState<LiveMapScreen> {
       _arrivedItemId = arrival.itineraryItemsId;
       _selectedItemId = arrival.itineraryItemsId;
     });
+    _closeDayIfDone();
   }
 
   void _onSyncedVisits(Map<int, DateTime?> visits) {
     if (!mounted) return;
     visits.forEach(_tripController.applyVisit);
+    _closeDayIfDone();
   }
 
   /// Resumes tracking when this day was started earlier and the app was
@@ -125,6 +139,7 @@ class _LiveMapScreenState extends ConsumerState<LiveMapScreen> {
 
     final saved = await _tracking.savedActiveDay();
     if (saved == null || saved.$2 != day.itineraryDaysId || _tracking.isTracking(day.itineraryDaysId)) return;
+    if (day.isDone) return _tracking.stop(forgetActiveDay: true);
 
     await _tracking.startDay(trip, day, l10n);
     if (mounted) setState(() {});
@@ -170,15 +185,43 @@ class _LiveMapScreenState extends ConsumerState<LiveMapScreen> {
     }
     if (!willVisit && _arrivedItemId == item.itineraryItemsId) setState(() => _arrivedItemId = null);
     if (change is VisitQueued) _showSnackBar(l10n.liveMapVisitQueued);
+    await _closeDayIfDone();
   }
 
-  ItineraryDay? _currentDay() {
-    final trip = ref.read(tripDetailProvider(widget.tripsId)).valueOrNull;
-    if (trip == null) return null;
-    for (final day in trip.days) {
-      if (day.dayNumber == widget.dayNumber) return day;
+  ItineraryDay? _currentDay() => _dayOf(ref.read(tripDetailProvider(widget.tripsId)).valueOrNull);
+
+  ItineraryDay? _dayOf(Trip? trip) => trip?.days.where((day) => day.dayNumber == widget.dayNumber).firstOrNull;
+
+  /// Nothing left to detect: GPS goes off, and Trip Saya reloads its progress.
+  Future<void> _closeDayIfDone() async {
+    final day = _currentDay();
+    if (day == null || !day.isDone) return;
+
+    ref.invalidate(savedTripsProvider);
+    if (_tracking.isTracking(day.itineraryDaysId)) await _tracking.stop(forgetActiveDay: true);
+    if (mounted) setState(() {});
+  }
+
+  /// The last stop was just marked. The list is often scrolled down to that
+  /// stop, so the panel goes back up to the done card, over the whole route.
+  void _celebrate(ItineraryDay day) {
+    setState(() => _celebration++);
+    HapticFeedback.heavyImpact();
+    _fitDay(day, day.start);
+    if (!_panelController.hasClients) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _panelController.jumpTo(0);
+    } else {
+      _panelController.animateTo(0, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic);
     }
-    return null;
+  }
+
+  void _openNextDay(int dayNumber) {
+    if (context.canPop()) {
+      context.pop(dayNumber);
+    } else {
+      context.go(AppRoutes.tripDay(widget.tripsId, dayNumber));
+    }
   }
 
   void _centerOnUser(ItineraryDay day, TripHotel? hotel) {
@@ -335,6 +378,11 @@ class _LiveMapScreenState extends ConsumerState<LiveMapScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final tripState = ref.watch(tripDetailProvider(widget.tripsId));
+    ref.listen(tripDetailProvider(widget.tripsId), (previous, next) {
+      final before = _dayOf(previous?.valueOrNull);
+      final after = _dayOf(next.valueOrNull);
+      if (before != null && !before.isDone && after != null && after.isDone) _celebrate(after);
+    });
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -349,9 +397,15 @@ class _LiveMapScreenState extends ConsumerState<LiveMapScreen> {
           onRetry: () => ref.invalidate(tripDetailProvider(widget.tripsId)),
         ),
         data: (trip) {
-          final day = trip.days.where((day) => day.dayNumber == widget.dayNumber).firstOrNull;
+          final day = _dayOf(trip);
           if (day == null) return Center(child: Text(l10n.itineraryDayEmpty));
-          return _buildDay(trip, day, l10n);
+          return Stack(
+            children: [
+              _buildDay(trip, day, l10n),
+              if (day.isDone && _celebration > 0)
+                Positioned.fill(child: ConfettiBurst(key: ValueKey(_celebration))),
+            ],
+          );
         },
       ),
     );
@@ -365,6 +419,7 @@ class _LiveMapScreenState extends ConsumerState<LiveMapScreen> {
         nextItem ??
         day.items.firstOrNull;
     final visited = day.items.where((item) => item.isVisited).length;
+    final nextDay = trip.days.where((other) => other.dayNumber > day.dayNumber && other.items.isNotEmpty).firstOrNull;
 
     unawaited(_resumeIfActive(trip, day, l10n));
 
@@ -392,7 +447,7 @@ class _LiveMapScreenState extends ConsumerState<LiveMapScreen> {
                   osmAttribution(),
                 ],
               ),
-              Positioned(left: 12, top: 12, child: _TrackingChip(isTracking: isTracking)),
+              Positioned(left: 12, top: 12, child: _TrackingChip(isTracking: isTracking, isDone: day.isDone)),
               Positioned(
                 top: 12,
                 right: 12,
@@ -421,9 +476,23 @@ class _LiveMapScreenState extends ConsumerState<LiveMapScreen> {
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: ListView(
+                controller: _panelController,
                 padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
                 children: [
-                  if (isTracking)
+                  if (day.isDone)
+                    DayDoneCard(
+                      key: ValueKey(_celebration),
+                      dayNumber: day.dayNumber,
+                      total: day.items.length,
+                      celebrate: _celebration > 0,
+                      actionLabel: nextDay == null
+                          ? l10n.liveMapDayDoneTrips
+                          : l10n.liveMapDayDoneNext(nextDay.dayNumber),
+                      onAction: nextDay == null
+                          ? () => context.go(AppRoutes.trips)
+                          : () => _openNextDay(nextDay.dayNumber),
+                    )
+                  else if (isTracking)
                     _TrackingBar(visited: visited, total: day.items.length, onStop: _stopDay)
                   else
                     PrimaryButton(
@@ -501,11 +570,12 @@ class _HeaderPill extends StatelessWidget {
 }
 
 class _TrackingChip extends StatelessWidget {
-  const _TrackingChip({required this.isTracking});
+  const _TrackingChip({required this.isTracking, required this.isDone});
 
   static const _activeColor = Color(0xFF16A34A);
 
   final bool isTracking;
+  final bool isDone;
 
   @override
   Widget build(BuildContext context) {
@@ -525,13 +595,17 @@ class _TrackingChip extends StatelessWidget {
             width: 8,
             height: 8,
             decoration: BoxDecoration(
-              color: isTracking ? _activeColor : AppColors.inkMuted.withValues(alpha: 0.5),
+              color: isTracking || isDone ? _activeColor : AppColors.inkMuted.withValues(alpha: 0.5),
               shape: BoxShape.circle,
             ),
           ),
           const SizedBox(width: 7),
           Text(
-            isTracking ? l10n.liveMapTrackingActive : l10n.liveMapTrackingOff,
+            isDone
+                ? l10n.liveMapStopVisited
+                : isTracking
+                ? l10n.liveMapTrackingActive
+                : l10n.liveMapTrackingOff,
             style: appText(12, FontWeight.w700, AppColors.ink),
           ),
         ],

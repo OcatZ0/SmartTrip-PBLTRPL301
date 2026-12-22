@@ -2420,6 +2420,30 @@ abstract class AppLocalizations {
   /// **'Hentikan'**
   String get liveMapStop;
 
+  /// No description provided for @liveMapDayDoneTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Perjalanan hari ini selesai!'**
+  String get liveMapDayDoneTitle;
+
+  /// No description provided for @liveMapDayDoneBody.
+  ///
+  /// In id, this message translates to:
+  /// **'{total} tempat di Hari {day} sudah kamu kunjungi.'**
+  String liveMapDayDoneBody(int total, int day);
+
+  /// No description provided for @liveMapDayDoneNext.
+  ///
+  /// In id, this message translates to:
+  /// **'Lihat Hari {day}'**
+  String liveMapDayDoneNext(int day);
+
+  /// No description provided for @liveMapDayDoneTrips.
+  ///
+  /// In id, this message translates to:
+  /// **'Kembali ke Trip Saya'**
+  String get liveMapDayDoneTrips;
+
   /// No description provided for @dayPointPinOnMap.
   ///
   /// In id, this message translates to:

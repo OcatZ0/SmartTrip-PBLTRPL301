@@ -313,6 +313,9 @@ class ItineraryDay {
   final int dayNumber;
   final List<ItineraryItem> items;
 
+  /// Every stop of the day is visited.
+  bool get isDone => items.isNotEmpty && items.every((item) => item.isVisited);
+
   /// Where the day starts; null until a hotel is picked in step 4.
   final TripHotel? start;
 

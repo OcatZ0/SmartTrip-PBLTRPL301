@@ -18,6 +18,9 @@ class AppRoutes {
   static String tripGenerate(int tripsId) => '/trips/$tripsId/generate';
   static String trip(int tripsId) => '/trips/$tripsId';
 
+  /// The itinerary opened on one of its days.
+  static String tripDay(int tripsId, int dayNumber) => '/trips/$tripsId?day=$dayNumber';
+
   /// F011: change the trip's step-1 data (title, dates, hours, budget).
   static String tripEdit(int tripsId) => '/trips/$tripsId/edit';
   static String liveMap(int tripsId, int dayNumber) =>

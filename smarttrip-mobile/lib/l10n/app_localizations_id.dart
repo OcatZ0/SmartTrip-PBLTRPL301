@@ -1324,6 +1324,22 @@ class AppLocalizationsId extends AppLocalizations {
   String get liveMapStop => 'Hentikan';
 
   @override
+  String get liveMapDayDoneTitle => 'Perjalanan hari ini selesai!';
+
+  @override
+  String liveMapDayDoneBody(int total, int day) {
+    return '$total tempat di Hari $day sudah kamu kunjungi.';
+  }
+
+  @override
+  String liveMapDayDoneNext(int day) {
+    return 'Lihat Hari $day';
+  }
+
+  @override
+  String get liveMapDayDoneTrips => 'Kembali ke Trip Saya';
+
+  @override
   String get dayPointPinOnMap => 'Pin di peta';
 
   @override

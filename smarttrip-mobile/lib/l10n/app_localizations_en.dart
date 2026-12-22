@@ -1351,6 +1351,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get liveMapStop => 'Stop';
 
   @override
+  String get liveMapDayDoneTitle => 'Today\'s trip is done!';
+
+  @override
+  String liveMapDayDoneBody(int total, int day) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'You visited all $total stops on Day $day.',
+      one: 'You visited the only stop on Day $day.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String liveMapDayDoneNext(int day) {
+    return 'See Day $day';
+  }
+
+  @override
+  String get liveMapDayDoneTrips => 'Back to My Trips';
+
+  @override
   String get dayPointPinOnMap => 'Pin on the map';
 
   @override

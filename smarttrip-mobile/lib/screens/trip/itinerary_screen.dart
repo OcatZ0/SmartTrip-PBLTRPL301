@@ -42,9 +42,12 @@ const _rainText = Color(0xFF8A4B00);
 /// picker, that day's weather and notices, and the stops on a timeline that
 /// starts at the hotel. The bottom bar opens the live map of the day.
 class ItineraryScreen extends ConsumerStatefulWidget {
-  const ItineraryScreen({super.key, required this.tripsId, this.readOnly = false});
+  const ItineraryScreen({super.key, required this.tripsId, this.initialDay = 1, this.readOnly = false});
 
   final int tripsId;
+
+  /// The day shown first.
+  final int initialDay;
 
   /// F016: a viewer reads someone else's trip. Nothing that changes the trip
   /// is shown (swap, day points, generate, invite, live map with visits,
@@ -56,7 +59,7 @@ class ItineraryScreen extends ConsumerStatefulWidget {
 }
 
 class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
-  int _selectedDayNumber = 1;
+  late int _selectedDayNumber = widget.initialDay;
   // 1 when the day after was picked, -1 for the day before: the slide side.
   int _dayStep = 0;
 
@@ -240,12 +243,20 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
     }
   }
 
+  /// Right after generating there is no screen below this one: back opens
+  /// Trip Saya, where the trip now is.
   void _leave() {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go(AppRoutes.catalog);
+      context.go(AppRoutes.trips);
     }
+  }
+
+  /// The map answers with the next day once this one is done.
+  Future<void> _openMap(Trip trip, ItineraryDay day) async {
+    final nextDay = await context.push<int>(AppRoutes.liveMap(trip.tripsId, day.dayNumber));
+    if (nextDay != null && mounted) _selectDay(nextDay);
   }
 
   /// UC-018: the PDF is built on the device from the loaded trip, then handed
@@ -309,7 +320,7 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
     final trip = tripState.valueOrNull;
     final day = trip == null || trip.days.isEmpty ? null : _selectedDay(trip);
 
-    return Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: AppColors.surface,
       appBar: ScreenHeader(
         subtitle: l10n.itineraryHeader,
@@ -332,7 +343,7 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
                 trailingIcon: Icons.map_outlined,
                 onPressed: day.items.isEmpty
                     ? null
-                    : () => context.push(AppRoutes.liveMap(trip.tripsId, day.dayNumber)),
+                    : () => _openMap(trip, day),
               ),
             ),
       body: tripState.when(
@@ -343,6 +354,15 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
         ),
         data: (trip) => _buildTrip(trip, l10n),
       ),
+    );
+
+    // The phone's back button does what the arrow does, instead of closing the app.
+    return PopScope(
+      canPop: !(ModalRoute.of(context)?.isFirst ?? false),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _leave();
+      },
+      child: scaffold,
     );
   }
 

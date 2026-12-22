@@ -433,6 +433,13 @@ class _Footer extends StatelessWidget {
 
   final TripModel trip;
 
+  /// The live map answers with the next day once its day is done.
+  Future<void> _open(BuildContext context, String route) async {
+    final router = GoRouter.of(context);
+    final nextDay = await router.push<int>(route);
+    if (nextDay != null) router.push(AppRoutes.tripDay(trip.id, nextDay));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -489,7 +496,7 @@ class _Footer extends StatelessWidget {
           shape: const StadiumBorder(),
           child: InkWell(
             customBorder: const StadiumBorder(),
-            onTap: () => context.push(route),
+            onTap: () => _open(context, route),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
               child: Row(

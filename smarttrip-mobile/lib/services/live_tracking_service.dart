@@ -59,6 +59,9 @@ class LiveTrackingService {
   /// again, otherwise standing at the spot would re-mark them immediately.
   final _manuallyUnmarked = <int>{};
 
+  /// Stops of the tracked day not visited yet; GPS stops with the last one.
+  final _openStops = <int>{};
+
   GeofenceService? _service;
   AppLocalizations? _l10n;
   int? _tripsId;
@@ -106,6 +109,7 @@ class LiveTrackingService {
     _tripsId = trip.tripsId;
     _itineraryDaysId = day.itineraryDaysId;
     _manuallyUnmarked.clear();
+    _keepOpenStops(day);
 
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString(_activeDayKey, '${trip.tripsId}:${day.itineraryDaysId}');
@@ -160,8 +164,15 @@ class LiveTrackingService {
     if (service == null || day.itineraryDaysId != _itineraryDaysId) return;
 
     if (unmarkedItemId != null) _manuallyUnmarked.add(unmarkedItemId);
+    _keepOpenStops(day);
     service.clearGeofenceList();
     service.addGeofenceList(_geofencesFor(day));
+  }
+
+  void _keepOpenStops(ItineraryDay day) {
+    _openStops
+      ..clear()
+      ..addAll([for (final item in day.items) if (!item.isVisited) item.itineraryItemsId]);
   }
 
   /// After a swap or regenerate of [trip]: fences the tracked day's new
@@ -229,7 +240,13 @@ class LiveTrackingService {
       itineraryItemsId: item.itineraryItemsId,
       visitedAt: change is VisitSynced ? change.visitedAt : DateTime.now(),
     ));
-    if (change is VisitQueued) _scheduleRetry();
+    _openStops.remove(item.itineraryItemsId);
+    if (_openStops.isEmpty) {
+      // The day is done, also with the map closed. A mark still queued is sent when the trip is next opened.
+      await stop(forgetActiveDay: true);
+    } else if (change is VisitQueued) {
+      _scheduleRetry();
+    }
   }
 
   void _scheduleRetry() {

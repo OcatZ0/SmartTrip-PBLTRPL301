@@ -78,6 +78,10 @@ class User extends Authenticatable
         'default_weight_jarak',
         'default_weight_anggaran',
         'default_weight_rating',
+        'default_rating_kategori',
+        'default_rating_jarak',
+        'default_rating_anggaran',
+        'default_rating_rating',
     ];
 
     /**
@@ -164,6 +168,10 @@ class User extends Authenticatable
             'default_weight_jarak' => 'decimal:3',
             'default_weight_anggaran' => 'decimal:3',
             'default_weight_rating' => 'decimal:3',
+            'default_rating_kategori' => 'float',
+            'default_rating_jarak' => 'float',
+            'default_rating_anggaran' => 'float',
+            'default_rating_rating' => 'float',
         ];
     }
 

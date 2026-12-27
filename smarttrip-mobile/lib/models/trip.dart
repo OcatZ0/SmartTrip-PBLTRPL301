@@ -96,7 +96,7 @@ class TripSummary {
 
 /// Profile defaults (`GET /api/profile/preferences`) used to pre-fill step 3.
 class PreferenceDefaults {
-  const PreferenceDefaults({required this.categoryIds, required this.weights});
+  const PreferenceDefaults({required this.categoryIds, required this.weights, this.savedRatings});
 
   factory PreferenceDefaults.fromJson(Map<String, dynamic> json) {
     final categories = (json['categories'] as List? ?? const [])
@@ -110,9 +110,17 @@ class PreferenceDefaults {
       _toDouble(json['default_weight_rating']),
     ];
 
+    final savedRatings = [
+      _toDouble(json['default_rating_kategori']),
+      _toDouble(json['default_rating_jarak']),
+      _toDouble(json['default_rating_anggaran']),
+      _toDouble(json['default_rating_rating']),
+    ];
+
     return PreferenceDefaults(
       categoryIds: categories,
       weights: weights.contains(null) ? null : weights.cast<double>(),
+      savedRatings: savedRatings.contains(null) ? null : savedRatings.cast<double>(),
     );
   }
 
@@ -122,11 +130,17 @@ class PreferenceDefaults {
   /// or null when the profile has none yet.
   final List<double>? weights;
 
-  /// [weights] scaled back to the 0-10 sliders around an average of 5, so the
-  /// equal weights of the onboarding defaults read 5/10 ("Sedang") again
-  /// instead of all 10 ("Sangat Prioritas"); the server keeps only the
-  /// normalized weights, so this is the closest to what was picked.
+  /// The four 0-10 sliders as they were last saved, or null for a profile
+  /// saved before the server kept them.
+  final List<double>? savedRatings;
+
+  /// The sliders to show: [savedRatings], or for an older profile [weights]
+  /// scaled back around an average of 5, so the equal weights of the
+  /// onboarding defaults read 5/10 ("Sedang") again instead of all 10.
   List<double> get ratings {
+    final saved = savedRatings;
+    if (saved != null) return [...saved];
+
     final values = weights;
     if (values == null || values.every((weight) => weight <= 0)) return [5, 5, 5, 5];
 

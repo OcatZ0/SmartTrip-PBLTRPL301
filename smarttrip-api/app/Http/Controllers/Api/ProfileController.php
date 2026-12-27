@@ -20,7 +20,7 @@ use Knuckles\Scribe\Attributes\Group;
 #[Group('Profil', 'Data akun dan preferensi default untuk trip baru.')]
 class ProfileController extends Controller
 {
-    #[Endpoint('Lihat preferensi', 'Minat dan bobot kriteria default untuk trip baru.')]
+    #[Endpoint('Lihat preferensi', 'Minat, bobot kriteria dan rating slider 0-10 default untuk trip baru.')]
     public function show(Request $request)
     {
         $user = $request->user()->load('defaultInterestCategories');
@@ -46,11 +46,17 @@ class ProfileController extends Controller
         ]))
             ->mapWithKeys(fn ($weight, $criterion) => ["default_weight_{$criterion}" => $weight])->all();
 
+        // The weights keep only the ratio, so the sliders are stored as picked too, for the profile to show again.
+        $ratings = [
+            'default_rating_kategori' => $data['rating_kategori'], 'default_rating_jarak' => $data['rating_jarak'],
+            'default_rating_anggaran' => $data['rating_anggaran'], 'default_rating_rating' => $data['rating_rating'],
+        ];
+
         $user = $request->user();
 
-        DB::transaction(function () use ($user, $data, $weights) {
+        DB::transaction(function () use ($user, $data, $weights, $ratings) {
             $user->defaultInterestCategories()->sync($data['category_ids']);
-            $user->update($weights);
+            $user->update($weights + $ratings);
         });
 
         return response()->json($this->present($user->fresh('defaultInterestCategories')));
@@ -69,6 +75,10 @@ class ProfileController extends Controller
             'default_weight_jarak' => $user->default_weight_jarak !== null ? (float) $user->default_weight_jarak : null,
             'default_weight_anggaran' => $user->default_weight_anggaran !== null ? (float) $user->default_weight_anggaran : null,
             'default_weight_rating' => $user->default_weight_rating !== null ? (float) $user->default_weight_rating : null,
+            'default_rating_kategori' => $user->default_rating_kategori,
+            'default_rating_jarak' => $user->default_rating_jarak,
+            'default_rating_anggaran' => $user->default_rating_anggaran,
+            'default_rating_rating' => $user->default_rating_rating,
         ];
     }
 }

@@ -355,6 +355,8 @@ users(users_id, name, email[unique, partial WHERE deleted_at IS NULL], password?
   -- CHECK constraint revisi 2026-09-22: password IS NOT NULL OR google_id IS NOT NULL
   -- default_weight_kategori/jarak/anggaran/rating[decimal, nullable] - revisi 2026-09-22,
   -- ganti tabel EAV user_criteria_weights (4 kriteria fixed, tidak butuh bentuk EAV)
+  -- default_rating_kategori/jarak/anggaran/rating[decimal, nullable] - revisi 2026-12-27, angka slider
+  -- 0-10 seperti dipilih, karena bobot hanya menyimpan perbandingannya
   -- google_id is Google's own external ID, not a reference to our users_id, so it kept its name
   -- email_verified_at ditambahkan 2026-10-02 (ditemukan dari kode, belum pernah didokumentasikan) -
   -- diisi oleh alur verifikasi registrasi di bawah, atau langsung oleh Google Sign-In (identitas sudah

@@ -34,8 +34,9 @@ Role `admin` tidak bisa membaca tabel `trips` secara langsung; kode admin membac
 
 Hak pada tabel `users` diberikan per kolom:
 
-- `wisatawan` hanya boleh UPDATE `name`, `password`, `email_verified_at`, `google_id`, dan keempat
-  `default_weight_*`, sehingga `role` dan `email` tidak dapat diubah dari API.
+- `wisatawan` hanya boleh UPDATE `name`, `password`, `email_verified_at`, `google_id`, keempat
+  `default_weight_*`, dan keempat `default_rating_*` (migration-nya memberi GRANT sendiri), sehingga
+  `role` dan `email` tidak dapat diubah dari API.
 - `admin` boleh SELECT semua kolom kecuali `google_id`. Karena `select *` ditolak, model `User`
   membaca kolom satu per satu di koneksi admin (`User::ADMIN_COLUMNS`).
 - `admin` tidak punya DELETE pada `places` dan `categories`; keduanya memakai soft delete.

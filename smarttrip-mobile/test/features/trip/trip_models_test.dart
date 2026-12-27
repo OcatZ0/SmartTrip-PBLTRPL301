@@ -130,4 +130,19 @@ void main() {
     // One criterion only: capped at 10.
     expect(weights(['1.000', '0.000', '0.000', '0.000']).ratings, [10, 0, 0, 0]);
   });
+
+  test('saved slider ratings come back as picked, whatever their average', () {
+    final defaults = PreferenceDefaults.fromJson({
+      'default_weight_kategori': '0.308',
+      'default_weight_jarak': '0.346',
+      'default_weight_anggaran': '0.077',
+      'default_weight_rating': '0.269',
+      'default_rating_kategori': 8,
+      'default_rating_jarak': 9,
+      'default_rating_anggaran': 2,
+      'default_rating_rating': 7,
+    });
+
+    expect(defaults.ratings, [8, 9, 2, 7]);
+  });
 }

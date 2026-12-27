@@ -55,6 +55,34 @@ class ProfilePreferencesTest extends TestCase
         $this->assertCount(2, $user->defaultInterestCategories);
     }
 
+    public function test_the_picked_slider_ratings_come_back_as_they_were_saved(): void
+    {
+        $user = User::factory()->create();
+        $beach = Category::create(['name_id' => 'Pantai', 'name_en' => 'Beach', 'slug' => 'pantai']);
+
+        $this->withHeaders($this->authHeader($user))->getJson('/api/profile/preferences')
+            ->assertJsonPath('default_rating_kategori', null);
+
+        // 8, 9, 2, 7 and 10, 10, 2, 10 share no average of 5, so the weights alone cannot give them back.
+        foreach ([[8, 9, 2, 7], [10, 10, 2, 10]] as [$kategori, $jarak, $anggaran, $rating]) {
+            $this->withHeaders($this->authHeader($user))->putJson('/api/profile/preferences', [
+                'category_ids' => [$beach->categories_id],
+                'rating_kategori' => $kategori, 'rating_jarak' => $jarak,
+                'rating_anggaran' => $anggaran, 'rating_rating' => $rating,
+            ])->assertOk();
+
+            $response = $this->withHeaders($this->authHeader($user))->getJson('/api/profile/preferences');
+
+            $this->assertEquals(
+                [$kategori, $jarak, $anggaran, $rating],
+                [
+                    $response->json('default_rating_kategori'), $response->json('default_rating_jarak'),
+                    $response->json('default_rating_anggaran'), $response->json('default_rating_rating'),
+                ],
+            );
+        }
+    }
+
     public function test_updating_preferences_replaces_the_previous_categories(): void
     {
         $user = User::factory()->create();

@@ -2,12 +2,14 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:smarttrip_mobile/core/notifications/local_notification_service.dart';
 import 'package:smarttrip_mobile/core/theme/app_theme.dart';
 import 'package:smarttrip_mobile/l10n/app_localizations.dart';
 import 'package:smarttrip_mobile/models/trip.dart';
 import 'package:smarttrip_mobile/models/weather.dart';
 import 'package:smarttrip_mobile/screens/trip/itinerary_screen.dart';
+import 'package:smarttrip_mobile/services/polyline_codec.dart';
 import 'package:smarttrip_mobile/services/trip_service.dart';
 import 'package:smarttrip_mobile/services/weather_service.dart';
 
@@ -132,6 +134,24 @@ void main() {
     expect(notifications.days.single.at, DateTime(2026, 10, 20, 8, 30));
     expect(notifications.days.single.title, 'Trip Batam: hari ke-1');
     expect(notifications.days.single.body, '2 tempat menunggu hari ini, mulai dari Rumah Saudara pukul 09:00.');
+  });
+
+  testWidgets('the distance from the previous stop follows the road, as the PDF does', (tester) async {
+    await _openItinerary(tester, null);
+    final km = NumberFormat('0.0', 'id');
+    final straight = haversineKm(1.1302, 104.0302, 1.05, 104.1);
+    // No route saved for the leg: the straight line with the PDF's detour factor.
+    expect(find.text('± ${km.format(straight * 1.35)} km dari tempat sebelumnya'), findsOneWidget);
+
+    // Google's polyline sample: (38.5, -120.2) -> (40.7, -120.95) -> (43.252, -126.453).
+    final json = tripJson();
+    (json['days'] as List)[1]['items'][0]['polyline_to_here'] = r'_p~iF~ps|U_ulLnnqC_mqNvxq`@';
+    final container = ProviderScope.containerOf(tester.element(find.byType(ItineraryScreen)));
+    (container.read(tripDetailProvider(5).notifier) as _FixedTrip).replace(Trip.fromJson(json));
+    await tester.pumpAndSettle();
+
+    final road = haversineKm(38.5, -120.2, 40.7, -120.95) + haversineKm(40.7, -120.95, 43.252, -126.453);
+    expect(find.text('± ${km.format(road)} km dari tempat sebelumnya'), findsOneWidget);
   });
 
   testWidgets('a dry day shows the forecast without a warning', (tester) async {

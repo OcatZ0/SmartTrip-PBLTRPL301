@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:printing/printing.dart';
 
 import '../../core/error/trip_error_message.dart';
@@ -15,7 +16,6 @@ import '../../models/weather.dart';
 import '../../services/itinerary_pdf_assets.dart';
 import '../../services/itinerary_pdf_plan.dart';
 import '../../services/itinerary_pdf_service.dart';
-import '../../services/polyline_codec.dart';
 import '../../services/live_tracking_service.dart';
 import '../../services/trip_service.dart';
 import '../../services/weather_service.dart';
@@ -906,8 +906,9 @@ class _Timeline extends StatelessWidget {
 
       String? distance;
       if (previous != null && place != null) {
-        final km = haversineKm(previous.lat, previous.lng, place.lat, place.lng);
-        distance = l10n.itineraryDistance(km.toStringAsFixed(1));
+        // The leg the PDF prints, so the two never show different distances.
+        final leg = PlannedLeg.between(LatLng(previous.lat, previous.lng), LatLng(place.lat, place.lng), item.polylineToHere);
+        distance = l10n.itineraryDistance(NumberFormat('0.0', l10n.localeName).format(leg.km));
       }
 
       children.add(

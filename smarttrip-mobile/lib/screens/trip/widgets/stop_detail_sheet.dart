@@ -9,6 +9,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/trip.dart';
+import '../../../services/itinerary_pdf_plan.dart';
 import '../../../widgets/place_photo.dart';
 import '../../place_review/review_sheet.dart';
 import '../../catalog/place_detail_screen.dart' show placeDetailProvider, userPositionProvider;
@@ -62,12 +63,8 @@ class StopDetailSheet extends ConsumerWidget {
         final meters = const Distance().as(LengthUnit.Meter, here, LatLng(place.lat, place.lng));
         distance = l10n.stopSheetFromYou(km.format(meters / 1000));
       } else if (previous != null) {
-        final meters = const Distance().as(
-          LengthUnit.Meter,
-          LatLng(previous.lat, previous.lng),
-          LatLng(place.lat, place.lng),
-        );
-        distance = l10n.itineraryDistance(km.format(meters / 1000));
+        final leg = PlannedLeg.between(LatLng(previous.lat, previous.lng), LatLng(place.lat, place.lng), item.polylineToHere);
+        distance = l10n.itineraryDistance(km.format(leg.km));
       }
     }
 

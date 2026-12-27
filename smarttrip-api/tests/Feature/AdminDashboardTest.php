@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\DiscoveryRun;
 use App\Models\Place;
 use App\Models\PlaceCandidate;
 use App\Models\PlaceReview;
@@ -92,6 +93,19 @@ class AdminDashboardTest extends TestCase
         $response->assertSeeInOrder(['Kandidat menunggu', '1', 'Perlu direview']);
         $response->assertSeeInOrder(['Kandidat baru', 'Kandidat Pending', 'Nongsa · dari Geoapify', 'Kuliner', 'Review']);
         $response->assertDontSee('Kandidat Ditolak');
+    }
+
+    public function test_a_discovery_run_that_found_nothing_new_still_counts_as_the_last_discovery(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $candidate = PlaceCandidate::create(['external_place_id' => 'osm:n1', 'name' => 'A', 'type' => 'attraction', 'lat' => 1.1, 'lng' => 104.1, 'search_area' => 'Nongsa', 'status' => 'pending']);
+        $candidate->forceFill(['created_at' => '2026-10-13 08:13:00'])->save();
+        $run = DiscoveryRun::create(['users_id' => $admin->users_id, 'status' => 'finished', 'total_steps' => 36, 'done_steps' => 36, 'inserted' => 0, 'skipped' => 370]);
+        $run->forceFill(['created_at' => '2026-10-15 16:48:00'])->save();
+
+        $response = $this->actingAs($admin)->get('/admin/dashboard');
+
+        $response->assertSee('Discovery terakhir 15 Okt 2026, 23.48 WIB');
     }
 
     public function test_it_shows_the_last_discovery_timestamp_from_the_newest_candidate(): void

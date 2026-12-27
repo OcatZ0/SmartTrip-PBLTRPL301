@@ -35,7 +35,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.listen(sessionControllerProvider, (_, __) => refreshListenable.refresh());
   ref.listen(splashFinishedProvider, (_, __) => refreshListenable.refresh());
 
-  return GoRouter(
+  final router = GoRouter(
     initialLocation: AppRoutes.splash,
     refreshListenable: refreshListenable,
     redirect: (context, state) {
@@ -220,6 +220,23 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+
+  // A page opened with push() (the profile from Home, or the login a guest
+  // gets there instead) is outside the redirect above, so a session that
+  // ends or starts on it is moved on from here.
+  ref.listen(sessionControllerProvider, (_, session) {
+    final top = router.routerDelegate.currentConfiguration.last;
+    if (session.isLoading || session.hasError || top is! ImperativeRouteMatch) return;
+
+    final location = top.matchedLocation;
+    if (session.valueOrNull == null) {
+      if (!AppRoutes.isPublic(location)) router.go(AppRoutes.login);
+    } else if (AppRoutes.guestOnlyPaths.contains(location)) {
+      router.go(AppRoutes.catalog);
+    }
+  });
+
+  return router;
 });
 
 int _tripsId(GoRouterState state) =>

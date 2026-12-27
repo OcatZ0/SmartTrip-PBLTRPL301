@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\DiscoveryRun;
 use App\Models\Place;
 use App\Models\PlaceCandidate;
 use App\Models\PlaceReview;
@@ -42,7 +43,8 @@ class DashboardController extends Controller
             'pendingCandidates' => PlaceCandidate::where('status', 'pending')->count(),
             // max() adalah query agregat mentah - tidak lewat hydration
             // model, jadi hasilnya string biasa dari DB, bukan Carbon.
-            'lastDiscoveryAt' => self::toCarbon(PlaceCandidate::max('created_at')),
+            // A run that finds nothing new adds no candidate, so the newest run counts too; candidates cover the CLI command.
+            'lastDiscoveryAt' => self::toCarbon(max(PlaceCandidate::max('created_at'), DiscoveryRun::max('created_at'))),
             // Newest place promoted from a candidate (approve also runs the Gemini enrichment).
             'lastApprovedAt' => self::toCarbon(Place::whereIn('source', ['google', 'geoapify'])->max('created_at')),
             'mostWishlistedPlaces' => Place::whereHas('wishlistedIn')

@@ -29,6 +29,8 @@ class _InviteViewerSheetState extends ConsumerState<InviteViewerSheet> {
   String? _loadError;
   String? _emailError;
   String? _inviteToken;
+  // Shown inside the sheet: a snackbar opens on the page behind it, where the sheet covers it.
+  String? _notice;
   bool _busy = false;
 
   TripService get _trips => ref.read(tripServiceProvider);
@@ -54,16 +56,16 @@ class _InviteViewerSheetState extends ConsumerState<InviteViewerSheet> {
     }
   }
 
-  /// Runs one API call with the buttons disabled; errors go to a snackbar.
+  /// Runs one API call with the buttons disabled; errors go to [_notice].
   Future<void> _run(Future<void> Function() action) async {
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _notice = null;
+    });
     try {
       await action();
     } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(tripErrorMessage(error, AppLocalizations.of(context)))));
-      }
+      if (mounted) setState(() => _notice = tripErrorMessage(error, AppLocalizations.of(context)));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -77,16 +79,17 @@ class _InviteViewerSheetState extends ConsumerState<InviteViewerSheet> {
     }
     setState(() {
       _emailError = null;
+      _notice = null;
       _busy = true;
     });
     try {
       final token = await _trips.inviteViewer(widget.tripsId, email);
       if (!mounted) return;
-      setState(() => _inviteToken = token);
+      setState(() {
+        _inviteToken = token;
+        _notice = AppLocalizations.of(context).inviteSent(email);
+      });
       _emailCtrl.clear();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context).inviteSent(email))),
-      );
     } on ValidationFailure catch (failure) {
       if (mounted) setState(() => _emailError = failure.firstError('email') ?? failure.message);
     } catch (error) {
@@ -109,17 +112,15 @@ class _InviteViewerSheetState extends ConsumerState<InviteViewerSheet> {
   Future<void> _disableLink() => _run(() async {
         await _trips.disableViewerInviteLink(widget.tripsId);
         if (!mounted) return;
-        setState(() => _inviteToken = null);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).inviteLinkDisabled)),
-        );
+        setState(() {
+          _inviteToken = null;
+          _notice = AppLocalizations.of(context).inviteLinkDisabled;
+        });
       });
 
   Future<void> _copyLink(String link) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final copied = AppLocalizations.of(context).inviteLinkCopied;
     await Clipboard.setData(ClipboardData(text: link));
-    messenger.showSnackBar(SnackBar(content: Text(copied)));
+    if (mounted) setState(() => _notice = AppLocalizations.of(context).inviteLinkCopied);
   }
 
   @override
@@ -158,6 +159,13 @@ class _InviteViewerSheetState extends ConsumerState<InviteViewerSheet> {
             ),
             const SizedBox(height: 12),
             PrimaryButton(label: l10n.inviteSend, isLoading: _busy, onPressed: _busy ? null : _invite),
+            if (_notice != null) ...[
+              const SizedBox(height: 12),
+              Semantics(
+                liveRegion: true,
+                child: Text(_notice!, style: appText(13, FontWeight.w600, AppColors.inkSoft, height: 18)),
+              ),
+            ],
             const SizedBox(height: 20),
             Text(l10n.inviteLinkTitle, style: appText(14, FontWeight.w800, AppColors.ink)),
             const SizedBox(height: 4),

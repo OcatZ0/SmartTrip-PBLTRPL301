@@ -133,4 +133,35 @@ void main() {
     expect(find.text('Minat kamu'), findsNothing);
     expect(find.text('Masuk'), findsWidgets);
   });
+
+  testWidgets('Keluar also leaves a profile opened on top of the catalog', (tester) async {
+    await _openProfile(tester);
+    final router = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first)).read(routerProvider);
+    // The Home tab opens the profile with push(), which the router redirect does not watch.
+    router.go(AppRoutes.catalog);
+    await tester.pumpAndSettle();
+    router.push(AppRoutes.profile);
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Keluar'));
+    await tester.tap(find.text('Keluar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Keluar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Minat kamu'), findsNothing);
+    expect(find.text('Masuk'), findsWidgets);
+
+    // A guest who taps Profil on Home gets the login pushed the same way; logging in has to leave it.
+    router.go(AppRoutes.catalog);
+    await tester.pumpAndSettle();
+    router.push(AppRoutes.profile);
+    await tester.pumpAndSettle();
+    expect(find.text('Selamat Datang Kembali'), findsOneWidget);
+
+    ProviderScope.containerOf(tester.element(find.byType(Scaffold).first)).read(sessionControllerProvider.notifier).state =
+        const AsyncData<AuthUser?>(testUser);
+    await tester.pumpAndSettle();
+    expect(find.text('Selamat Datang Kembali'), findsNothing);
+  });
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smarttrip_mobile/core/error/api_failure.dart';
@@ -79,7 +80,11 @@ void main() {
     expect(trips.invited, ['sari@mail.com']);
     expect(find.text('Sari'), findsNothing);
     expect(find.textContaining('/undangan/tok123'), findsOneWidget);
-    expect(find.textContaining('Undangan dikirim ke sari@mail.com'), findsOneWidget);
+    // Inside the sheet: a snackbar would show on the page behind it, where the sheet covers it.
+    expect(
+      find.descendant(of: find.byType(InviteViewerSheet), matching: find.textContaining('Undangan dikirim ke sari@mail.com')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('follows the app language', (tester) async {
@@ -127,6 +132,16 @@ void main() {
     await tester.tap(find.text('Buat tautan undangan'));
     await tester.pumpAndSettle();
     expect(find.textContaining('/undangan/tok123'), findsOneWidget);
+
+    // The test binding has no clipboard, so the copy call would never return.
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (_) async => null);
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await tester.tap(find.byTooltip('Salin tautan'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: find.byType(InviteViewerSheet), matching: find.text('Tautan undangan disalin')),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('Matikan tautan'));
     await tester.pumpAndSettle();

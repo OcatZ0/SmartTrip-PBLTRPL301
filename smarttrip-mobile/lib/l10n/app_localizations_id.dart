@@ -767,6 +767,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get liveMapTrackingActive => 'Tracking aktif';
 
   @override
+  String get liveMapLocating => 'Mencari lokasi...';
+
+  @override
   String get liveMapTrackingOff => 'Tracking belum aktif';
 
   @override
@@ -1132,6 +1135,14 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get swapTopPick => 'Rekomendasi Utama';
+
+  @override
+  String get swapAlreadyInTrip => 'Sudah ada di trip ini';
+
+  @override
+  String swapRainNoIndoor(String name) {
+    return 'Hari ini diprediksi hujan, tetapi belum ada tempat dalam ruangan yang cocok untuk mengganti $name.';
+  }
 
   @override
   String get swapSummaryLabel => 'Ganti:';
@@ -1638,6 +1649,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get savedTripsEmptyBody => 'Trip pertamamu tinggal 1 tap lagi!';
 
   @override
+  String get savedTripsEmptyOtherBody =>
+      'Trip dengan status ini akan tampil di sini.';
+
+  @override
   String savedTripsTabSemantics(String label, int count) {
     return '$label, $count trip';
   }
@@ -1813,6 +1828,19 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get inviteRevoke => 'Cabut akses';
+
+  @override
+  String inviteRevokeTitle(String name) {
+    return 'Cabut akses $name?';
+  }
+
+  @override
+  String inviteRevokeBody(String name) {
+    return '$name tidak bisa lagi melihat itinerary ini. Kamu bisa mengundangnya lagi kapan saja.';
+  }
+
+  @override
+  String get inviteRevokeConfirm => 'Cabut Akses';
 
   @override
   String get reviewRating5 => 'Luar biasa';

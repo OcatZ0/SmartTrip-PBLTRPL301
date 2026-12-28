@@ -19,7 +19,8 @@
         'description_id': { label: 'Deskripsi Lengkap', icon: 'bi-card-text', isLong: true },
         'lat': { label: 'Titik Koordinat (Garis Lintang)', icon: 'bi-geo' },
         'lng': { label: 'Titik Koordinat (Garis Bujur)', icon: 'bi-geo' },
-        'photo_url': { label: 'URL Foto Sampul', icon: 'bi-image' }
+        'photo_url': { label: 'URL Foto Sampul', icon: 'bi-image' },
+        'opening_hours': { label: 'Jam Buka', icon: 'bi-clock', isLong: true }
     };
 
     const IGNORED_KEYS = ['category_tags_reviewed', 'updated_at', 'created_at', 'id', 'places_id', 'categories_id'];

@@ -791,6 +791,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get liveMapTrackingActive => 'Tracking on';
 
   @override
+  String get liveMapLocating => 'Finding your location...';
+
+  @override
   String get liveMapTrackingOff => 'Tracking off';
 
   @override
@@ -1162,6 +1165,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get swapTopPick => 'Top pick';
+
+  @override
+  String get swapAlreadyInTrip => 'Already in this trip';
+
+  @override
+  String swapRainNoIndoor(String name) {
+    return 'Rain is forecast that day, but no indoor place fits as a replacement for $name yet.';
+  }
 
   @override
   String get swapSummaryLabel => 'Swap:';
@@ -1670,6 +1681,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get savedTripsEmptyBody => 'Your first trip is one tap away!';
 
   @override
+  String get savedTripsEmptyOtherBody =>
+      'Trips with this status will show up here.';
+
+  @override
   String savedTripsTabSemantics(String label, int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1862,6 +1877,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inviteRevoke => 'Remove access';
+
+  @override
+  String inviteRevokeTitle(String name) {
+    return 'Remove $name\'s access?';
+  }
+
+  @override
+  String inviteRevokeBody(String name) {
+    return '$name will no longer see this itinerary. You can invite them again anytime.';
+  }
+
+  @override
+  String get inviteRevokeConfirm => 'Remove Access';
 
   @override
   String get reviewRating5 => 'Amazing';

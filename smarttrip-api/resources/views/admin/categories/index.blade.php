@@ -549,7 +549,7 @@
     }
 
     /* ─────────────────────────────────────────────────────────────────── */
-    /* F022 AUDIT TRAIL TIMELINE STYLING                                   */
+    /* AUDIT TRAIL TIMELINE STYLING                                        */
     /* ─────────────────────────────────────────────────────────────────── */
     .audit-timeline {
         position: relative;
@@ -779,7 +779,7 @@
 @endphp
 
 @if (session('error'))
-    <div class="alert alert-danger text-white">{{ session('error') }}</div>
+    <div class="alert alert-danger">{{ session('error') }}</div>
 @endif
     <!-- Table Card -->
     <div class="categories-table-card mb-4">
@@ -853,7 +853,7 @@
                                             onclick="openEditModal(JSON.parse(this.dataset.category))">
                                         <i class="bi bi-pencil-fill" style="pointer-events: none;"></i>
                                     </button>
-                                    <button type="button" class="btn-action-history" title="Riwayat Perubahan (F022)"
+                                    <button type="button" class="btn-action-history" title="Riwayat Perubahan"
                                             onclick="openHistoryModal('{{ route('admin.categories.activities', $cat) }}', '{{ addslashes($cat->name_id) }}')">
                                         <i class="bi bi-clock-history" style="pointer-events: none;"></i>
                                     </button>
@@ -1033,7 +1033,7 @@
     </div>
 
     <!-- ─────────────────────────────────────────────────────────────────── -->
-    <!-- MODAL RIWAYAT PERUBAHAN (F022 AUDIT TRAIL)                          -->
+    <!-- MODAL RIWAYAT PERUBAHAN (AUDIT TRAIL)                               -->
     <!-- ─────────────────────────────────────────────────────────────────── -->
     <div class="modal fade" id="modalHistory" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable modal-fullscreen-sm-down">
@@ -1047,7 +1047,7 @@
                         <div>
                             <div class="d-flex align-items-center gap-2">
                                 <h5 class="modal-title fw-bold fs-5 mb-0" style="color: #0F172A;">Riwayat Perubahan Data</h5>
-                                <span class="badge" style="background: #F5F3FF; color: #7C3AED; font-weight: 700; font-size: 11px; border: 1px solid #DDD6FE; border-radius: 6px;">F022 Audit Trail</span>
+                                <span class="badge" style="background: #F5F3FF; color: #7C3AED; font-weight: 700; font-size: 11px; border: 1px solid #DDD6FE; border-radius: 6px;">Audit Trail</span>
                             </div>
                             <p class="mb-0 text-muted" style="font-size: 12.5px; margin-top: 2px;">
                                 Kategori: <strong id="historyModalSubject" style="color: #1E293B;">-</strong> • Rekam jejak seluruh penyesuaian kurator

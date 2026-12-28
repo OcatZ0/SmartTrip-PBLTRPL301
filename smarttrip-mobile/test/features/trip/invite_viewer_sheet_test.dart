@@ -120,6 +120,16 @@ void main() {
 
     await tester.tap(find.byTooltip('Cabut akses'));
     await tester.pumpAndSettle();
+    expect(find.text('Cabut akses Budi?'), findsOneWidget);
+    await tester.tap(find.text('Batal'));
+    await tester.pumpAndSettle();
+    expect(trips.removed, isEmpty);
+    expect(find.text('Budi'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Cabut akses'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cabut Akses'));
+    await tester.pumpAndSettle();
 
     expect(trips.removed, [2]);
     expect(find.text('Budi'), findsNothing);

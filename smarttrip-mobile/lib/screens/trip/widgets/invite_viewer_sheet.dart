@@ -99,10 +99,29 @@ class _InviteViewerSheetState extends ConsumerState<InviteViewerSheet> {
     }
   }
 
-  Future<void> _remove(TripViewer viewer) => _run(() async {
-        await _trips.removeViewer(widget.tripsId, viewer.usersId);
-        if (mounted) setState(() => _viewers = _viewers?.where((v) => v.usersId != viewer.usersId).toList());
-      });
+  Future<void> _remove(TripViewer viewer) async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.inviteRevokeTitle(viewer.name)),
+        content: Text(l10n.inviteRevokeBody(viewer.name)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(l10n.actionCancel)),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.inviteRevokeConfirm, style: TextStyle(color: Theme.of(dialogContext).colorScheme.error)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    await _run(() async {
+      await _trips.removeViewer(widget.tripsId, viewer.usersId);
+      if (mounted) setState(() => _viewers = _viewers?.where((v) => v.usersId != viewer.usersId).toList());
+    });
+  }
 
   Future<void> _createLink() => _run(() async {
         final token = await _trips.createViewerInviteLink(widget.tripsId);

@@ -68,7 +68,61 @@ class AdminActivityLogTest extends TestCase
         $response->assertSee('Belum ada riwayat perubahan');
     }
 
+    public function test_the_place_history_gives_opening_hours_as_text(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $place = Place::create([
+            'name' => 'Pantai Melur', 'type' => 'attraction', 'lat' => 1.15, 'lng' => 104.05,
+            'address' => 'Nongsa, Batam', 'source' => 'manual',
+        ]);
+
+        $this->actingAs($admin)->put("/admin/places/{$place->places_id}", [
+            'opening_hours_changed' => 1,
+            'opening_hours' => ['mon' => ['state' => 'open', 'open' => '09:00', 'close' => '17:00'], 'sun' => ['state' => 'closed']],
+        ])->assertRedirect();
+
+        $updated = collect($this->actingAs($admin)->getJson("/admin/places/{$place->places_id}/activities")->json('activities'))
+            ->firstWhere('event', 'updated');
+
+        $this->assertIsString($updated['attributes']['opening_hours']);
+        $this->assertStringContainsString('Senin: 09.00', $updated['attributes']['opening_hours']);
+        $this->assertStringContainsString('Minggu: Tutup', $updated['attributes']['opening_hours']);
+        $this->assertSame('', $updated['old']['opening_hours']);
+    }
+
+    public function test_opening_hours_errors_name_the_field_in_words(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $place = Place::create([
+            'name' => 'Pantai Melur', 'type' => 'attraction', 'lat' => 1.15, 'lng' => 104.05,
+            'address' => 'Nongsa, Batam', 'source' => 'manual',
+        ]);
+
+        $response = $this->actingAs($admin)->put("/admin/places/{$place->places_id}", [
+            'opening_hours_changed' => 1,
+            'opening_hours' => ['mon' => ['state' => 'open', 'open' => '09:00', 'close' => '09:00']],
+        ]);
+
+        $message = implode(' ', $response->getSession()->get('errors')->all());
+        $this->assertStringNotContainsString('opening_hours', $message);
+        $this->assertStringContainsString('jam tutup', $message);
+        $this->assertStringContainsString('jam buka', $message);
+    }
+
     // --- categories ---
+
+    public function test_the_category_page_shows_no_requirement_code_and_a_readable_error(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        Category::create(['name_id' => 'Pantai', 'name_en' => 'Beach', 'slug' => 'pantai']);
+
+        $response = $this->actingAs($admin)->withSession(['error' => 'Kategori masih dipakai.'])->get('/admin/categories');
+
+        $response->assertOk();
+        $response->assertSee('Kategori masih dipakai.');
+        $response->assertDontSee('alert-danger text-white', false);
+        $response->assertDontSee('F022');
+    }
 
     public function test_the_category_history_shows_the_creation_and_update_entries(): void
     {

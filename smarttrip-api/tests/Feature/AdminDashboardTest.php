@@ -29,6 +29,16 @@ class AdminDashboardTest extends TestCase
 
     // --- access control ---
 
+    public function test_admin_pages_are_not_kept_by_the_browser_after_logout(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $response = $this->actingAs($admin)->get('/admin/dashboard');
+
+        $response->assertOk();
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+    }
+
     public function test_a_non_admin_user_is_forbidden(): void
     {
         $user = User::factory()->create(['role' => 'user']);

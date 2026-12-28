@@ -165,6 +165,11 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
       dayNumber: dayNumber,
       previous: index > 0 ? items[index - 1].place : stopAt(day?.start),
       next: index >= 0 && index < items.length - 1 ? items[index + 1].place : stopAt(day?.end),
+      usedPlaceIds: {
+        for (final tripDay in trip?.days ?? const <ItineraryDay>[])
+          for (final other in tripDay.items)
+            if (other.itineraryItemsId != item.itineraryItemsId) ?other.place?.placesId,
+      },
     );
     final placesId = place?.placesId;
     if (place == null || placesId == null || !mounted) return;

@@ -447,7 +447,7 @@ class _LiveMapScreenState extends ConsumerState<LiveMapScreen> {
                   osmAttribution(),
                 ],
               ),
-              Positioned(left: 12, top: 12, child: _TrackingChip(isTracking: isTracking, isDone: day.isDone)),
+              Positioned(left: 12, top: 12, child: _TrackingChip(isTracking: isTracking, isLocating: isTracking && _userPosition == null, isDone: day.isDone)),
               Positioned(
                 top: 12,
                 right: 12,
@@ -493,7 +493,7 @@ class _LiveMapScreenState extends ConsumerState<LiveMapScreen> {
                           : () => _openNextDay(nextDay.dayNumber),
                     )
                   else if (isTracking)
-                    _TrackingBar(visited: visited, total: day.items.length, onStop: _stopDay)
+                    _TrackingBar(isLocating: _userPosition == null, visited: visited, total: day.items.length, onStop: _stopDay)
                   else
                     PrimaryButton(
                       label: l10n.liveMapStartDay,
@@ -570,11 +570,14 @@ class _HeaderPill extends StatelessWidget {
 }
 
 class _TrackingChip extends StatelessWidget {
-  const _TrackingChip({required this.isTracking, required this.isDone});
+  const _TrackingChip({required this.isTracking, required this.isLocating, required this.isDone});
 
   static const _activeColor = Color(0xFF16A34A);
 
   final bool isTracking;
+
+  /// Tracking was started but the device has not given a position yet.
+  final bool isLocating;
   final bool isDone;
 
   @override
@@ -595,7 +598,13 @@ class _TrackingChip extends StatelessWidget {
             width: 8,
             height: 8,
             decoration: BoxDecoration(
-              color: isTracking || isDone ? _activeColor : AppColors.inkMuted.withValues(alpha: 0.5),
+              color: isDone
+                  ? _activeColor
+                  : isLocating
+                  ? AppColors.sun400
+                  : isTracking
+                  ? _activeColor
+                  : AppColors.inkMuted.withValues(alpha: 0.5),
               shape: BoxShape.circle,
             ),
           ),
@@ -603,6 +612,8 @@ class _TrackingChip extends StatelessWidget {
           Text(
             isDone
                 ? l10n.liveMapStopVisited
+                : isLocating
+                ? l10n.liveMapLocating
                 : isTracking
                 ? l10n.liveMapTrackingActive
                 : l10n.liveMapTrackingOff,
@@ -616,8 +627,10 @@ class _TrackingChip extends StatelessWidget {
 
 /// While the day is tracked: progress through the day and the stop button.
 class _TrackingBar extends StatelessWidget {
-  const _TrackingBar({required this.visited, required this.total, required this.onStop});
+  const _TrackingBar({required this.isLocating, required this.visited, required this.total, required this.onStop});
 
+  /// See [_TrackingChip.isLocating].
+  final bool isLocating;
   final int visited;
   final int total;
   final VoidCallback onStop;
@@ -640,7 +653,7 @@ class _TrackingBar extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(l10n.liveMapTrackingActive, style: appText(14, FontWeight.w800, Colors.white)),
+                Text(isLocating ? l10n.liveMapLocating : l10n.liveMapTrackingActive, style: appText(14, FontWeight.w800, Colors.white)),
                 const SizedBox(height: 6),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(999),

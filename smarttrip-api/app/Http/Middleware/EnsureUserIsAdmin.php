@@ -19,6 +19,10 @@ class EnsureUserIsAdmin
             abort(403);
         }
 
-        return $next($request);
+        $response = $next($request);
+        // Without this the back button still shows admin pages after logout.
+        $response->headers->set('Cache-Control', 'no-store, private');
+
+        return $response;
     }
 }

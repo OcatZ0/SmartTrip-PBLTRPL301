@@ -1466,6 +1466,12 @@ abstract class AppLocalizations {
   /// **'Tracking aktif'**
   String get liveMapTrackingActive;
 
+  /// No description provided for @liveMapLocating.
+  ///
+  /// In id, this message translates to:
+  /// **'Mencari lokasi...'**
+  String get liveMapLocating;
+
   /// No description provided for @liveMapTrackingOff.
   ///
   /// In id, this message translates to:
@@ -2125,6 +2131,18 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Rekomendasi Utama'**
   String get swapTopPick;
+
+  /// No description provided for @swapAlreadyInTrip.
+  ///
+  /// In id, this message translates to:
+  /// **'Sudah ada di trip ini'**
+  String get swapAlreadyInTrip;
+
+  /// No description provided for @swapRainNoIndoor.
+  ///
+  /// In id, this message translates to:
+  /// **'Hari ini diprediksi hujan, tetapi belum ada tempat dalam ruangan yang cocok untuk mengganti {name}.'**
+  String swapRainNoIndoor(String name);
 
   /// No description provided for @swapSummaryLabel.
   ///
@@ -2936,6 +2954,12 @@ abstract class AppLocalizations {
   /// **'Trip pertamamu tinggal 1 tap lagi!'**
   String get savedTripsEmptyBody;
 
+  /// No description provided for @savedTripsEmptyOtherBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Trip dengan status ini akan tampil di sini.'**
+  String get savedTripsEmptyOtherBody;
+
   /// No description provided for @savedTripsTabSemantics.
   ///
   /// In id, this message translates to:
@@ -3247,6 +3271,24 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Cabut akses'**
   String get inviteRevoke;
+
+  /// No description provided for @inviteRevokeTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Cabut akses {name}?'**
+  String inviteRevokeTitle(String name);
+
+  /// No description provided for @inviteRevokeBody.
+  ///
+  /// In id, this message translates to:
+  /// **'{name} tidak bisa lagi melihat itinerary ini. Kamu bisa mengundangnya lagi kapan saja.'**
+  String inviteRevokeBody(String name);
+
+  /// No description provided for @inviteRevokeConfirm.
+  ///
+  /// In id, this message translates to:
+  /// **'Cabut Akses'**
+  String get inviteRevokeConfirm;
 
   /// No description provided for @reviewRating5.
   ///

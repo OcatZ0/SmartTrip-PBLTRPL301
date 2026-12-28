@@ -242,6 +242,10 @@ class PlaceController extends Controller
             'opening_hours.*.close' => ['nullable', 'date_format:H:i', 'required_if:opening_hours.*.state,open', 'different:opening_hours.*.open'],
             // "Jadikan utama" on Foto Tempat: applied with the rest of the form.
             'primary_photo_id' => ['nullable', 'integer', Rule::exists('place_photos', 'place_photos_id')->where('places_id', $place->places_id)],
+        ], [], [
+            'opening_hours.*.state' => 'status jam buka',
+            'opening_hours.*.open' => 'jam buka',
+            'opening_hours.*.close' => 'jam tutup',
         ]);
 
         // A field sent empty is cleared (cost back to "not known yet"); one not sent keeps its value.
@@ -337,10 +341,19 @@ class PlaceController extends Controller
             ->take(30)
             ->get();
 
+        // The stored hours are a nested array; the popup shows text.
+        $readable = function (array $values) {
+            if (array_key_exists('opening_hours', $values)) {
+                $values['opening_hours'] = implode('; ', OpeningHours::describe($values['opening_hours']));
+            }
+
+            return $values;
+        };
+
         return response()->json([
             'subject' => $place->name,
             'type' => 'Tempat Wisata',
-            'activities' => $activities->map(function ($act) {
+            'activities' => $activities->map(function ($act) use ($readable) {
                 return [
                     'id' => $act->id,
                     'event' => $act->event,
@@ -348,8 +361,8 @@ class PlaceController extends Controller
                     'created_at' => $act->created_at->timezone('Asia/Jakarta')->format('d M Y, H:i'),
                     'human_time' => $act->created_at->diffForHumans(),
                     // activitylog v5 keeps the diff in attribute_changes.
-                    'old' => $act->attribute_changes?->get('old') ?? [],
-                    'attributes' => $act->attribute_changes?->get('attributes') ?? [],
+                    'old' => $readable($act->attribute_changes?->get('old') ?? []),
+                    'attributes' => $readable($act->attribute_changes?->get('attributes') ?? []),
                 ];
             }),
         ]);

@@ -41,10 +41,14 @@ class SwapPlaceScreen extends ConsumerStatefulWidget {
     this.dayNumber,
     this.previous,
     this.next,
+    this.usedPlaceIds = const {},
   });
 
   final ItineraryItem item;
   final bool preferIndoor;
+
+  /// Places the trip's other stops already use; the server refuses them.
+  final Set<int> usedPlaceIds;
 
   /// Shown in the header as "Jadwal Hari N" when known.
   final int? dayNumber;
@@ -61,6 +65,7 @@ class SwapPlaceScreen extends ConsumerStatefulWidget {
     int? dayNumber,
     TripPlace? previous,
     TripPlace? next,
+    Set<int> usedPlaceIds = const {},
   }) {
     return Navigator.of(context).push<TripPlace>(
       MaterialPageRoute(
@@ -70,6 +75,7 @@ class SwapPlaceScreen extends ConsumerStatefulWidget {
           dayNumber: dayNumber,
           previous: previous,
           next: next,
+          usedPlaceIds: usedPlaceIds,
         ),
       ),
     );
@@ -244,9 +250,11 @@ class _SwapPlaceScreenState extends ConsumerState<SwapPlaceScreen> {
                     sliver: SliverToBoxAdapter(
                       child: _EngineNote(
                         title: l10n.swapEngineTitle,
-                        body: widget.preferIndoor
-                            ? l10n.swapRainSubtitle(widget.item.place?.name ?? l10n.itineraryUnknownPlace)
-                            : l10n.swapEngineBody,
+                        body: !widget.preferIndoor
+                            ? l10n.swapEngineBody
+                            : candidates.valueOrNull?.any((place) => !place.isOutdoor) == false
+                            ? l10n.swapRainNoIndoor(widget.item.place?.name ?? l10n.itineraryUnknownPlace)
+                            : l10n.swapRainSubtitle(widget.item.place?.name ?? l10n.itineraryUnknownPlace),
                         rainy: widget.preferIndoor,
                       ),
                     ),
@@ -402,14 +410,17 @@ class _SwapPlaceScreenState extends ConsumerState<SwapPlaceScreen> {
             separatorBuilder: (_, __) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
               final place = places[index];
+              final isUsed = widget.usedPlaceIds.contains(place.placesId);
               return _CandidateCard(
                 place: place,
                 distanceKm: _distanceKm(place),
                 routeDeltaKm: _routeDeltaKm(place),
-                isTopPick: ranked && identical(place, ordered.first),
+                // A 0% match is listed because nothing else fits, not because it is recommended.
+                isTopPick: ranked && identical(place, ordered.first) && ((place.topsisScore ?? 0) * 100).round() > 0,
                 showArea: widget.preferIndoor,
+                isUsed: isUsed,
                 selected: _picked?.placesId == place.placesId,
-                onTap: () => setState(() => _picked = place),
+                onTap: isUsed ? null : () => setState(() => _picked = place),
               );
             },
           ),
@@ -702,6 +713,7 @@ class _CandidateCard extends StatelessWidget {
     required this.routeDeltaKm,
     required this.isTopPick,
     required this.showArea,
+    required this.isUsed,
     required this.selected,
     required this.onTap,
   });
@@ -715,8 +727,11 @@ class _CandidateCard extends StatelessWidget {
 
   /// Rainy day: say whether it is indoors or outdoors.
   final bool showArea;
+
+  /// Already a stop of this trip, so it cannot be picked.
+  final bool isUsed;
   final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -728,6 +743,13 @@ class _CandidateCard extends StatelessWidget {
     final delta = routeDeltaKm;
 
     final badges = <Widget>[
+      if (isUsed)
+        _Badge(
+          icon: Icons.block_rounded,
+          label: l10n.swapAlreadyInTrip,
+          background: AppColors.field,
+          foreground: AppColors.inkSoft,
+        ),
       if (score != null)
         _Badge(
           icon: Icons.verified_outlined,
@@ -753,9 +775,10 @@ class _CandidateCard extends StatelessWidget {
 
     return Semantics(
       button: true,
+      enabled: !isUsed,
       selected: selected,
       child: Material(
-        color: Colors.white,
+        color: isUsed ? AppColors.surface : Colors.white,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
@@ -774,7 +797,7 @@ class _CandidateCard extends StatelessWidget {
                       children: [
                         Expanded(child: Wrap(spacing: 6, runSpacing: 6, children: badges)),
                         const SizedBox(width: 8),
-                        AnimatedContainer(
+                        if (!isUsed) AnimatedContainer(
                           duration: const Duration(milliseconds: 160),
                           width: 24,
                           height: 24,
@@ -788,7 +811,9 @@ class _CandidateCard extends StatelessWidget {
                       ],
                     ),
                     if (badges.isNotEmpty) const SizedBox(height: 10),
-                    Row(
+                    Opacity(
+                      opacity: isUsed ? 0.45 : 1,
+                      child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _Thumb(url: place.photoUrl, rating: place.rating, size: 84),
@@ -858,8 +883,9 @@ class _CandidateCard extends StatelessWidget {
                           ),
                         ),
                       ],
+                      ),
                     ),
-                    if (delta != null) ...[const SizedBox(height: 10), _RouteNote(deltaKm: delta)],
+                    if (delta != null && !isUsed) ...[const SizedBox(height: 10), _RouteNote(deltaKm: delta)],
                   ],
                 ),
               ),

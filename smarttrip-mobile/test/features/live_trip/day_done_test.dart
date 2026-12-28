@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,6 +23,10 @@ import '../../helpers/catalog_doubles.dart';
 import '../../helpers/test_doubles.dart';
 
 class _AllowedLocation extends GeolocatorPlatform {
+  _AllowedLocation([this.positions = const Stream.empty()]);
+
+  final Stream<Position> positions;
+
   @override
   Future<bool> isLocationServiceEnabled() async => true;
 
@@ -28,7 +34,7 @@ class _AllowedLocation extends GeolocatorPlatform {
   Future<LocationPermission> checkPermission() async => LocationPermission.always;
 
   @override
-  Stream<Position> getPositionStream({LocationSettings? locationSettings}) => const Stream.empty();
+  Stream<Position> getPositionStream({LocationSettings? locationSettings}) => positions;
 }
 
 class _QuietNotifications extends LocalNotificationService {
@@ -195,6 +201,26 @@ void main() {
     expect(find.byType(ItineraryScreen), findsOneWidget);
     expect(find.text('Tempat 21'), findsOneWidget);
     expect(find.text('Tempat 11'), findsNothing);
+  });
+
+  testWidgets('the chip waits for a first location before it says tracking is on', (tester) async {
+    final positions = StreamController<Position>();
+    addTearDown(positions.close);
+    GeolocatorPlatform.instance = _AllowedLocation(positions.stream);
+    await _pump(tester, '/trips/1');
+    await tester.tap(find.text('Buka Rute Peta Live'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mulai Hari Ini'));
+    await tester.pumpAndSettle();
+
+    // Both the chip on the map and the bar under it.
+    expect(find.text('Mencari lokasi...'), findsNWidgets(2));
+    expect(find.text('Tracking aktif'), findsNothing);
+
+    positions.add(Position.fromMap({'latitude': 1.11, 'longitude': 104.01, 'timestamp': 0}));
+    await tester.pumpAndSettle();
+    expect(find.text('Tracking aktif'), findsNWidgets(2));
+    expect(find.text('Mencari lokasi...'), findsNothing);
   });
 
   testWidgets('the last day leads back to Trip Saya', (tester) async {

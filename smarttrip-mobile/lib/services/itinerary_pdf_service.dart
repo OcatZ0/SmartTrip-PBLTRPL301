@@ -307,6 +307,14 @@ class ItineraryPdfService {
     final color = dayColor(day.day.dayNumber);
     final forecast = assets.forecast[_dateOnly(day.date)];
     final warnings = _warnings(plan, day, forecast, fmt);
+    // What follows the last stop: a late lunch break, then the arrival at the day's end.
+    final closing = [
+      if (day.lunchBreakMinute case final lunch? when day.stops.every((stop) => stop.arriveMinute <= lunch))
+        _endpointRow(lunch, fmt.l10n.pdfLunchBreak),
+      if (day.end case final end?)
+        _endpointRow(day.endMinute, fmt.l10n.pdfArriveAt(text.clean(end.name)) +
+            (day.legToEnd == null ? '' : ' (${fmt.km(day.legToEnd!.km)} km, ${fmt.duration(day.legToEnd!.minutes)})')),
+    ];
 
     return [
       pw.Row(children: [
@@ -384,13 +392,19 @@ class ItineraryPdfService {
         for (final stop in day.stops) ...[
           if (day.lunchBreakMinute case final lunch? when stop.arriveMinute > lunch && !day.stops.any((other) => other.arriveMinute > lunch && other.number < stop.number))
             _endpointRow(lunch, fmt.l10n.pdfLunchBreak),
-          _stopCard(stop, color, assets, text, fmt),
+          if (stop == day.stops.last)
+            // One piece that cannot break, so the day's closing line never lands alone on the next page.
+            pw.Inseparable(
+              child: pw.Column(
+                mainAxisSize: pw.MainAxisSize.min,
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [_stopCard(stop, color, assets, text, fmt), ...closing],
+              ),
+            )
+          else
+            _stopCard(stop, color, assets, text, fmt),
         ],
-        if (day.lunchBreakMinute case final lunch? when day.stops.every((stop) => stop.arriveMinute <= lunch))
-          _endpointRow(lunch, fmt.l10n.pdfLunchBreak),
-        if (day.end case final end?)
-          _endpointRow(day.endMinute, fmt.l10n.pdfArriveAt(text.clean(end.name)) +
-              (day.legToEnd == null ? '' : ' (${fmt.km(day.legToEnd!.km)} km, ${fmt.duration(day.legToEnd!.minutes)})')),
+        if (day.stops.isEmpty) ...closing,
       ],
     ];
   }

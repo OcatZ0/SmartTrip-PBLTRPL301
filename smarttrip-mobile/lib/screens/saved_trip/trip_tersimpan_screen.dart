@@ -109,7 +109,7 @@ class _TripTersimpanScreenState extends ConsumerState<TripTersimpanScreen> {
                     ),
                   )
                 else if (trips.isEmpty)
-                  SliverFillRemaining(hasScrollBody: false, child: _buildEmptyState(l10n, activeTab))
+                  SliverFillRemaining(hasScrollBody: false, child: _buildEmptyState(l10n, activeTab, hasTrips: allTrips.isNotEmpty))
                 else
                   SliverPadding(
                     padding: EdgeInsets.only(bottom: bottomSpace),
@@ -190,7 +190,7 @@ class _TripTersimpanScreenState extends ConsumerState<TripTersimpanScreen> {
   }
 
   // ── Empty State ───────────────────────────────────────────────────────────
-  Widget _buildEmptyState(AppLocalizations l10n, TripStatus activeTab) {
+  Widget _buildEmptyState(AppLocalizations l10n, TripStatus activeTab, {required bool hasTrips}) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(40, 24, 40, 140),
       child: Column(
@@ -209,7 +209,7 @@ class _TripTersimpanScreenState extends ConsumerState<TripTersimpanScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            l10n.savedTripsEmptyBody,
+            hasTrips ? l10n.savedTripsEmptyOtherBody : l10n.savedTripsEmptyBody,
             textAlign: TextAlign.center,
             style: appText(13, FontWeight.w500, AppColors.inkMuted),
           ),

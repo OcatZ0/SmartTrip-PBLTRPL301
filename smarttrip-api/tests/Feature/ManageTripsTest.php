@@ -461,4 +461,16 @@ class ManageTripsTest extends TestCase
         $this->assertSame([10000, 30000, 20000], $stops->pluck('budget_cost_idr')->all());
         $this->assertSame([10000, 30000, null], $stops->pluck('estimated_cost_idr')->all());
     }
+
+    public function test_a_trip_is_not_saved_when_its_days_cannot_be(): void
+    {
+        $user = User::factory()->create();
+        ItineraryDay::creating(fn () => throw new \RuntimeException('disk full'));
+
+        $this->withHeaders($this->authHeader($user))->postJson('/api/trips', [
+            'title' => 'Trip', 'num_days' => 2, 'budget_total' => 500000, 'start_date' => now()->addWeek()->toDateString(),
+        ])->assertServerError();
+
+        $this->assertDatabaseCount('trips', 0);
+    }
 }

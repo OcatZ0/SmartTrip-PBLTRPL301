@@ -44,6 +44,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::post('/forgot-password', [AdminAuthController::class, 'sendResetLink'])
         ->middleware('throttle:5,1')
         ->name('password.email');
+    Route::get('/reset-password', [AuthController::class, 'showResetPasswordForm'])->name('password.reset');
+    Route::post('/reset-password', [AuthController::class, 'submitResetPasswordForm'])->middleware('throttle:login');
     Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout');
 
     Route::middleware(['auth', 'admin'])->group(function () {

@@ -218,7 +218,7 @@ class User extends Authenticatable
      */
     public function sendPasswordResetNotification($token): void
     {
-        $url = URL::route('auth.reset-password.form', [
+        $url = URL::route($this->isAdmin() ? 'admin.password.reset' : 'auth.reset-password.form', [
             'email' => $this->email,
             'token' => $token,
         ]);

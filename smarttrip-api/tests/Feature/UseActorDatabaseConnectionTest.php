@@ -15,7 +15,7 @@ class UseActorDatabaseConnectionTest extends TestCase
         $default = DB::getDefaultConnection();
 
         try {
-            foreach (['/api/trips' => 'wisatawan_conn', '/auth/reset-password' => 'wisatawan_conn', '/admin/dashboard' => 'admin_conn'] as $path => $expected) {
+            foreach (['/api/trips' => 'wisatawan_conn', '/auth/reset-password' => 'wisatawan_conn', '/admin/dashboard' => 'admin_conn', '/admin/reset-password' => 'admin_conn'] as $path => $expected) {
                 $used = (new UseActorDatabaseConnection)
                     ->handle(Request::create($path), fn () => response(DB::getDefaultConnection()))
                     ->getContent();

@@ -8,6 +8,7 @@
     "Token Google tidak valid.": "Invalid Google token.",
     "Kata sandi saat ini salah.": "The current password is incorrect.",
     "Kata sandi berhasil diubah.": "Password changed successfully.",
+    "Kata sandi akun admin hanya bisa diubah lewat \"Lupa kata sandi\" di panel admin.": "An admin account's password can only be changed through \"Forgot password\" in the admin panel.",
     "Jika email terdaftar, tautan atur ulang kata sandi telah dikirim.": "If the email is registered, a password reset link has been sent.",
     "Tempat ini sudah dipakai di hari lain pada trip yang sama.": "This place is already used on another day of the same trip.",
     "Tempat ini tutup pada hari itu.": "This place is closed on that day.",

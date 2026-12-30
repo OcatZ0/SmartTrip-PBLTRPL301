@@ -408,4 +408,18 @@ class AuthTest extends TestCase
 
         $this->assertSame(1, User::count());
     }
+
+    public function test_google_login_is_rate_limited_per_ip(): void
+    {
+        Http::fake();
+
+        // No id_token: refused by validation, but still counted.
+        for ($i = 0; $i < 20; $i++) {
+            $this->postJson('/api/auth/google')->assertUnprocessable();
+        }
+
+        $this->postJson('/api/auth/google')->assertTooManyRequests();
+        $this->postJson('/api/auth/login', ['email' => 'andi@gmail.com', 'password' => 'salah'])->assertUnprocessable();
+        Http::assertNothingSent();
+    }
 }

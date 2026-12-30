@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Mail\PasswordResetMail;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Password;
 use Tests\TestCase;
 
 class PasswordResetTest extends TestCase
@@ -136,10 +138,10 @@ class PasswordResetTest extends TestCase
     }
 
     /** @return string the result page after resetting through the emailed link */
-    private function resetThroughLink(string $email): string
+    private function resetThroughLink(string $email, string $forgot = '/api/auth/forgot-password'): string
     {
         Mail::fake();
-        $this->postJson('/api/auth/forgot-password', ['email' => $email])->assertOk();
+        $this->post($forgot, ['email' => $email])->assertSessionHasNoErrors();
 
         $url = null;
         Mail::assertSent(PasswordResetMail::class, function (PasswordResetMail $mail) use (&$url) {
@@ -148,8 +150,10 @@ class PasswordResetTest extends TestCase
             return true;
         });
         parse_str(parse_url($url, PHP_URL_QUERY), $query);
+        $path = parse_url($url, PHP_URL_PATH);
+        $this->get($url)->assertOk()->assertSee('action="'.url($path).'"', false);
 
-        return $this->post('/auth/reset-password', [
+        return $this->post($path, [
             'email' => $query['email'],
             'token' => $query['token'],
             'password' => 'brandnewpassword',
@@ -161,11 +165,55 @@ class PasswordResetTest extends TestCase
     {
         User::factory()->create(['email' => 'admin@example.com', 'role' => 'admin']);
 
-        $page = $this->resetThroughLink('admin@example.com');
+        $page = $this->resetThroughLink('admin@example.com', '/admin/forgot-password');
 
         $this->assertStringContainsString('Masuk ke Panel Admin', $page);
         $this->assertStringContainsString(route('admin.login'), $page);
         $this->assertStringNotContainsString('Buka aplikasi SmartTrip', $page);
+    }
+
+    public function test_an_admin_password_is_only_reset_on_the_admin_side(): void
+    {
+        Mail::fake();
+        $admin = User::factory()->create(['email' => 'admin@example.com', 'role' => 'admin', 'password' => 'oldpassword123']);
+
+        // The app's side runs as the wisatawan database role, which may not touch an admin's password.
+        $this->postJson('/api/auth/forgot-password', ['email' => 'admin@example.com'])->assertOk();
+        Mail::assertNothingSent();
+
+        $form = [
+            'email' => 'admin@example.com',
+            'token' => Password::createToken($admin),
+            'password' => 'brandnewpassword',
+            'password_confirmation' => 'brandnewpassword',
+        ];
+        $this->post('/auth/reset-password', $form)->assertOk()->assertSee('tidak valid atau sudah kedaluwarsa');
+        $this->assertTrue(Hash::check('oldpassword123', $admin->fresh()->password));
+
+        $this->post('/admin/reset-password', $form)->assertOk()->assertSee('Masuk ke Panel Admin');
+        $this->assertTrue(Hash::check('brandnewpassword', $admin->fresh()->password));
+    }
+
+    public function test_an_admin_cannot_change_their_password_from_the_app(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'password' => 'oldpassword123']);
+
+        $this->withToken($admin->createToken('test')->plainTextToken)->putJson('/api/auth/password', [
+            'current_password' => 'oldpassword123',
+            'password' => 'newpassword123',
+            'password_confirmation' => 'newpassword123',
+        ])->assertForbidden();
+
+        $this->assertTrue(Hash::check('oldpassword123', $admin->fresh()->password));
+    }
+
+    public function test_a_wisatawan_who_asks_on_the_admin_page_still_gets_the_app_link(): void
+    {
+        User::factory()->create(['email' => 'wisatawan@example.com']);
+
+        $page = $this->resetThroughLink('wisatawan@example.com', '/admin/forgot-password');
+
+        $this->assertStringContainsString('Buka aplikasi SmartTrip', $page);
     }
 
     public function test_a_wisatawan_is_told_to_sign_in_in_the_app_after_resetting(): void

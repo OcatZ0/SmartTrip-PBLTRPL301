@@ -258,6 +258,8 @@ class AuthController extends Controller
     public function changePassword(Request $request)
     {
         $user = $request->user();
+        // The app's database role is refused an admin's password; without this the database error would be a 500.
+        abort_if($user->isAdmin(), 403, __('Kata sandi akun admin hanya bisa diubah lewat "Lupa kata sandi" di panel admin.'));
 
         $rules = [
             'password' => ['required', 'string', 'min:8', 'confirmed'],
@@ -299,7 +301,8 @@ class AuthController extends Controller
         User::normalizeRequestEmail($request);
         $request->validate(['email' => ['required', 'string', 'email']]);
 
-        Password::sendResetLink($request->only('email'));
+        // An admin asks for the link in the admin panel; here their email gets the same answer as an unknown one.
+        Password::sendResetLink([...$request->only('email'), 'role' => 'user']);
 
         return response()->json([
             'message' => __('Jika email terdaftar, tautan atur ulang kata sandi telah dikirim.'),
@@ -325,6 +328,8 @@ class AuthController extends Controller
         ]);
 
         $resetUser = null;
+        // /admin/reset-password runs as the admin database role, /auth/reset-password as wisatawan: each resets only its own accounts.
+        $data['role'] = $request->is('admin/*') ? 'admin' : 'user';
         $status = Password::reset($data, function (User $user, string $password) use (&$resetUser) {
             $user->forceFill(['password' => $password])->save();
             // A reset is how someone takes an account back: phones still logged in lose access.

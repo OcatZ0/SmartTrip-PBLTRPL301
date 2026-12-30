@@ -78,6 +78,12 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(20)->by('login-ip:'.$request->ip())->response($tooMany),
         ]);
 
+        // Per IP only: the email is unknown until Google has checked the token,
+        // and each request makes the server call Google.
+        RateLimiter::for('google-login', fn (Request $request) => Limit::perMinute(20)
+            ->by('google-login:'.$request->ip())
+            ->response($tooMany));
+
         // Every request here sends an email through EmailJS, whose monthly
         // quota is shared by every user.
         RateLimiter::for('auth-email', fn (Request $request) => [
